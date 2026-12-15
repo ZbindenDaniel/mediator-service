@@ -4814,6 +4814,20 @@ button:focus {
     }
 }
 
+.admin-provider-alert {
+    margin: 0 0 16px;
+    padding: 10px 14px;
+    max-width: 80ch;
+    border-left: 4px solid var(--danger);
+    border-radius: 4px;
+    background: var(--danger-bg);
+    color: var(--fg);
+
+    p {
+        margin: 4px 0 0;
+    }
+}
+
 .admin-page__nav {
     display: flex;
     flex-wrap: wrap;

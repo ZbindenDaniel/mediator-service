@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import { defineHttpAction } from './index';
 import { checkAgenticHealth } from '../agentic';
+import { getProviderAuthFailure } from '../agentic/provider-health';
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { 'Content-Type': 'application/json' });
@@ -25,7 +26,8 @@ const action = defineHttpAction({
         now: () => new Date()
       });
 
-      sendJson(res, health.ok ? 200 : 503, { ok: health.ok, details: health });
+      // WHY separate field: a rejected provider key must not flip `ok` (ItemCreate gates on it); admins see it as a banner.
+      sendJson(res, health.ok ? 200 : 503, { ok: health.ok, details: health, providerAuthError: getProviderAuthFailure() });
     } catch (err) {
       console.error('[agentic-health] Unexpected error while computing health', err);
       sendJson(res, 500, { ok: false, error: 'Failed to fetch agentic health status' });
