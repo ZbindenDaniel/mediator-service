@@ -4,6 +4,10 @@ Covers: frontend layout, navigation, cross-cutting UI changes, mobile/desktop re
 
 ---
 
+## 1091. ✅ KI-Cockpit "Offene Befunde" table readable on phones
+**Why:** The five-column cluster table (Befund, Kategorie, Schwere, Anzahl, Aktion) is wider than a phone screen, so the "Überarbeiten (max N)" button was cropped off the card. Below 600px each row now stacks: finding title on its own line, category/severity/count inline (count labelled "Anzahl" since the header is hidden), and a full-width rework button. Chosen over `overflow-x: auto` because the action button is the point of the table and shouldn't sit behind a horizontal scroll. CSS-only, in `frontend/public/styles.scss`.
+**Deferred:** nothing deferred.
+
 ## 1082. ✅ Item list Typ filter "Alle" shows references again
 **Why:** `buildItemListQueryParams` skipped `entityFilter` when it was `all`, assuming that was the server default, but `list-items` defaults a missing param to `instances`. "Alle" therefore behaved like "Instanzen" and ref-only items (no `items` row) were invisible except under "Referenzen", which made agentic-queued refs look like they didn't exist. The param is now always sent; the backend default stays `instances` so other API callers keep their behaviour. Regression test in `test/item-list-filters.test.ts`.
 **Deferred:** nothing deferred.
