@@ -177,6 +177,35 @@ addition to `docker-compose.prod.yaml`.
 6. **Change the `akadmin` password** in Authentik. Better still, create your own admin user, put
    it in Authentik's `authentik Admins` group, and deactivate `akadmin`.
 
+## The login page (branding)
+
+The Authentik login is the first page anyone sees, so it doubles as the landing page. It is
+branded by configuration, not by a page in the app: nothing new is reachable without logging in,
+so the security rule below is unaffected.
+
+- **What it sets** ([`branding.yaml`](../../config/authentik/blueprints/branding.yaml)): on the
+  default brand the tab title, logo, favicon, German as default language and the login flow; plus
+  its own login flow `mediator-login` ("Willkommen bei …", dark background) that reuses
+  Authentik's default login steps (username, password, MFA). It is a separate flow because
+  Authentik resets its own default flow on upgrades.
+- **Assets:** [`config/authentik/branding/`](../../config/authentik/branding/) (`logo.svg`,
+  `favicon.svg`, `background.svg`), served at `/media/public/branding/…`. The logo is a
+  placeholder wordmark: replace the file with the real logo, same name. The logo sits on the dark
+  background, so it needs light colours. Swapping a file needs no restart.
+- **Title:** `MEDIATOR_BRAND_TITLE` in `.env` (default `revamp-IT`), used for the tab title and
+  the welcome line.
+- **Locally:** applied automatically by `docker-compose.authentik.yml`.
+  ✔ *Admin → System → Blueprints* lists "Mediator - login branding" as **successful**; a private
+  window on `https://localhost` shows the branded login.
+- **On the server:** the deploy workflow copies `branding.yaml` and the assets to
+  `config/authentik/prod-blueprints/` and `config/authentik/branding/` on the host (only this
+  blueprint: the server's provider was set up by hand). The deploy only restarts `mediator`, so
+  **once**, after the first deploy with this change, recreate Authentik to pick up the mounts:
+  `docker compose -f docker-compose.prod.yaml -f docker-compose.prod.authentik.yaml up -d authentik-server authentik-worker`.
+  After that, later changes to the files are picked up without a restart.
+- **Overrides by hand:** the blueprint re-applies the brand fields whenever the file changes, so
+  change the look in the files, not in the Authentik admin UI.
+
 ## The one security rule
 
 The app **trusts the name-tag headers completely**. That's safe only if users can never set those
@@ -238,4 +267,7 @@ limit **which items you can see**.
 | An admin sees "Kein Zugriff" on the admin page | Their Authentik user isn't in the `platformAdminGroup` (default `mediator-admin`) |
 | A logged-in user has `tenant: null` | Their group isn't linked to any **active** org on the Organisationen page (names must match exactly), and there's no `defaultTenant` |
 | My old marks are gone after switching to Authentik | Marks are stored per username. Old ones are under the name typed before; rename them in `user_item_marks` if the login name differs |
+| Login page still shows the authentik logo and "Welcome to authentik!" | The branding blueprint isn't applied. Check *System → Blueprints* for "Mediator - login branding". On the server: was Authentik recreated once after the deploy (see *The login page*)? |
+| Blueprint "Mediator - login branding" fails with "Only a single brand can be set as default" | Someone made a different brand the default. Edit that brand by hand instead, or make `authentik-default` the default again |
+| Broken logo image on the login page | The asset mount is missing: `docker exec authentik-server ls /media/public/branding` should list the three SVGs |
 | You changed the map and nothing happened | The map is read once and cached. Restart the app. |

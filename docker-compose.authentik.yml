@@ -22,8 +22,11 @@ services:
       MEDIATOR_EXTERNAL_URL: https://${PUBLIC_HOSTNAME:-localhost}
       AUTHENTIK_EXTERNAL_URL: http://${PUBLIC_HOSTNAME:-localhost}:${AUTHENTIK_PORT:-9000}/
       AUTHENTIK_DEV_PASSWORD: ${AUTHENTIK_DEV_PASSWORD:-${AUTHENTIK_BOOTSTRAP_PASSWORD:-}}
+      MEDIATOR_BRAND_TITLE: ${MEDIATOR_BRAND_TITLE:-revamp-IT}
     volumes:
       - ./config/authentik/blueprints:/blueprints/custom/mediator:ro
+      # Login-page logo/favicon/background (branding.yaml); the server serves /media, the worker doesn't.
+      - ./config/authentik/branding:/media/public/branding:ro
   authentik-worker:
     environment: *authentik-blueprint-env
     volumes:

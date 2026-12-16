@@ -37,6 +37,7 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 
 ## Recent changes (last 10)
 
+1093. ✅ Branded Authentik login as the landing page (`branding.yaml` blueprint: logo, title, background, own login flow), shipped to prod by deploy → [docs-infra]
 1092. ✅ Admin page shows a banner when the LLM provider rejects the API key (401/expired); LastError names the real cause → [agentic]
 1091. ✅ KI-Cockpit "Offene Befunde" table stacks into card rows on phones so the Überarbeiten button isn't cropped → [ui]
 1090. ✅ Made the user-settings certificate download a compact text link matching the admin page → [printing]

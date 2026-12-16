@@ -15,6 +15,8 @@ x-authentik-env: &authentik-env
   AUTHENTIK_ERROR_REPORTING__ENABLED: "false"
   AUTHENTIK_BOOTSTRAP_PASSWORD: ${AUTHENTIK_BOOTSTRAP_PASSWORD:-}
   AUTHENTIK_BOOTSTRAP_EMAIL: ${AUTHENTIK_BOOTSTRAP_EMAIL:-}
+  # Login-page branding (config/authentik/blueprints/branding.yaml)
+  MEDIATOR_BRAND_TITLE: ${MEDIATOR_BRAND_TITLE:-revamp-IT}
 
 x-logging: &logging
   driver: "json-file"
@@ -92,6 +94,11 @@ services:
     volumes:
       - authentik-media:/media
       - authentik-templates:/templates
+      # Branding only (the deploy workflow ships these dirs). Directory mounts, not file mounts: a
+      # missing source then becomes an empty dir instead of a dir posing as branding.yaml.
+      # mediator.yaml / dev-users.yaml are deliberately NOT mounted here (prod provider is hand-made).
+      - ./config/authentik/prod-blueprints:/blueprints/custom/mediator:ro
+      - ./config/authentik/branding:/media/public/branding:ro
     restart: unless-stopped
     logging: *logging
     healthcheck:
@@ -139,6 +146,7 @@ services:
     volumes:
       - authentik-media:/media
       - authentik-templates:/templates
+      - ./config/authentik/prod-blueprints:/blueprints/custom/mediator:ro
     restart: unless-stopped
     logging: *logging
     healthcheck:
