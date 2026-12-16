@@ -40,6 +40,17 @@ services:
       - "traefik.http.middlewares.ak-landing.errors.status=401"
       - "traefik.http.middlewares.ak-landing.errors.service=erfassung"
       - "traefik.http.middlewares.ak-landing.errors.query=/landing"
+      # Defined here, not on authentik-server like ak-auth: the deploy recreates only mediator, so the
+      # router must never reference a middleware that only appears once Authentik is recreated.
+      # Same login check as ak-auth, but via the nginx endpoint, which answers 401 (not a redirect)
+      # when not logged in, so ak-landing can show the landing page. It reads the URL from X-Original-URI, which
+      # Traefik doesn't send; a fixed "/" is enough because the landing page passes the real return
+      # URL to /outpost.goauthentik.io/start?rd=… itself.
+      - "traefik.http.middlewares.ak-auth-page.chain.middlewares=ak-orig-uri@docker,ak-auth-nginx@docker"
+      - "traefik.http.middlewares.ak-orig-uri.headers.customrequestheaders.X-Original-URI=/"
+      - "traefik.http.middlewares.ak-auth-nginx.forwardauth.address=http://authentik-server:9000/outpost.goauthentik.io/auth/nginx"
+      - "traefik.http.middlewares.ak-auth-nginx.forwardauth.trustForwardHeader=true"
+      - "traefik.http.middlewares.ak-auth-nginx.forwardauth.authResponseHeaders=X-authentik-username,X-authentik-groups"
       # API: unchanged, straight login redirect (an XHR has no use for an HTML landing page).
       - "traefik.http.routers.erfassung-api.rule=Host(`${MEDIATOR_DOMAIN:-erfassung.${VM_IP}.nip.io}`) && PathPrefix(`/api/`)"
       - "traefik.http.routers.erfassung-api.priority=90"
@@ -148,15 +159,6 @@ services:
       - "traefik.http.middlewares.ak-auth.forwardauth.address=http://authentik-server:9000/outpost.goauthentik.io/auth/traefik"
       - "traefik.http.middlewares.ak-auth.forwardauth.trustForwardHeader=true"
       - "traefik.http.middlewares.ak-auth.forwardauth.authResponseHeaders=X-authentik-username,X-authentik-groups"
-      # Same check via the nginx endpoint, which answers 401 (not a redirect) when not logged in, so
-      # ak-landing can show the landing page. That endpoint reads the URL from X-Original-URI, which
-      # Traefik doesn't send; a fixed "/" is enough because the landing page passes the real return
-      # URL to /outpost.goauthentik.io/start?rd=… itself.
-      - "traefik.http.middlewares.ak-auth-page.chain.middlewares=ak-orig-uri@docker,ak-auth-nginx@docker"
-      - "traefik.http.middlewares.ak-orig-uri.headers.customrequestheaders.X-Original-URI=/"
-      - "traefik.http.middlewares.ak-auth-nginx.forwardauth.address=http://authentik-server:9000/outpost.goauthentik.io/auth/nginx"
-      - "traefik.http.middlewares.ak-auth-nginx.forwardauth.trustForwardHeader=true"
-      - "traefik.http.middlewares.ak-auth-nginx.forwardauth.authResponseHeaders=X-authentik-username,X-authentik-groups"
     networks:
       - erfassung_default
       - traefik_proxy
