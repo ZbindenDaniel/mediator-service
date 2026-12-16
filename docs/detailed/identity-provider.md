@@ -179,9 +179,8 @@ addition to `docker-compose.prod.yaml`.
 
 ## The login page (branding)
 
-The Authentik login is the first page anyone sees, so it doubles as the landing page. It is
-branded by configuration, not by a page in the app: nothing new is reachable without logging in,
-so the security rule below is unaffected.
+The Authentik login comes right after the landing page (next section), so it carries the same
+brand. It is branded by configuration, not by a page in the app.
 
 - **What it sets** ([`branding.yaml`](../../config/authentik/blueprints/branding.yaml)): on the
   default brand the tab title, logo, favicon, German as default language and the login flow; plus
@@ -206,15 +205,36 @@ so the security rule below is unaffected.
 - **Overrides by hand:** the blueprint re-applies the brand fields whenever the file changes, so
   change the look in the files, not in the Authentik admin UI.
 
+### The landing page (before the login)
+
+Anyone who isn't logged in first sees a landing page (project description, footer), at whatever
+URL they opened. Its **Anmelden** button starts the login and brings them back to that URL
+afterwards. One domain, no extra host.
+
+- **The page:** [`frontend/public/landing.html`](../../frontend/public/landing.html), one
+  self-contained file (inline CSS, logo, script), served by the backend at `/landing`. It is
+  public: never put internal data in it. Content is placeholder text for now ("Platzhalter").
+- **How it's shown:** the proxy swaps it in when the login check fails on a page route. The
+  status stays 401 and the URL stays the same. `/api/` is unchanged: it still redirects straight
+  to the login.
+  - nginx: `error_page 401 /landing;` in `location /`, plus a public `location = /landing` that
+    blanks the identity headers.
+  - Traefik: the `ak-landing` errors middleware (401 → `/landing`) on the page router. That router
+    asks the outpost's **nginx** endpoint (`ak-auth-page`), because the Traefik endpoint answers
+    with a redirect, which can't be told apart from the app's own redirects. `/api/` has its own
+    router with the old `ak-auth`, `/landing` its own with only `ak-strip`.
+- ✔ In a private window, open `https://<host>/items`: the landing page shows, the address bar
+  still says `/items`. *Anmelden* → login → you land on `/items`.
+
 ## The one security rule
 
 The app **trusts the name-tag headers completely**. That's safe only if users can never set those
 headers themselves, and three things guarantee it:
 
-- **nginx** sets the headers only from the outpost's answer. On the one machine route
-  (`/api/intake/`), which skips the login, it blanks them.
-- **Traefik** first deletes any client copies (the `ak-strip` middleware), then runs the login
-  check (`ak-auth`). The order matters: Traefik only overwrites headers the outpost actually
+- **nginx** sets the headers only from the outpost's answer. On the two routes that skip the
+  login (`/api/intake/` for the machine, `/landing` for the public landing page), it blanks them.
+- **Traefik** first deletes any client copies (the `ak-strip` middleware, on every router
+  including `/landing`), then runs the login check (`ak-auth` / `ak-auth-page`). The order matters: Traefik only overwrites headers the outpost actually
   returns.
 - **The app** (`AUTH_REQUIRED=true`) refuses data requests that arrive with no identity at all,
   in case something ever reaches port 8080 directly.
@@ -270,4 +290,7 @@ limit **which items you can see**.
 | Login page still shows the authentik logo and "Welcome to authentik!" | The branding blueprint isn't applied. Check *System → Blueprints* for "Mediator - login branding". On the server: was Authentik recreated once after the deploy (see *The login page*)? |
 | Blueprint "Mediator - login branding" fails with "Only a single brand can be set as default" | Someone made a different brand the default. Edit that brand by hand instead, or make `authentik-default` the default again |
 | Broken logo image on the login page | The asset mount is missing: `docker exec authentik-server ls /media/public/branding` should list the three SVGs |
+| Not logged in, but you get the Authentik login straight away instead of the landing page | Page routes still use the old setup: nginx `error_page 401` must point at `/landing`; on Traefik the page router needs `ak-landing` + `ak-auth-page` (only `/api/` uses `ak-auth`) |
+| Every page shows "configuration error" (500) on Traefik | `ak-auth-page` reached the nginx endpoint without `X-Original-URI`. The `ak-orig-uri` middleware must come first in the chain |
+| After *Anmelden* you land on `/` instead of the page you opened | JavaScript is off or blocked on the landing page (it adds `rd=<URL>` to the login link) |
 | You changed the map and nothing happened | The map is read once and cached. Restart the app. |

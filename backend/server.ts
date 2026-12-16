@@ -775,6 +775,20 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
       }
     }
 
+    // Public landing page for visitors who aren't logged in: the proxy shows it in place of any page
+    // URL that fails forward-auth. Static, no data, so it stays outside PROTECTED_PREFIXES. no-store
+    // (no ETag): it is also served under other URLs' 401s, where conditional caching makes no sense.
+    if (url.pathname === '/landing' && req.method === 'GET') {
+      try {
+        const data = fs.readFileSync(path.join(PUBLIC_DIR, 'landing.html'));
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+        return res.end(data);
+      } catch (err) {
+        console.error('Failed to serve landing page', err);
+        res.writeHead(404); return res.end('Not found');
+      }
+    }
+
     if (url.pathname === '/bundle.js' && req.method === 'GET') {
       const p = path.join(PUBLIC_DIR, 'bundle.js');
       try {
