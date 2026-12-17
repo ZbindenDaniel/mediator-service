@@ -45,6 +45,16 @@
     --warn: #8d5d1c;          --warn-bg: #f6e6c7;
     --danger: #a04130;        --danger-bg: #fbe1dc;
     --info: #3b6987;          --info-bg: #daebf7;
+    // Data-viz tokens (stats page, dashboard bar). The one place chroma stays high on purpose:
+    // series must stay tellable apart for colour-blind readers, and the muted set failed that
+    // check (approved vs review ΔE 4.8 under protanopia). Validated with the dataviz skill's
+    // validator on --surface: categorical order is fixed (never cycled); grades are one-hue ordinal.
+    --viz-1: #257de0; --viz-2: #f47230; --viz-3: #00b894; --viz-4: #f2a600; --viz-5: #ee7fac; --viz-6: #008a17;
+    --viz-grade-1: #6aabf1; --viz-grade-2: #338ced; --viz-grade-3: #2370cd; --viz-grade-4: #1757ac; --viz-grade-5: #0e3d7e;
+    --viz-neutral: #b9b3a6;   // "unrated" / "other": gray, never a series hue
+    --viz-grid: #ebe6da;      // hairline gridlines, one step off --surface
+    --viz-axis: #c9c3b6;      // baseline
+    --viz-on-fill: #ffffff;   --viz-on-fill-dark: #0b0b0b;
     // Entity identity colours (pills, section markers). Pills put --fg text on them, so they sit
     // light here and deep in dark mode (≥4.5:1 against --fg either way).
     --c-item: #7ab39a;
@@ -97,6 +107,12 @@
     --warn: #d9b06b;          --warn-bg: #3f3017;
     --danger: #e18a79;        --danger-bg: #422520;
     --info: #89b1cd;          --info-bg: #20303b;
+    // Data-viz: the same hues stepped for the dark surface (validated separately, not flipped).
+    --viz-1: #338ced; --viz-2: #e76624; --viz-3: #00a888; --viz-4: #d28e05; --viz-5: #e24d8b; --viz-6: #0aac23;
+    --viz-grade-1: #1757ac; --viz-grade-2: #2370cd; --viz-grade-3: #338ced; --viz-grade-4: #6aabf1; --viz-grade-5: #9dc8f7;
+    --viz-neutral: #5c574d;
+    --viz-grid: #322e27;
+    --viz-axis: #4d483e;
     --c-item: #32604d;
     --c-box: #7a414f;
     --c-box-strong: #945262;
@@ -2152,43 +2168,180 @@ input[type="checkbox"] {
 
 .stats-card-right {
     display: grid;
-    justify-content: center;
     gap: 10px;
-}
-
-.agentic-stats-chart {
-    display: flex;
-    gap: 12px;
-    align-items: center;
-}
-
-.agentic-pie {
-    width: 182px;
-    height: 182px;
-    border-radius: 50%;
-    border: 1px solid var(--line);
-    flex-shrink: 0;
+    min-width: 0;
 }
 
 .agentic-stats-summary {
-    display: grid;
-    gap: 6px;
-}
-
-.agentic-pie-legend {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-    align-items: center;
-    min-height: 16px;
+    gap: 6px 16px;
 }
 
-.agentic-pie-legend-dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
+.stats-card__more {
+    justify-self: start;
+    font-size: 0.9em;
+}
+
+/* ===== Data viz (stats page + dashboard) — dataviz skill specs ===== */
+.viz-segbar {
+    display: flex;
+    gap: 2px;                 // the surface gap between parts
+    height: 28px;
+    width: 100%;
+    min-width: 0;
+}
+
+.viz-segbar__part {
+    min-width: 2px;
+    flex-basis: 0;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    padding: 0 6px;
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: visible;        // never crop a label; SegmentedBar only prints one that fits
+
+    &:focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
+    }
+}
+
+.viz-legend {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    font-size: 12px;
+    color: var(--muted);
+
+    li {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;      // beats the global `li { font-size: 1rem }`
+    }
+}
+
+.viz-legend__key {
     display: inline-block;
-    border: 1px solid var(--tint);
+    flex-shrink: 0;
+
+    &--rect { width: 10px; height: 10px; border-radius: 2px; }
+    &--line { width: 14px; height: 2px; border-radius: 1px; }
+}
+
+.viz-table {
+    margin-top: 8px;
+    font-size: 12px;
+
+    summary {
+        cursor: pointer;
+        color: var(--muted);
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 6px;
+    }
+
+    th, td {
+        text-align: left;
+        padding: 3px 8px 3px 0;
+        border-bottom: 1px solid var(--viz-grid);
+    }
+
+    th { color: var(--muted); font-weight: normal; }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; }
+}
+
+.stats-page {
+    max-width: var(--maxw);
+    padding: 6px;
+}
+
+.stats-page__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-bottom: 12px;
+
+    h1 { margin: 0; }
+}
+
+.stats-page__filters {
+    display: flex;
+    gap: 4px;
+}
+
+.stats-page__preset {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--fg);
+    border-radius: 999px;
+    padding: 4px 12px;
+    cursor: pointer;
+
+    &:hover { background: var(--hover); }
+    &.is-active { background: var(--surface-2); border-color: var(--acc); font-weight: bold; }
+}
+
+.stats-page__error { color: var(--danger); }
+
+.stats-page__body {
+    transition: opacity 0.15s;
+    &.is-loading { opacity: 0.55; }
+}
+
+.stats-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.stats-tile {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 12px;
+}
+
+.stats-tile__label { color: var(--muted); font-size: 12px; }
+.stats-tile__value { font-size: 1.35rem; font-weight: 600; margin: 2px 0; white-space: nowrap; }
+.stats-tile__note { color: var(--muted); font-size: 11px; }
+.list-container.stats { border-color: var(--c-overview); }
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+    gap: 12px;
+}
+
+.stats-card-viz {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 14px;
+    min-width: 0;
+
+    h2 { margin: 0 0 2px; font-size: 1.05em; }
+    > p.muted { margin: 0 0 8px; font-size: 12px; }
+
+    &--wide { grid-column: 1 / -1; }
+}
+
+.stats-chart {
+    position: relative;       // Chart.js sizes the canvas to this box
+    width: 100%;
+    margin-top: 8px;
 }
 
 button a {

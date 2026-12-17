@@ -14,7 +14,8 @@ All React UI components for the application — organized by feature area in sub
 - `BoxList.tsx` / `BoxListPage.tsx` / `BoxDetail.tsx` — box management
 - `ItemCreate.tsx` — item creation wizard (artikelLookup → quality → basicInfo)
 - `QrScannerPage.tsx` / `PlacementScanView.tsx` — QR scanner flows
-- `DashboardPanel.tsx` / `OverviewPanel.tsx` / `StatsCard.tsx` — dashboard
+- `DashboardPanel.tsx` / `OverviewPanel.tsx` / `StatsCard.tsx` — dashboard (AI status as the shared segmented bar)
+- `stats/` — `/stats` page (`StatsPage.tsx`: KPI tiles + Chart.js charts from `/api/stats`), `useChart.ts` (Chart.js registration, theme-aware rebuild, shared chrome + plugins), `vizTheme.ts` (`--viz-*` tokens, number formats), `SegmentedBar.tsx` (tall segmented bar, HTML legend, table view), `aiStatusGroups.ts` (9 run statuses → 6 fixed groups)
 - `RecentActivitiesPage.tsx` / `RecentEventsCard.tsx` — activity log
 - `HilfePage.tsx` — user help pages (renders markdown docs)
 - `AdminPage.tsx` — admin panel
@@ -49,6 +50,10 @@ Presentation only. No direct API calls — use `../data/` functions. No business
 - Large modal dialogs go in `dialog/` even if they're used by one component
 - `item-tabs/` tabs are rendered by `ItemDetail.tsx` via `DetailTabBar.tsx`
 - **Simple mode hides by default (opt-out).** With `simple-mode` active on `<body>` (see `lib/simpleMode.ts`), any header nav item or `DetailTabBar` tab is hidden unless explicitly kept — nav items need the `simple-keep` class, tabs need `keepInSimple: true` on their `TabDef`. So a new nav item / tab is invisible in simple mode until you opt it in; only add the marker for surfaces an overwhelmed operator genuinely needs.
+
+## Decisions
+- **Charts: Chart.js, tree-shaken to bar + line, no React wrapper** (`stats/useChart.ts`). Framework-agnostic and small; Recharts would pull in a large d3 subset. Charts are rebuilt (not updated) on data or theme change, so every colour comes from one config builder reading the `--viz-*` tokens. Legends, the segmented bar and table views are HTML, so they follow the theme and work without the canvas. Chart rules follow the dataviz skill: fixed categorical order, one-hue ordinal ramp for grades, ≤24px bars with 4px data ends, 2px surface gaps, values-first tooltips, no dual axes, a table view per chart.
+- **`--viz-*` are the one high-chroma token group** in `styles.scss`: the muted palette failed colour-blind separation for chart series. Re-run the dataviz validator against `--surface` (both modes) when changing them.
 
 ## See also
 - [docs/detailed/item-detail-layout.md](../../../docs/detailed/item-detail-layout.md) — UX hierarchy and persona-based design rationale

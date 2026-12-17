@@ -37,6 +37,7 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 
 ## Recent changes (last 10)
 
+1095. ✅ `/stats` page: KPI tiles + Chart.js charts (stock, quality, flow, CO₂/weight, AI status), validated palette; dashboard pie → segmented bar → [ui]
 1094. ✅ Stats JSON API: `/api/stats` (own org) + `/api/public/stats?tenant=` (no login, opt-in per org); dashboard aggregates now tenant-scoped → [ui]
 1093. ✅ Statistics plan decisions: public stats opt-in (default off), `?tenant=<id>`, rollup table before any events pruning → [ui]
 1092. ✅ Statistics plan revised: JSON-only stats API (public by default, people stay internal) + internal `/stats` page; no embeds → [ui]
@@ -46,4 +47,3 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 1088. ✅ Browser printing verified end-to-end on the Raspi; nginx reference now routes every queue via `^/printers/[A-Za-z0-9_.-]+$` → [printing]
 1087. ✅ Print proxy CA downloadable: paste `ca.crt` in Drucker-Einstellungen → `GET /api/print/proxy-ca.crt`, link on "Druckserver nicht erreichbar" → [printing]
 1086. ✅ Browser print proxy basic auth (`printer.browser_user`/`_password`, write-only in admin UI) + nginx reference updated for TLS, origin map, htpasswd → [printing]
-1085. ✅ Fix label PDF rendering as www-data (Chromium `render_exit_1`: no writable HOME) + bare `host:port` proxy URL gets `http://` → [printing]

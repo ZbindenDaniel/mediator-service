@@ -10,14 +10,15 @@ const documents = [
   ['0_Overview', 1],
   ['1_Erste-Schritte', 6],
   ['2_Fehlerbehebung', 0],
-  ['3_Drucker-Einrichtung', 6],
+  ['3_Drucker-Einrichtung', 7],
   ['4_Ersatzteile-erfassen', 2],
   ['5_CO2-Berechnung', 2],
   ['6_Artikel', 7],
   ['7_Administration', 1],
   ['8_Fundsachen', 0],
   ['9_Aktivitaeten', 3],
-  ['10_KI-Cockpit', 6]
+  ['10_KI-Cockpit', 6],
+  ['11_Statistiken', 1]
 ] as const;
 
 const loadDocument = (name: string) => readFileSync(`docs/user/${name}.md`, 'utf8');

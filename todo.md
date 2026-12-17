@@ -17,7 +17,6 @@
 
 ## Priority 1 — Bugs & Active Work
 
-- **`HilfePage.test.tsx` fails on `main`:** "renders the existing 3_Drucker-Einrichtung help document" expects 6 tables, the doc now has 7 (browser print mode table from the printing docs). Update the count (found 2026-12-17, unrelated to the stats work).
 
 - **Cockpit counts include ref-only runs (agentic #1083 follow-up).** The feeder no longer auto-runs refs without an instance, but the cockpit's notStarted/waiting tiles still count them, and runs already `queued` before #1081 must be demoted once by SQL (`queued` + no `items` row → `notStarted`). Consider an "ohne Instanz" split in the cockpit so the backlog shows real work.
 - **Item gallery: read-only shopbilder images (media #1080).** The detail gallery now lists WebDAV `shopbilder` files, but (a) they count toward the 3-slot upload limit, so ERP items with 3+ shop images can't get uploads, and (b) "remove" is offered on them and silently does nothing (the server deletes from staging only). Mark the assets read-only in the payload (e.g. `{src, readOnly}`), hide remove for them, and count only staging uploads toward the slots.
@@ -252,8 +251,7 @@
 
 26. **Inconsistent locationTag display.** Audit and fix locationTag rendering across views so it is displayed consistently. Note: box links in ItemDetail now navigate via the panel shell (Steps 8–9) rather than hard-navigating; other views may still use plain `<Link>` to `/boxes/:id`.
 
-27. **Improve pie chart.** The current chart is visually poor; redesign for clarity. → folded into 27b (`ai.statusMix` horizontal stacked bar).
-27b. **Stats: `/stats` page (phase 2) + more metrics (phase 3).** Plan: [`docs/plans/statistics.md`](docs/plans/statistics.md); API shipped (ui #1094, [`stats-api.md`](docs/detailed/stats-api.md)). Follow-ups: split `flow.inOut` removals by the new removal reason once it lands; let tenant admins toggle their own org's public stats (today platform admins only); run the SQL part of `test/stats-api.test.ts` in CI (needs a Postgres service + `TEST_DATABASE_URL`).
+27b. **Stats: more metrics (phase 3) + page follow-ups.** Plan: [`docs/plans/statistics.md`](docs/plans/statistics.md); API (ui #1094) and `/stats` page (ui #1095) shipped. Follow-ups: split `flow.inOut` removals by the new removal reason once it lands; let tenant admins toggle their own org's public stats (today platform admins only); run the SQL part of `test/stats-api.test.ts` in CI (needs a Postgres service + `TEST_DATABASE_URL`); page: CSV download per chart, custom date range, org picker for platform admins, texture fills for print/forced-colors.
 
 29. **Declutter "Vorrat" area.** High information density increases user error and navigation time. **Goal:** simplify high-traffic screens incrementally by reusing existing components.
 
