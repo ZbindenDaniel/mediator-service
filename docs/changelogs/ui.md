@@ -4,6 +4,10 @@ Covers: frontend layout, navigation, cross-cutting UI changes, mobile/desktop re
 
 ---
 
+## 1091. ✅ Statistics plan: metric catalogue, chart lib, tenant scoping, public embed
+**Why:** Stats have to serve staff, customers (shop) and stakeholders (website) from one tenant-scoped source. The plan defines each metric with an internal/public-eligible audience level, picks Chart.js because it is framework-agnostic (the same chart code serves the React page and a React-free iframe embed), and rejects Recharts (React-only), Vega-Lite (size) and uPlot (time series only). Public output is opt-in per metric with a revocable per-tenant token, and never includes money, people or per-item rows. While checking the data model: the `/api/overview` aggregates are not tenant-scoped today, so that fix is Phase 0.
+**Deferred:** all implementation (phases 0–4 in `docs/plans/statistics.md`); revenue charts are blocked on order sync or a removal reason; grade distribution is blocked on L10 slice 2.
+
 ## 1082. ✅ Item list Typ filter "Alle" shows references again
 **Why:** `buildItemListQueryParams` skipped `entityFilter` when it was `all`, assuming that was the server default, but `list-items` defaults a missing param to `instances`. "Alle" therefore behaved like "Instanzen" and ref-only items (no `items` row) were invisible except under "Referenzen", which made agentic-queued refs look like they didn't exist. The param is now always sent; the backend default stays `instances` so other API callers keep their behaviour. Regression test in `test/item-list-filters.test.ts`.
 **Deferred:** nothing deferred.
