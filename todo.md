@@ -434,7 +434,6 @@
 ### Still Open
 
 - **Entnehmen reasons, still open:** none for now (ERP impact deferred, see Confirmed Decisions).
-- **HilfePage test fails on main:** `renders the existing 3_Drucker-Einrichtung help document` expects a different table count than the current printer help doc (seen 2026-12-17, unrelated to the change at hand) — update the expectation or the doc.
 
 - **Per-device print target (browser mode):** one `printer.browser_url` for all clients is enough while the Raspi is the only print server. With a second site, each device needs its own proxy URL (localStorage override + small UI). Decide when a second print server appears.
 - **Public item list without login (parked 2026-10-21):** customers browsing what's available. Unauthenticated requests are currently *unrestricted* (`ownership.ts` `isUnrestricted`), so a login exception on existing routes would expose box/shelf and actors. If picked up: dedicated `/api/public/*` with a column allowlist, proxy route that blanks the identity headers (like `/api/intake/`), opt-in flag, public media route, server-side paging. Open: which deployments, which items, which fields (price, org), ordering by mailto vs stored requests.
