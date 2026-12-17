@@ -96,7 +96,12 @@ dbDescribe('stats SQL against Postgres', () => {
     await q(`INSERT INTO events ("CreatedAt","EntityType","EntityId","Event","Level","Meta") VALUES
       ('2026-04-10T09:00:00.000Z','Item','I-3','Removed','info','{"before":1,"after":0}'),
       ('2026-04-11T09:00:00.000Z','Item','I-2','Added','info','{"before":1,"after":2}'),
-      ('2026-04-12T09:00:00.000Z','Item','I-9','Removed','info','{"before":2,"after":1}')`);
+      ('2026-04-12T09:00:00.000Z','Item','I-9','Removed','info','{"before":2,"after":1}'),
+      ('2026-05-02T09:00:00.000Z','Item','I-1','Removed','info','{"quantityBefore":1,"quantityAfter":0,"reason":"sold","note":"private"}'),
+      ('2026-05-03T09:00:00.000Z','Item','I-2','Removed','info','{"before":2,"after":1,"reason":"disposed"}'),
+      ('2026-05-04T09:00:00.000Z','Item','I-2','Removed','info','{"before":1,"after":0,"reason":"toString"}'),
+      ('2026-05-05T09:00:00.000Z','Item','I-4','Removed','info','{"before":1,"after":0,"reason":"wrong-entry"}'),
+      ('2026-05-06T09:00:00.000Z','Item','I-4','Deleted','info','{"quantityBefore":1,"reason":"wrong-entry"}')`);
     await q(`INSERT INTO agentic_runs ("Artikel_Nummer","Status","LastModified") VALUES ('100','approved','x'),('200','review','x'),('300','failed','x')`);
   });
 
@@ -128,9 +133,26 @@ dbDescribe('stats SQL against Postgres', () => {
     const res = await stats.computeStats(['flow.inOut'], scopeA, range);
     const buckets = res.metrics['flow.inOut']!.buckets;
     expect(buckets).toHaveLength(12);
-    expect(buckets.find((b) => b.start === '2026-03-01')).toEqual({ start: '2026-03-01', catalogued: 2, restocked: 0, removed: 0 });
-    // I-9's removal belongs to org b and must not show up here.
-    expect(buckets.find((b) => b.start === '2026-04-01')).toEqual({ start: '2026-04-01', catalogued: 0, restocked: 1, removed: 1 });
+    const none = { sold: 0, disposed: 0, 'used-internally': 0, lost: 0, other: 0, unspecified: 0 };
+    expect(buckets.find((b) => b.start === '2026-03-01')).toEqual({ start: '2026-03-01', catalogued: 2, restocked: 0, removed: 0, removedByReason: none });
+    // I-9's removal belongs to org b and must not show up here; I-3's predates reasons.
+    expect(buckets.find((b) => b.start === '2026-04-01')).toEqual({
+      start: '2026-04-01', catalogued: 0, restocked: 1, removed: 1, removedByReason: { ...none, unspecified: 1 }
+    });
+    // Instance meta (quantityBefore/After) counts; an unknown reason is "unspecified"; wrong-entry never counts.
+    expect(buckets.find((b) => b.start === '2026-05-01')).toEqual({
+      start: '2026-05-01', catalogued: 0, restocked: 0, removed: 3, removedByReason: { ...none, sold: 1, disposed: 1, unspecified: 1 }
+    });
+  });
+
+  it('removal reasons total the range in fixed order and never expose notes', async () => {
+    const res = await stats.computeStats(['flow.removalReasons'], scopeA, range);
+    const value = res.metrics['flow.removalReasons']!;
+    expect(value.total).toBe(4);
+    expect(value.rows.map((r) => r.reason)).toEqual(['sold', 'disposed', 'used-internally', 'lost', 'other', 'unspecified']);
+    expect(value.rows.find((r) => r.reason === 'sold')).toEqual({ reason: 'sold', label: 'Verkauft', units: 1 });
+    expect(value.rows.find((r) => r.reason === 'unspecified')!.units).toBe(2);
+    expect(JSON.stringify(res)).not.toContain('private');
   });
 
   it('impact counts every catalogued unit, cumulative includes earlier intake', async () => {

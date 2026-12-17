@@ -5,6 +5,8 @@ import { barEndLabelPlugin, baseOptions, crosshairPlugin, lineEndLabelPlugin, us
 import { fmt, fmtChf, fmtKg } from './vizTheme';
 import SegmentedBar, { DataTable, VizLegend } from './SegmentedBar';
 import { aiStatusSegments } from './aiStatusGroups';
+import { removalReasonSegments } from './removalReasons';
+import { STATS_REMOVAL_REASONS } from '../../../../models/stats';
 import { logError } from '../../utils/logger';
 
 // Internal stats page (docs/plans/statistics.md, phase 2): one fetch of /api/stats, every chart
@@ -96,6 +98,9 @@ export default function StatsPage() {
               {m['stock.byCategory'] && <StockByCategory value={m['stock.byCategory']} />}
               {m['stock.qualityMix'] && <QualityMix value={m['stock.qualityMix']} />}
               {m['flow.inOut'] && data && <FlowChart value={m['flow.inOut']} bucket={data.range.bucket} />}
+              {m['flow.removalReasons'] && data && (
+                <RemovalReasons value={m['flow.removalReasons']} flow={m['flow.inOut']} bucket={data.range.bucket} />
+              )}
               {m['impact.co2'] && data && (
                 <CumulativeChart
                   title="CO₂-Potenzial, kumuliert (Schätzung)"
@@ -311,6 +316,28 @@ function FlowChart({ value, bucket }: { value: StatsMetricValues['flow.inOut']; 
         columns={[bucket === 'month' ? 'Monat' : 'Woche ab', ...FLOW_SERIES.map((s) => s.label)]}
         rows={value.buckets.map((b) => [b.start, b.catalogued, b.restocked, b.removed])}
       />
+    </section>
+  );
+}
+
+function RemovalReasons({ value, flow, bucket }: {
+  value: StatsMetricValues['flow.removalReasons'];
+  flow: StatsMetricValues['flow.inOut'] | undefined;
+  bucket: 'week' | 'month';
+}) {
+  const units = Object.fromEntries(value.rows.map((r) => [r.reason, r.units]));
+  return (
+    <section className="stats-card-viz">
+      <h2>Ausgänge nach Grund</h2>
+      <p className="muted">{fmt(value.total)} Einheiten im Zeitraum. „Falsch erfasst“ zählt nicht als Ausgang.</p>
+      <SegmentedBar segments={removalReasonSegments(units)} ariaLabel="Ausgänge nach Grund" />
+      {flow && (
+        <DataTable
+          caption="Ausgänge nach Grund"
+          columns={[bucket === 'month' ? 'Monat' : 'Woche ab', ...STATS_REMOVAL_REASONS.map((r) => r.label)]}
+          rows={flow.buckets.map((b) => [bucketLabel(b.start, bucket), ...STATS_REMOVAL_REASONS.map((r) => b.removedByReason[r.value])])}
+        />
+      )}
     </section>
   );
 }

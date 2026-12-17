@@ -9,6 +9,8 @@ export interface Segment {
   color: string;
   /** Fill is light (yellow): print the share in dark ink instead of white. */
   lightFill?: boolean;
+  /** Explicit ink for fills whose lightness flips with the theme (the neutral gray). Wins over lightFill. */
+  ink?: string;
 }
 
 // Tall segmented bar (dataviz skill: one whole split into parts, <= 6 parts). Plain HTML, so it
@@ -56,7 +58,7 @@ export default function SegmentedBar({ segments, ariaLabel }: { segments: Segmen
               role="listitem"
               tabIndex={0}
               className="viz-segbar__part"
-              style={{ flexGrow: p.value, background: p.color, color: p.lightFill ? 'var(--viz-on-fill-dark)' : 'var(--viz-on-fill)' }}
+              style={{ flexGrow: p.value, background: p.color, color: p.ink ?? (p.lightFill ? 'var(--viz-on-fill-dark)' : 'var(--viz-on-fill)') }}
               title={text}
               aria-label={text}
             >

@@ -3,15 +3,19 @@ import { calculateCo2Impact, getCo2ContractInfo } from '../co2Calculator';
 import { getPricingConfig, instancePriceFor } from '../pricing';
 import { QUALITY_LABELS } from '../../../models/quality';
 import { normalizeAgenticRunStatus } from '../../../models/agentic-statuses';
-import type {
-  FlowBucket,
-  ImpactSeriesBucket,
-  QualityMixRow,
-  StatsCategoryRef,
-  StatsMetricValues,
-  StockByCategoryRow,
-  StockValueRow,
-  StockWeightRow
+import { REMOVAL_REASON_WRONG_ENTRY } from '../../../models/removal-reason';
+import {
+  STATS_REMOVAL_REASONS,
+  emptyRemovalCounts,
+  type FlowBucket,
+  type ImpactSeriesBucket,
+  type QualityMixRow,
+  type StatsCategoryRef,
+  type StatsMetricValues,
+  type StockByCategoryRow,
+  type StockValueRow,
+  type StockWeightRow,
+  type StatsRemovalReason
 } from '../../../models/stats';
 import { bucketStart, bucketStarts, toExclusive, type StatsRange } from './range';
 
@@ -179,15 +183,19 @@ export async function flowInOut(scope: StatsScope, range: StatsRange): Promise<S
     catParams
   );
 
-  // Units moved = before - after from the event's Meta; events without numbers count as one unit.
+  // Units moved = |after - before| from the event's Meta (bulk/stock rows write before/after,
+  // instance removals quantityBefore/quantityAfter); events without numbers count as one unit.
   const evParams: unknown[] = [range.from, toExclusive(range)];
   const evOwner = ownerClause(evParams, `COALESCE(i."TenantId", e."Meta"->>'tenantId')`, scope);
-  const events = await query<{ start: string; event: string; n: string }>(
+  const events = await query<{ start: string; event: string; reason: string | null; n: string }>(
     `SELECT to_char(date_trunc('${unit}', e."CreatedAt"::timestamptz AT TIME ZONE 'UTC'), 'YYYY-MM-DD') AS start,
             e."Event" AS event,
+            e."Meta"->>'reason' AS reason,
             SUM(CASE
-                  WHEN (e."Meta"->>'before') ~ '^-?[0-9.]+$' AND (e."Meta"->>'after') ~ '^-?[0-9.]+$'
-                    THEN ABS((e."Meta"->>'after')::numeric - (e."Meta"->>'before')::numeric)
+                  WHEN COALESCE(e."Meta"->>'before', e."Meta"->>'quantityBefore') ~ '^-?[0-9.]+$'
+                   AND COALESCE(e."Meta"->>'after', e."Meta"->>'quantityAfter') ~ '^-?[0-9.]+$'
+                    THEN ABS(COALESCE(e."Meta"->>'after', e."Meta"->>'quantityAfter')::numeric
+                           - COALESCE(e."Meta"->>'before', e."Meta"->>'quantityBefore')::numeric)
                   ELSE 1
                 END) AS n
        FROM events e
@@ -195,12 +203,12 @@ export async function flowInOut(scope: StatsScope, range: StatsRange): Promise<S
       WHERE e."EntityType" = 'Item' AND e."Event" IN ('Added', 'Removed')
         AND e."CreatedAt"::timestamptz >= $1::date AND e."CreatedAt"::timestamptz < $2::date
         AND ${evOwner}
-      GROUP BY 1, 2`,
+      GROUP BY 1, 2, 3`,
     evParams
   );
 
   const buckets = new Map<string, FlowBucket>(
-    bucketStarts(range).map((start) => [start, { start, catalogued: 0, restocked: 0, removed: 0 }])
+    bucketStarts(range).map((start) => [start, { start, catalogued: 0, restocked: 0, removed: 0, removedByReason: emptyRemovalCounts() }])
   );
   for (const r of catalogued) {
     const b = buckets.get(r.start);
@@ -209,9 +217,23 @@ export async function flowInOut(scope: StatsScope, range: StatsRange): Promise<S
   for (const r of events) {
     const b = buckets.get(r.start);
     if (!b) continue;
-    if (r.event === 'Added') b.restocked += num(r.n); else b.removed += num(r.n);
+    const n = num(r.n);
+    if (r.event === 'Added') { b.restocked += n; continue; }
+    // Defensive: "Falsch erfasst" should log `Deleted`, but a `Removed` carrying it is still a correction.
+    if (r.reason === REMOVAL_REASON_WRONG_ENTRY) continue;
+    b.removed += n;
+    const key: StatsRemovalReason = r.reason && Object.prototype.hasOwnProperty.call(b.removedByReason, r.reason) ? (r.reason as StatsRemovalReason) : 'unspecified';
+    b.removedByReason[key] += n;
   }
   return { buckets: [...buckets.values()] };
+}
+
+/** Range totals per reason, derived from the flow buckets so both metrics always agree. */
+export function flowRemovalReasons(flow: StatsMetricValues['flow.inOut']): StatsMetricValues['flow.removalReasons'] {
+  const totals = emptyRemovalCounts();
+  for (const b of flow.buckets) for (const r of STATS_REMOVAL_REASONS) totals[r.value] += b.removedByReason[r.value];
+  const rows = STATS_REMOVAL_REASONS.map((r) => ({ reason: r.value, label: r.label, units: totals[r.value] }));
+  return { rows, total: rows.reduce((s, r) => s + r.units, 0) };
 }
 
 // --- Impact ------------------------------------------------------------------------------------

@@ -55,6 +55,7 @@
     --viz-grid: #ebe6da;      // hairline gridlines, one step off --surface
     --viz-axis: #c9c3b6;      // baseline
     --viz-on-fill: #ffffff;   --viz-on-fill-dark: #0b0b0b;
+    --viz-on-neutral: #0b0b0b; // ink on --viz-neutral: the gray is light here, dark in dark mode
     // Entity identity colours (pills, section markers). Pills put --fg text on them, so they sit
     // light here and deep in dark mode (≥4.5:1 against --fg either way).
     --c-item: #7ab39a;
@@ -111,6 +112,7 @@
     --viz-1: #338ced; --viz-2: #e76624; --viz-3: #00a888; --viz-4: #d28e05; --viz-5: #e24d8b; --viz-6: #0aac23;
     --viz-grade-1: #1757ac; --viz-grade-2: #2370cd; --viz-grade-3: #338ced; --viz-grade-4: #6aabf1; --viz-grade-5: #9dc8f7;
     --viz-neutral: #5c574d;
+    --viz-on-neutral: #ffffff;
     --viz-grid: #322e27;
     --viz-axis: #4d483e;
     --c-item: #32604d;
@@ -2238,6 +2240,8 @@ input[type="checkbox"] {
 .viz-table {
     margin-top: 8px;
     font-size: 12px;
+    // Wide tables (one column per removal reason) scroll inside the card instead of clipping on phones.
+    overflow-x: auto;
 
     summary {
         cursor: pointer;
@@ -2257,6 +2261,7 @@ input[type="checkbox"] {
     }
 
     th { color: var(--muted); font-weight: normal; }
+    td:first-child { white-space: nowrap; }
     td.num { text-align: right; font-variant-numeric: tabular-nums; }
 }
 

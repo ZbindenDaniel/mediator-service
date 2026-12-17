@@ -1,6 +1,6 @@
 # Statistics API & stats page
 
-Status: **Phases 0–2 shipped** (API ui #1099, `/stats` page ui #1100; contract in [`detailed/stats-api.md`](../detailed/stats-api.md)). Next: phase 3, more metrics (todo 27b). Covers todo 27 ("improve pie chart"): the AI-status pie becomes a bar.
+Status: **Phases 0–2 shipped** (API ui #1099, `/stats` page ui #1100, removal reasons ui #1101; contract in [`detailed/stats-api.md`](../detailed/stats-api.md)). Next: phase 3, more metrics (todo 27b). Covers todo 27 ("improve pie chart"): the AI-status pie becomes a bar.
 
 ## Goal
 
@@ -80,8 +80,8 @@ details (AI pipeline, storage hygiene) that mean nothing outside the warehouse.
 - **Hardware spec distribution** (RAM, CPU generation, SSD/HDD of stocked devices) from
   `items.IntakeScan` / `InstanceSpecs` JSON. Nice for the shop; needs a field-by-field mapping per scan format.
 - **Data-quality grade distribution**: blocked on L10 slice 2 (the grade is computed on read, not stored).
-- **Revenue / sales**: no sale price exists. The removal reason (in progress, separately) gives
-  sold-vs-scrapped-vs-donated counts; amounts need the Shopware order sync (reverse stock sync).
+- **Revenue / sales**: no sale price exists. The removal reason gives sold-vs-disposed-vs-internal
+  counts (`flow.removalReasons`); amounts need the Shopware order sync (reverse stock sync).
 
 ## Architecture
 
@@ -127,7 +127,7 @@ details (AI pipeline, storage hygiene) that mean nothing outside the warehouse.
    `stock.qualityMix`, `flow.inOut`, `impact.co2`, `impact.weight`, `impact.itemsProcessed`,
    `ai.statusMix`. Contract doc for the shop.
 2. **`/stats` page**: Chart.js, KPI tiles, charts for the phase-1 metrics, pie → bar.
-3. **More metrics**: the rest of the catalogue; `flow.inOut` split by removal reason once that lands.
+3. **More metrics**: the rest of the catalogue. (`flow.inOut` split by removal reason: done, ui #1101.)
 4. **Later**: hardware specs, grade distribution, revenue amounts (see blockers).
 
 ## Decisions

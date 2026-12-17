@@ -15,7 +15,7 @@ All React UI components for the application — organized by feature area in sub
 - `ItemCreate.tsx` — item creation wizard (artikelLookup → quality → basicInfo)
 - `QrScannerPage.tsx` / `PlacementScanView.tsx` — QR scanner flows
 - `DashboardPanel.tsx` / `OverviewPanel.tsx` / `StatsCard.tsx` — dashboard (AI status as the shared segmented bar)
-- `stats/` — `/stats` page (`StatsPage.tsx`: KPI tiles + Chart.js charts from `/api/stats`), `useChart.ts` (Chart.js registration, theme-aware rebuild, shared chrome + plugins), `vizTheme.ts` (`--viz-*` tokens, number formats), `SegmentedBar.tsx` (tall segmented bar, HTML legend, table view), `aiStatusGroups.ts` (9 run statuses → 6 fixed groups)
+- `stats/` — `/stats` page (`StatsPage.tsx`: KPI tiles + Chart.js charts from `/api/stats`), `useChart.ts` (Chart.js registration, theme-aware rebuild, shared chrome + plugins), `vizTheme.ts` (`--viz-*` tokens, number formats), `SegmentedBar.tsx` (tall segmented bar, HTML legend, table view), `aiStatusGroups.ts` (9 run statuses → 6 fixed groups), `removalReasons.ts` (Entnahme reasons → fixed slots, "Ohne Angabe" neutral)
 - `RecentActivitiesPage.tsx` / `RecentEventsCard.tsx` — activity log
 - `HilfePage.tsx` — user help pages (renders markdown docs)
 - `AdminPage.tsx` — admin panel

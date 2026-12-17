@@ -4,6 +4,21 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import SegmentedBar from '../stats/SegmentedBar';
 import { aiStatusSegments } from '../stats/aiStatusGroups';
+import { removalReasonSegments } from '../stats/removalReasons';
+
+describe('removalReasonSegments', () => {
+  it('keeps every reason in a fixed slot, "Ohne Angabe" in neutral gray, and leaves out wrong-entry', () => {
+    const segs = removalReasonSegments({ sold: 4, unspecified: 2 });
+    expect(segs.map((s) => [s.key, s.value, s.color])).toEqual([
+      ['sold', 4, 'var(--viz-1)'],
+      ['disposed', 0, 'var(--viz-2)'],
+      ['used-internally', 0, 'var(--viz-3)'],
+      ['lost', 0, 'var(--viz-4)'],
+      ['other', 0, 'var(--viz-5)'],
+      ['unspecified', 2, 'var(--viz-neutral)']
+    ]);
+  });
+});
 
 describe('aiStatusSegments', () => {
   it('folds the nine run statuses into six fixed groups with fixed colours', () => {

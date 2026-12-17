@@ -10,6 +10,7 @@ import {
 import {
   aiStatusMix,
   flowInOut,
+  flowRemovalReasons,
   impactCo2,
   impactItemsProcessed,
   impactWeight,
@@ -41,7 +42,7 @@ export function resolveMetricKeys(raw: string | null | undefined, audience: Stat
 }
 
 /**
- * Computes the requested metrics. Stock and impact metrics share one row load each. A failing
+ * Computes the requested metrics. Stock, impact and flow metrics share one load each. A failing
  * metric is reported in `errors` instead of failing the whole response, so one bad query doesn't
  * blank a consumer's page.
  */
@@ -58,13 +59,16 @@ export async function computeStats(
   let impactRows: ReturnType<typeof loadImpactRows> | null = null;
   const stock = () => (stockRows ??= loadStockRows(scope));
   const impact = () => (impactRows ??= loadImpactRows(scope));
+  let flowValue: ReturnType<typeof flowInOut> | null = null;
+  const flow = () => (flowValue ??= flowInOut(scope, range));
 
   const compute: { [K in StatsMetricKey]: () => Promise<StatsMetricValues[K]> } = {
     'stock.byCategory': async () => stockByCategory(await stock()),
     'stock.weightByCategory': async () => stockWeightByCategory(await stock()),
     'stock.valueByCategory': async () => stockValueByCategory(await stock()),
     'stock.qualityMix': async () => stockQualityMix(await stock()),
-    'flow.inOut': () => flowInOut(scope, range),
+    'flow.inOut': () => flow(),
+    'flow.removalReasons': async () => flowRemovalReasons(await flow()),
     'impact.co2': async () => impactCo2(await impact(), range),
     'impact.weight': async () => impactWeight(await impact(), range),
     'impact.itemsProcessed': async () => impactItemsProcessed(await impact()),

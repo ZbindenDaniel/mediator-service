@@ -1,6 +1,8 @@
 // Stats API contract (docs/detailed/stats-api.md). External consumers (shop, websites) code against
 // these shapes, so a breaking change bumps STATS_API_VERSION; adding a metric or a field does not.
 
+import { REMOVAL_REASONS, REMOVAL_REASON_WRONG_ENTRY, type RemovalReason } from './removal-reason';
+
 export const STATS_API_VERSION = 1 as const;
 
 /** `public`: served by the public endpoint too. `internal`: logged-in only. */
@@ -12,7 +14,8 @@ export const STATS_METRICS = {
   'stock.weightByCategory': { audience: 'public', description: 'Weight of the stock per main category' },
   'stock.valueByCategory': { audience: 'public', description: 'Sales value of the stock per main category (instance prices)' },
   'stock.qualityMix': { audience: 'public', description: 'Units in stock per main category and quality grade' },
-  'flow.inOut': { audience: 'public', description: 'Units catalogued, restocked and removed per time bucket' },
+  'flow.inOut': { audience: 'public', description: 'Units catalogued, restocked and removed per time bucket, removals split by reason' },
+  'flow.removalReasons': { audience: 'public', description: 'Units removed in the range per removal reason' },
   'impact.co2': { audience: 'public', description: 'Estimated CO2e potential of all catalogued units, total and per time bucket' },
   'impact.weight': { audience: 'public', description: 'Weight of all catalogued units, total and per time bucket' },
   'impact.itemsProcessed': { audience: 'public', description: 'Catalogued units: total, still in stock, gone' },
@@ -68,6 +71,23 @@ export interface QualityMixRow {
   grades: { 1: number; 2: number; 3: number; 4: number; 5: number; unrated: number };
 }
 
+/**
+ * Removal reasons as reported by the stats. `wrong-entry` is left out on purpose: "Falsch erfasst"
+ * deletes the row and logs `Deleted`, so it is a correction, not an outflow. `unspecified` covers
+ * removals without a reason (optional in the dialog, absent on events before the reason existed).
+ */
+export type StatsRemovalReason = Exclude<RemovalReason, typeof REMOVAL_REASON_WRONG_ENTRY> | 'unspecified';
+export const STATS_REMOVAL_REASONS: ReadonlyArray<{ value: StatsRemovalReason; label: string }> = [
+  ...REMOVAL_REASONS.filter(
+    (r): r is Extract<(typeof REMOVAL_REASONS)[number], { value: StatsRemovalReason }> => r.value !== REMOVAL_REASON_WRONG_ENTRY
+  ),
+  { value: 'unspecified', label: 'Ohne Angabe' }
+];
+
+export function emptyRemovalCounts(): Record<StatsRemovalReason, number> {
+  return Object.fromEntries(STATS_REMOVAL_REASONS.map((r) => [r.value, 0])) as Record<StatsRemovalReason, number>;
+}
+
 export interface FlowBucket {
   /** ISO date (YYYY-MM-DD) of the bucket's first day, UTC. */
   start: string;
@@ -77,6 +97,8 @@ export interface FlowBucket {
   restocked: number;
   /** Units taken out of stock (`Removed` events). */
   removed: number;
+  /** `removed` split by reason; every key of STATS_REMOVAL_REASONS is present, summing to `removed`. */
+  removedByReason: Record<StatsRemovalReason, number>;
 }
 
 export interface ImpactSeriesBucket {
@@ -91,6 +113,11 @@ export interface StatsMetricValues {
   'stock.valueByCategory': { rows: StockValueRow[]; totalValueChf: number; currency: 'CHF' };
   'stock.qualityMix': { rows: QualityMixRow[]; gradeLabels: Record<1 | 2 | 3 | 4 | 5, string> };
   'flow.inOut': { buckets: FlowBucket[] };
+  'flow.removalReasons': {
+    /** Fixed order (STATS_REMOVAL_REASONS), zeros included, so consumers can pin colours per reason. */
+    rows: Array<{ reason: StatsRemovalReason; label: string; units: number }>;
+    total: number;
+  };
   'impact.co2': {
     /** How the number is made; consumers should show it as an estimate. */
     method: string;

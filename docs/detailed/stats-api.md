@@ -65,7 +65,8 @@ uncategorised); bucket `start` is the bucket's first day, `YYYY-MM-DD`, UTC.
 | `stock.weightByCategory` | public | `rows[]` per main category: `weightKg`, `quantity`, `quantityWithoutWeight`; `totalWeightKg` |
 | `stock.valueByCategory` | public | `rows[]`: `valueChf` (instance prices: base × grade factor, or override), `quantity`, `quantityWithoutPrice`; `totalValueChf`, `currency` |
 | `stock.qualityMix` | public | `rows[]`: `grades` `{1..5, unrated}` in units (instance grade); `gradeLabels` (1 Ersatzteil … 5 Neuwertig) |
-| `flow.inOut` | public | `buckets[]`: `catalogued` (new item rows by intake date), `restocked` (`Added` events), `removed` (`Removed` events), in units |
+| `flow.inOut` | public | `buckets[]`: `catalogued` (new item rows by intake date), `restocked` (`Added` events), `removed` (`Removed` events), in units; `removedByReason` splits `removed` per reason (all keys present, sums to `removed`) |
+| `flow.removalReasons` | public | `rows[]` in fixed order: `reason`, `label` (German), `units` for the range, zeros included; `total` |
 | `impact.co2` | public | `totalCo2eKg`, `unitsCounted`, `unitsWithoutFactor`, `series[]` (`value`, `cumulative` by intake date), `method`, `contractVersion` |
 | `impact.weight` | public | `totalWeightKg`, `unitsCounted`, `unitsWithoutWeight`, `series[]` |
 | `impact.itemsProcessed` | public | `total`, `inStock`, `gone` (item rows) |
@@ -81,8 +82,14 @@ Definitions to know before displaying:
   ([co2-impact.md](co2-impact.md)). Show it as "geschätzt" / "Potenzial"; `method` says how.
 - **Intake date** is `Datum_erfasst`. Rows whose value doesn't start with an ISO date are in the
   totals but not in any `series` bucket. `cumulative` includes everything before `from`.
-- **Removals** come from `Removed` events (units = `before − after`). The removal reason is being
-  added separately; `flow.inOut` will split `removed` by reason once it exists.
+- **Removals** come from `Removed` events (units = `|after − before|`, from `before`/`after` or
+  `quantityBefore`/`quantityAfter`; one unit when neither is there). Reason keys are
+  `sold`, `disposed`, `used-internally`, `lost`, `other` (from `models/removal-reason.ts`) plus
+  `unspecified` for removals without a reason, including every one before the reason existed.
+  Key order is fixed: pin colours per key, not per rank.
+- **"Falsch erfasst" (`wrong-entry`) is not a removal.** It deletes the item and logs `Deleted`,
+  so it's in no count: not in `removed`, not in `catalogued`, not in impact. The free-text removal
+  `note` is never exposed.
 - **Events are the history source.** They aren't pruned today. If pruning comes, a monthly rollup
   must be in place first (see the plan), or the series silently shrink.
 
