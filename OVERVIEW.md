@@ -37,6 +37,8 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 
 ## Recent changes (last 10)
 
+1095. ✅ Bulk "Bestand entfernen" asks the optional Entnahme reason; fixed missing await on bulk-unit removal → [item-lifecycle]
+1094. ✅ Bulk KI dialog: "Starten" (never run) vs "Wiederholen" (settled, shows approved count) vs "Stoppen" → [agentic]
 1093. ✅ Entnehmen asks an optional reason (fixed list) + note, stored in the event; "Falsch erfasst" deletes the instance → [item-lifecycle]
 1092. ✅ Item list Markierung filter tri-state (alle/markiert/nicht markiert), find-by-scan button labelled "Suchen", QR icon buttons centred → [ui]
 1091. ✅ Bulk "KI starten" restarts settled runs via the restart endpoint (was a silent no-op), skips active, one call per ref → [agentic]
@@ -45,5 +47,3 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 1088. ✅ Browser printing verified end-to-end on the Raspi; nginx reference now routes every queue via `^/printers/[A-Za-z0-9_.-]+$` → [printing]
 1087. ✅ Print proxy CA downloadable: paste `ca.crt` in Drucker-Einstellungen → `GET /api/print/proxy-ca.crt`, link on "Druckserver nicht erreichbar" → [printing]
 1086. ✅ Browser print proxy basic auth (`printer.browser_user`/`_password`, write-only in admin UI) + nginx reference updated for TLS, origin map, htpasswd → [printing]
-1085. ✅ Fix label PDF rendering as www-data (Chromium `render_exit_1`: no writable HOME) + bare `host:port` proxy URL gets `http://` → [printing]
-1084. ✅ Browser print mode: backend renders the PDF, the browser sends the IPP job to an nginx CORS proxy in front of the LAN CUPS (cloud backend can't reach printers) → [printing]

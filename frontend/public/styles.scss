@@ -2790,6 +2790,11 @@ button:focus {
     }
 }
 
+.ki-action-form__option--disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
 .ki-action-form__option:hover {
     background: var(--tint);
 }

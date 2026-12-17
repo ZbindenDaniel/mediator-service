@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'http';
 import { resolveActor } from '../utils/actor';
 import { defineHttpAction } from './index';
 import { generateShopwareCorrelationId } from '../db';
-import { ItemEinheit, REMOVAL_REASON_WRONG_ENTRY, isRemovalReason, normalizeRemovalNote } from '../../models';
+import { ItemEinheit, REMOVAL_REASON_WRONG_ENTRY, parseRemovalRequest } from '../../models';
 import { withTransaction, query } from '../db-client';
 import { guardWrite } from '../utils/write-guard';
 // TODO(agent): Verify non-bulk removals keep grouping/list views consistent after zeroing stock.
@@ -39,14 +39,9 @@ const action = defineHttpAction({
       try { data = JSON.parse(raw || '{}'); } catch {}
       const actor = resolveActor(ctx, (data.actor || '').trim());
       if (!actor) return sendJson(res, 400, { error: 'actor is required' });
-      // Reason is optional (operator decision 2026-12-17); an unknown key is a client bug, not "no reason".
-      const rawReason = data.reason;
-      if (rawReason !== undefined && rawReason !== null && rawReason !== '' && !isRemovalReason(rawReason)) {
-        return sendJson(res, 400, { error: 'invalid reason' });
-      }
-      const reason = isRemovalReason(rawReason) ? rawReason : null;
-      const note = normalizeRemovalNote(data.note);
-      const removalMeta = { ...(reason ? { reason } : {}), ...(note ? { note } : {}) };
+      const removal = parseRemovalRequest(data);
+      if (!removal.ok) return sendJson(res, 400, { error: removal.error });
+      const { reason, meta: removalMeta } = removal;
       const currentQty = resolveCurrentQuantity(item.Auf_Lager);
       const isBulk = isBulkEinheit(item.Einheit);
       if (isBulk && currentQty <= 0) return sendJson(res, 400, { error: 'item has no stock' });

@@ -32,3 +32,18 @@ export function normalizeRemovalNote(value: unknown): string | null {
   const trimmed = value.trim();
   return trimmed ? trimmed.slice(0, REMOVAL_NOTE_MAX_LENGTH) : null;
 }
+
+export type RemovalMeta = { reason?: RemovalReason; note?: string };
+
+// Shared by single and bulk removal handlers so both validate the same way. Reason is optional;
+// an unknown key is a client bug and is rejected rather than treated as "no reason".
+export function parseRemovalRequest(data: { reason?: unknown; note?: unknown } | null | undefined):
+  { ok: true; reason: RemovalReason | null; meta: RemovalMeta } | { ok: false; error: string } {
+  const rawReason = data?.reason;
+  if (rawReason !== undefined && rawReason !== null && rawReason !== '' && !isRemovalReason(rawReason)) {
+    return { ok: false, error: 'invalid reason' };
+  }
+  const reason = isRemovalReason(rawReason) ? rawReason : null;
+  const note = normalizeRemovalNote(data?.note);
+  return { ok: true, reason, meta: { ...(reason ? { reason } : {}), ...(note ? { note } : {}) } };
+}
