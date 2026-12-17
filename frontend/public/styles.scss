@@ -2384,6 +2384,11 @@ button:focus {
     background: var(--surface);
 }
 
+// `.mobile-only { display: block }` comes later in this file and would win, knocking the icon off-centre.
+.qr-scan-button.mobile-only {
+    display: inline-flex;
+}
+
 // When the QR button sits inside the header nav it inherits nav icon styling
 .header-nav__icon-btn.qr-scan-button {
     background-color: var(--nav);

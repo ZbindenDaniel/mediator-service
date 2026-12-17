@@ -2,9 +2,11 @@ import React, { useMemo, useRef, useState } from 'react';
 import { GoChecklist, GoCpu, GoDownload, GoMoveToEnd, GoPackageDependents, GoSync, GoTag, GoTrash, GoXCircle } from 'react-icons/go';
 import type { Item } from '../../../models';
 import {
+  AGENTIC_RUN_STATUS_NOT_STARTED,
   AGENTIC_RUN_STATUS_QUEUED,
   AGENTIC_RUN_STATUS_RUNNING,
   describeQuality,
+  normalizeAgenticRunStatus,
   getCategoryLabelFromCode,
   getSubcategoryLabelFromCode
 } from '../../../models';
@@ -788,10 +790,22 @@ export default function BulkItemActionBar({
       return;
     }
 
-    // Start: queue new runs or re-queue finished/failed runs; already-active runs are ignored by the API.
+    // Start: notStarted refs go through /api/agentic/run; refs with a settled run (review, approved,
+    // failed, cancelled, …) need the restart endpoint, because /api/agentic/run deliberately leaves a
+    // settled run untouched and still answers 200 — which made bulk restart look successful but do nothing.
+    const actor = await ensureActorOrAlert({ context: 'bulk agentic start', resolveActor: effectiveResolveActor });
+    if (!actor) {
+      setFeedback({ type: 'error', message: 'Aktion abgebrochen: Es wurde kein Benutzername angegeben.' });
+      return;
+    }
+
     setIsProcessing(true);
     const failures: string[] = [];
     let successCount = 0;
+    let skippedActiveCount = 0;
+    const skipSearch = kiSkipSearchRef.current;
+    // Runs live per Artikel_Nummer: several selected instances of one ref must trigger it only once.
+    const handledArtikelNummern = new Set<string>();
 
     try {
       for (const itemId of selectedIds) {
@@ -800,52 +814,64 @@ export default function BulkItemActionBar({
           || detail?.Artikel_Nummer?.trim()
           || itemId;
 
-        if (!artikelbeschreibung) {
-          failures.push(`${itemId}: fehlende Artikelbeschreibung`);
-          continue;
-        }
-
-        let artikelNummer: string | null = null;
-        try {
-          if (typeof detail?.Artikel_Nummer === 'string') {
-            const trimmedArtikelNummer = detail.Artikel_Nummer.trim();
-            artikelNummer = trimmedArtikelNummer ? trimmedArtikelNummer : null;
-          }
-        } catch (normalizationError) {
-          logger.warn?.('Bulk agentic Artikel_Nummer normalization failed', {
-            itemId,
-            error: normalizationError
-          });
-        }
-
+        const artikelNummer = typeof detail?.Artikel_Nummer === 'string' ? detail.Artikel_Nummer.trim() || null : null;
         if (!artikelNummer) {
           logger.warn?.('Bulk agentic skipped: Artikel_Nummer missing', { itemId });
           failures.push(`${itemId}: fehlende Artikel_Nummer`);
           continue;
         }
+        if (handledArtikelNummern.has(artikelNummer)) {
+          continue;
+        }
+        handledArtikelNummern.add(artikelNummer);
+
+        const status = detail?.AgenticStatus ? normalizeAgenticRunStatus(detail.AgenticStatus) : AGENTIC_RUN_STATUS_NOT_STARTED;
+        if (status === AGENTIC_RUN_STATUS_RUNNING || status === AGENTIC_RUN_STATUS_QUEUED) {
+          skippedActiveCount += 1;
+          continue;
+        }
 
         try {
-          const response = await fetch('/api/agentic/run', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              context: 'item-list-bulk',
-              payload: { artikelNummer, artikelbeschreibung, skipSearch: kiSkipSearchRef.current }
-            })
-          });
+          let response: Response;
+          if (status === AGENTIC_RUN_STATUS_NOT_STARTED) {
+            response = await fetch('/api/agentic/run', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                context: 'item-list-bulk',
+                payload: { artikelNummer, artikelbeschreibung, skipSearch }
+              })
+            });
+          } else {
+            const restartUrl = `/api/item-refs/${encodeURIComponent(artikelNummer)}/agentic/restart`;
+            const restart = (search?: string) => fetch(restartUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ actor, skipSearch, source: 'item-list-bulk', ...(search ? { search } : {}) })
+            });
+            // Prefer the run's stored search query; only fall back to the description when none is stored,
+            // so a hand-tuned query is never overwritten by a bulk restart.
+            response = await restart();
+            if (response.status === 400) {
+              const body = await response.clone().json().catch(() => null) as { reason?: string } | null;
+              if (body?.reason === 'missing-search-query') {
+                response = await restart(artikelbeschreibung);
+              }
+            }
+          }
 
           if (!response.ok) {
             const message = await readErrorMessage(response);
-            console.error('Bulk agentic start failed', { itemId, status: response.status, message });
-            failures.push(`${itemId}: ${message}`);
+            console.error('Bulk agentic start failed', { itemId, artikelNummer, status: response.status, message });
+            failures.push(`${artikelNummer}: ${message}`);
             continue;
           }
 
           successCount += 1;
-          console.info('Bulk agentic start dispatched', { itemId, artikelbeschreibung });
+          console.info('Bulk agentic start dispatched', { itemId, artikelNummer, previousStatus: status });
         } catch (requestError) {
           console.error('Bulk agentic start request failed', { itemId, requestError });
-          failures.push(`${itemId}: ${(requestError as Error).message || 'Request fehlgeschlagen'}`);
+          failures.push(`${artikelNummer}: ${(requestError as Error).message || 'Request fehlgeschlagen'}`);
         }
       }
 
@@ -871,7 +897,8 @@ export default function BulkItemActionBar({
         setFeedback({ type: 'error', message: `Ki-Start fehlgeschlagen: ${failures.slice(0, 3).join('; ')}` });
         return;
       }
-      setFeedback({ type: 'info', message: `Ki-Läufe für ${successCount} Artikel in die Warteschlange gestellt.` });
+      const skippedNote = skippedActiveCount ? ` (${skippedActiveCount} laufen bereits)` : '';
+      setFeedback({ type: 'info', message: `Ki-Läufe für ${successCount} Artikel in die Warteschlange gestellt.${skippedNote}` });
     } finally {
       setIsProcessing(false);
     }

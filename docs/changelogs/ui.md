@@ -4,6 +4,10 @@ Covers: frontend layout, navigation, cross-cutting UI changes, mobile/desktop re
 
 ---
 
+## 1092. ✅ Item list Markierung filter is tri-state; "Finden" is now a text "Suchen" pill; QR icon buttons centred again
+**Why:** (1) The "Markiert" checkbox could only narrow to marked items; operators also want the unmarked rest (e.g. "what's left to look at"). It is now a `marksFilter` select (`Alle / markiert / nicht markiert`, still keyed on anyone's marks via `allMarkedUUIDs`), replacing `myMarksOnly`; a stored `myMarksOnly: true` is carried over as `marked`. (2) The find-by-scan button in the item Vorrat and box tab-actions was the only icon among text pills and read as "scan anything"; `QrScanButton` got a `textOnly` variant and those two buttons now read "Suchen" (help `1_Erste-Schritte.md` updated). (3) `.mobile-only { display: block }` is declared after `.qr-scan-button { display: inline-flex }` with equal specificity, so every QR icon button (header, Umlagern rows) lost its flex centring; a `.qr-scan-button.mobile-only` rule restores it. Verified with a headless-Chromium specimen of the compiled CSS.
+**Deferred:** the header's QR button (navigate-to-entity) keeps its icon — it sits in an all-icon nav row, so it isn't the odd one out.
+
 ## 1082. ✅ Item list Typ filter "Alle" shows references again
 **Why:** `buildItemListQueryParams` skipped `entityFilter` when it was `all`, assuming that was the server default, but `list-items` defaults a missing param to `instances`. "Alle" therefore behaved like "Instanzen" and ref-only items (no `items` row) were invisible except under "Referenzen", which made agentic-queued refs look like they didn't exist. The param is now always sent; the backend default stays `instances` so other API callers keep their behaviour. Regression test in `test/item-list-filters.test.ts`.
 **Deferred:** nothing deferred.

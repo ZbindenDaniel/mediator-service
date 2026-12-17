@@ -126,7 +126,8 @@ export default function ItemInstanceTab({
           <QrScanButton
             searchTarget={item.ItemUUID}
             searchLabel={item.Artikel_Nummer ?? item.ItemUUID}
-            label="Finden"
+            label="Suchen"
+            textOnly
           />
         )}
         {!isOutOfStock && (
