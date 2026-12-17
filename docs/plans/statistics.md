@@ -1,6 +1,6 @@
 # Statistics API & stats page
 
-Status: **Phases 0–2 shipped** (API ui #1099, `/stats` page ui #1100, removal reasons ui #1101; contract in [`detailed/stats-api.md`](../detailed/stats-api.md)). Next: phase 3, more metrics (todo 27b). Covers todo 27 ("improve pie chart"): the AI-status pie becomes a bar.
+Status: **Phases 0–2 shipped** (API ui #1099, `/stats` page ui #1100, removal reasons ui #1101; contract in [`detailed/stats-api.md`](../detailed/stats-api.md), consumer guide in [`detailed/stats-integration.md`](../detailed/stats-integration.md)). Next: phase 3, more metrics (todo 27b). Covers todo 27 ("improve pie chart"): the AI-status pie becomes a bar.
 
 ## Goal
 

@@ -2,7 +2,8 @@
 
 JSON statistics per organisation, for the internal stats page, the Shopware storefront and websites.
 The API returns data only; each consumer draws its own charts. Plan and roadmap:
-[`docs/plans/statistics.md`](../plans/statistics.md). Contract types: [`models/stats.ts`](../../models/stats.ts).
+[`docs/plans/statistics.md`](../plans/statistics.md). Contract types: [`models/stats.ts`](../../models/stats.ts). Building an external app on it? Start with
+[`stats-integration.md`](stats-integration.md).
 
 ## Endpoints
 

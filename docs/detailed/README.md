@@ -22,6 +22,7 @@ New runbooks can start from [`_template.md`](_template.md).
 | [review-flow.md](review-flow.md) | Review wizard, decisions, restart semantics |
 | [agentic-search-events.md](agentic-search-events.md) | Inspecting stored agentic search events |
 | [stats-api.md](stats-api.md) | Stats JSON API: internal + public endpoint, metrics, definitions, opt-in per org |
+| [stats-integration.md](stats-integration.md) | Using the public stats API from external apps: fetching, caching, errors, wording, recipes |
 | [co2-impact.md](co2-impact.md) | CO₂ recovery label: formula, thresholds, contract |
 | [spare-parts-catalog.md](spare-parts-catalog.md) | Assembly contracts and the Zerlegen UI |
 | [component-lifecycle.md](component-lifecycle.md) | In-device components (disks) from intake to standalone item |
