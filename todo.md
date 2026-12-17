@@ -1,6 +1,7 @@
 # Todo
 
 ## Confirmed Decisions
+- **Entnahme reasons:** optional, fixed list (`models/removal-reason.ts`), "Falsch erfasst" deletes an instance. Reasons do **not** affect the ERP for now, but may later — keep the stable keys in event Meta so a future ERP mapping can use them.
 - **Shopware:** direct-to-Shopware via the Admin API, create-if-missing, absolute stock. Only refs with `Shopartikel=1` **and** an approved run are published. Ref → parent product; each instance (`itemUUID` axis, plus `Zustand`) → variant. Langtext → properties, `filterable` only for spec-contract keys. Categories are linked to existing shop categories, never created. Runbook: `docs/detailed/shopware.md`; open work: item 54.
 - **ERP export approval gate:** Only approved items may be exported/synced to the ERP — exporting unreviewed items is too dangerous. Enforced as a single choke point in `stageItemsExport` for `erp` mode (covers `/api/sync/erp`, `/api/export/items?mode=erp`, `/api/export/data?mode=erp`) plus an early filter in `sync-erp`. Configurable via `ERP_SYNC_REQUIRE_APPROVAL` (default `true`); backup-mode exports are unaffected.
 - **Nightly ERP sync scope:** Syncs only `item_refs` where any instance `UpdatedAt > LastSyncedAt` (or never synced). `LastSyncedAt` lives on `item_refs` (Artikel_Nummer level). Relocation-only instance changes will trigger a sync in v1 — accepted trade-off.
@@ -428,7 +429,7 @@
 
 ### Still Open
 
-- **Entnehmen reasons, still open:** should any reason change ERP/Shopware behaviour beyond stock (e.g. `verkauft` vs. `entsorgt` in Kivitendo)? Should a wrongly captured device's *extracted* spare parts be deleted too (today they stay, unlinked)?
+- **Entnehmen reasons, still open:** a wrongly captured device's *extracted* spare parts (already in a box) stay in stock and only lose their `Zerlegt_aus` link — kept that way since the parts physically exist; revisit if operators report ghost parts.
 - **HilfePage test fails on main:** `renders the existing 3_Drucker-Einrichtung help document` expects a different table count than the current printer help doc (seen 2026-12-17, unrelated to the change at hand) — update the expectation or the doc.
 
 - **Per-device print target (browser mode):** one `printer.browser_url` for all clients is enough while the Raspi is the only print server. With a second site, each device needs its own proxy URL (localStorage override + small UI). Decide when a second print server appears.
