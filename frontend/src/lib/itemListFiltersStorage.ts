@@ -31,7 +31,7 @@ export type ItemListFilters = {
   boxFilter: string;
   // Multi-select: the set of Ki-Status values to show. Empty = show none; all statuses = no filter.
   agenticStatusFilter: AgenticRunStatus[];
-  shopPublicationFilter: 'all' | 'inShop' | 'notPublished' | 'noShopArticle';
+  shopPublicationFilter: 'all' | 'inShop' | 'notPublished' | 'noShopArticle' | 'ordered';
   placementFilter: 'all' | 'unplaced' | 'placed';
   imageFilter: 'all' | 'noImages' | 'hasImages';
   // "Without price" = Verkaufspreis empty or 0 (ERP exports 0 for unpriced refs).
@@ -156,7 +156,8 @@ export function getActiveFilterDescriptions(
       all: 'Alle Shop-/Publikationsstatus',
       inShop: 'Im Shop',
       notPublished: 'Nicht veröffentlicht',
-      noShopArticle: 'Kein Shopartikel'
+      noShopArticle: 'Kein Shopartikel',
+      ordered: 'Bestellt (bereitstellen)'
     };
     active.push(`Shopstatus: ${filterLabels[filters.shopPublicationFilter]}`);
   }
@@ -306,6 +307,7 @@ export function loadItemListFilters(
       || parsed.shopPublicationFilter === 'inShop'
       || parsed.shopPublicationFilter === 'notPublished'
       || parsed.shopPublicationFilter === 'noShopArticle'
+      || parsed.shopPublicationFilter === 'ordered'
     ) {
       merged.shopPublicationFilter = parsed.shopPublicationFilter;
     } else if (parsed.shopPublicationFilter !== undefined) {

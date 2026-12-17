@@ -177,6 +177,13 @@ export default function ItemInstanceTab({
         )}
       </div>}
 
+      {item.ShopOrderNumber && !isOutOfStock && (
+        // Set by the shop-order poller; the unit is booked out automatically once the order ships.
+        <div className="shop-order-hint" role="status">
+          Im Shop bestellt – <strong>{item.ShopOrderNumber}</strong>. Zum Versand bereitstellen.
+        </div>
+      )}
+
       {canEdit && item.Quality === null && (
         <div className="quality-missing-hint">
           {/* With a range but no grade, the assessment exists but leaves too much unchecked (U4). */}

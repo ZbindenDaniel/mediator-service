@@ -4,7 +4,7 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 
 ## Current focus
 - Agentic quality: AI-runs optimization phase 2 and the operator-gated instance flow — see [docs/plans/](docs/plans/README.md).
-- Shopware follow-ups: reverse stock sync from orders, backfill of pre-existing products.
+- Shopware follow-ups: live-verify the shop-order sync (#1102), backfill of pre-existing products.
 
 ## System map
 
@@ -37,6 +37,7 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 
 ## Recent changes (last 10)
 
+1102. ✅ Shop orders sync back: placed → unit reserved (`ShopOrderNumber`, shop stock 0), shipped/completed → Entnehmen *Verkauft*, cancelled → released; "bestellt" list filter → [erp-sync]
 1101. ✅ Stats split removals by Entnahme reason (`flow.removalReasons` + per-bucket `removedByReason`), new "Ausgänge nach Grund" chart → [ui]
 1100. ✅ `/stats` page: KPI tiles + Chart.js charts (stock, quality, flow, CO₂/weight, AI status), validated palette; dashboard pie → segmented bar → [ui]
 1099. ✅ Stats JSON API: `/api/stats` (own org) + `/api/public/stats?tenant=` (no login, opt-in per org); dashboard aggregates now tenant-scoped → [ui]
@@ -46,4 +47,3 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 1095. ✅ Bulk "Bestand entfernen" asks the optional Entnahme reason; fixed missing await on bulk-unit removal → [item-lifecycle]
 1094. ✅ Bulk KI dialog: "Starten" (never run) vs "Wiederholen" (settled, shows approved count) vs "Stoppen" → [agentic]
 1093. ✅ Entnehmen asks an optional reason (fixed list) + note, stored in the event; "Falsch erfasst" deletes the instance → [item-lifecycle]
-1092. ✅ Item list Markierung filter tri-state (alle/markiert/nicht markiert), find-by-scan button labelled "Suchen", QR icon buttons centred → [ui]

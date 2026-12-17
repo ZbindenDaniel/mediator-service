@@ -4540,6 +4540,15 @@ button:focus {
     }
 }
 
+.shop-order-hint {
+    padding: 0.4rem 0.75rem;
+    background: var(--info-bg);
+    color: var(--info);
+    border-radius: 4px;
+    font-size: 0.875rem;
+    margin-bottom: 0.5rem;
+}
+
 .quality-missing-hint {
     display: flex;
     align-items: center;

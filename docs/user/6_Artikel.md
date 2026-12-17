@@ -90,6 +90,8 @@ Diese Felder gelten für alle Exemplare mit derselben Artikelnummer. Auch die **
 
 <!-- if-feature: shopware -->
 Die Anzeige **Shop/Veröffentlichung** und die Aktion **Shopartikel** gehören ebenfalls zum Tab **Referenz**.
+
+Wird ein Artikel im Shop bestellt, reserviert ihn der Mediator automatisch: Er bleibt im Behälter, ist im Shop aber nicht mehr verfügbar, und der Tab **Vorrat** zeigt **Im Shop bestellt – ‹Bestellnummer›**. In der Artikelliste findest du alle bereitzustellenden Artikel mit dem Filter **Shopstatus → bestellt (bereitstellen)**. Sobald die Bestellung im Shop als versendet (oder abgeschlossen) markiert ist, wird der Artikel automatisch mit dem Grund **Verkauft** entnommen. Wird die Bestellung storniert, ist der Artikel wieder frei.
 <!-- end-feature -->
 
 ## 5. Qualität bewerten und verstehen
