@@ -517,6 +517,10 @@ ALTER TABLE item_relations ADD COLUMN IF NOT EXISTS "SlotKey" TEXT;
 -- Raw intake scan payload (JSON), stored when the item is created at intake so the later quality
 -- step can auto-resolve scan-answerable questions without the script re-sending the scan.
 ALTER TABLE items ADD COLUMN IF NOT EXISTS "IntakeScan" TEXT;
+-- Shop order this unit is reserved for / was sold through (orderNumber only, no customer data). Set and
+-- cleared only by the shop-order poller (shopware/orderSync.ts), never by the generic item upsert.
+ALTER TABLE items ADD COLUMN IF NOT EXISTS "ShopOrderNumber" TEXT;
+CREATE INDEX IF NOT EXISTS idx_items_shop_order ON items("ShopOrderNumber") WHERE "ShopOrderNumber" IS NOT NULL;
 -- The graduation UUID-swap re-points an in-device component's PK to its I- id. user_item_marks
 -- is the only UUID FK without ON UPDATE CASCADE, so add it (drop + re-add by discovered name)
 -- to let the swap cascade cleanly instead of stranding or blocking on a mark.
@@ -603,6 +607,8 @@ CREATE INDEX IF NOT EXISTS idx_events_tenant ON events("TenantId");
 ALTER TABLE tenants ADD COLUMN IF NOT EXISTS "ContactEmail"        TEXT;
 ALTER TABLE tenants ADD COLUMN IF NOT EXISTS "AuthentikGroup"      TEXT;
 ALTER TABLE tenants ADD COLUMN IF NOT EXISTS "AuthentikSuperGroup" TEXT;
+-- Public stats endpoint (docs/plans/statistics.md): opt-in per org, off by default.
+ALTER TABLE tenants ADD COLUMN IF NOT EXISTS "PublicStats"         BOOLEAN NOT NULL DEFAULT FALSE;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_tenants_authentik_group ON tenants("AuthentikGroup") WHERE "AuthentikGroup" IS NOT NULL;
 CREATE TABLE IF NOT EXISTS tenant_sites (
   "Id"        TEXT PRIMARY KEY,
@@ -946,6 +952,7 @@ SELECT
   i."QualityManual" AS "QualityManual",
   i."PreisOverride" AS "PreisOverride",
   i."ShopwareVariantId" AS "ShopwareVariantId",
+  i."ShopOrderNumber" AS "ShopOrderNumber",
   i."SerialNumber" AS "SerialNumber",
   i."MacAddress" AS "MacAddress",
   i."InstanceSpecs" AS "InstanceSpecs",
@@ -1606,7 +1613,11 @@ export async function bulkMoveItems(itemIds: string[], toBoxId: string, actor: s
   });
 }
 
-export async function bulkRemoveItemStock(itemIds: string[], actor: string): Promise<BulkRemoveResult[]> {
+export async function bulkRemoveItemStock(
+  itemIds: string[],
+  actor: string,
+  removalMeta: { reason?: string; note?: string } = {}
+): Promise<BulkRemoveResult[]> {
   if (!Array.isArray(itemIds) || itemIds.length === 0) return [];
   const uniqueIds = Array.from(new Set(itemIds));
 
@@ -1631,11 +1642,11 @@ export async function bulkRemoveItemStock(itemIds: string[], actor: string): Pro
       const afterQty = typeof updated?.Auf_Lager === 'number' ? updated.Auf_Lager : 0;
       const clearedBox = afterQty <= 0;
 
-      await logEvent({ Actor: actor, EntityType: 'Item', EntityId: itemId, Event: 'Removed', Meta: JSON.stringify({ fromBox: current.BoxID ?? null, before: beforeQty, after: afterQty, clearedBox }) });
+      await logEvent({ Actor: actor, EntityType: 'Item', EntityId: itemId, Event: 'Removed', Meta: JSON.stringify({ fromBox: current.BoxID ?? null, before: beforeQty, after: afterQty, clearedBox, ...removalMeta }) });
 
       try {
         const correlationId = generateShopwareCorrelationId('bulkRemoveItemStock', itemId);
-        const p = createShopwareQueuePayload({ actor, before: beforeQty, after: afterQty, clearedBox, itemUUID: itemId, trigger: 'bulk-delete-items' }, 'bulkRemoveItemStock');
+        const p = createShopwareQueuePayload({ actor, before: beforeQty, after: afterQty, clearedBox, itemUUID: itemId, trigger: 'bulk-delete-items', ...removalMeta }, 'bulkRemoveItemStock');
         await enqueueShopwareSyncJob({ CorrelationId: correlationId, JobType: 'stock-decrement', Payload: p });
       } catch (error) {
         console.error('[db] Failed to enqueue Shopware sync job for bulk stock removal', { itemId, error });
@@ -2074,18 +2085,30 @@ export async function countEvents(): Promise<number> {
   return Number(row?.c ?? 0);
 }
 
+// Dashboard aggregates are scoped to the requester's org like the event feeds: without it every org's
+// overview showed deployment-wide totals. Unrestricted requests (no login, platform admin) still see all.
 export async function countBoxes(): Promise<number> {
-  const row = await queryOne<{ c: string }>(`SELECT COUNT(*) as c FROM boxes`);
+  const row = await queryOne<{ c: string }>(
+    `SELECT COUNT(*) as c FROM boxes WHERE $1 OR COALESCE("TenantId", $3) = $2`,
+    writeScopeParams()
+  );
   return Number(row?.c ?? 0);
 }
 
 export async function countItems(): Promise<number> {
-  const row = await queryOne<{ c: string }>(`SELECT COUNT(*) as c FROM items`);
+  const row = await queryOne<{ c: string }>(
+    `SELECT COUNT(*) as c FROM items WHERE $1 OR COALESCE("TenantId", $3) = $2`,
+    writeScopeParams()
+  );
   return Number(row?.c ?? 0);
 }
 
 export async function countItemsNoBox(): Promise<number> {
-  const row = await queryOne<{ c: string }>(`SELECT COUNT(*) as c FROM items WHERE "BoxID" IS NULL OR "BoxID"=''`);
+  const row = await queryOne<{ c: string }>(
+    `SELECT COUNT(*) as c FROM items
+      WHERE ("BoxID" IS NULL OR "BoxID"='') AND ($1 OR COALESCE("TenantId", $3) = $2)`,
+    writeScopeParams()
+  );
   return Number(row?.c ?? 0);
 }
 
@@ -2093,10 +2116,12 @@ export async function listItemsForCo2(): Promise<any[]> {
   return query(
     `SELECT r."Unterkategorien_A", i."Datum_erfasst", i."Quality"
      FROM items i LEFT JOIN item_refs r ON r."Artikel_Nummer"=i."Artikel_Nummer"
-     WHERE r."Unterkategorien_A" IS NOT NULL`
+     WHERE r."Unterkategorien_A" IS NOT NULL AND ($1 OR COALESCE(i."TenantId", $3) = $2)`,
+    writeScopeParams()
   );
 }
 
+// Agentic runs and enriched references belong to the shared catalogue, so these two stay deployment-wide.
 export async function countAgenticRunsByStatus(): Promise<Array<{ status: string; c: string }>> {
   return query(
     `SELECT COALESCE(NULLIF(TRIM("Status"),''),'notStarted') AS status, COUNT(*) as c
@@ -2114,7 +2139,9 @@ export async function countEnrichedItemReferences(): Promise<number> {
 export async function sumInventoryWeightKg(): Promise<number> {
   const row = await queryOne<{ total: string }>(
     `SELECT COALESCE(SUM(COALESCE(i."Auf_Lager",0)*COALESCE(r."Gewicht_kg",0)),0) AS total
-     FROM items i LEFT JOIN item_refs r ON i."Artikel_Nummer"=r."Artikel_Nummer"`
+     FROM items i LEFT JOIN item_refs r ON i."Artikel_Nummer"=r."Artikel_Nummer"
+     WHERE $1 OR COALESCE(i."TenantId", $3) = $2`,
+    writeScopeParams()
   );
   return Number(row?.total ?? 0);
 }
@@ -2127,7 +2154,9 @@ export async function sumInventoryPriceValue(): Promise<number> {
             CAST(COALESCE(r."Quality", i."Quality") AS INTEGER) AS "Quality", i."PreisOverride" AS "PreisOverride"
        FROM items i LEFT JOIN item_refs r ON i."Artikel_Nummer"=r."Artikel_Nummer"
       WHERE COALESCE(i."Auf_Lager",0) > 0
-        AND ((r."Verkaufspreis" IS NOT NULL AND r."Verkaufspreis" > 0) OR i."PreisOverride" > 0)`
+        AND ((r."Verkaufspreis" IS NOT NULL AND r."Verkaufspreis" > 0) OR i."PreisOverride" > 0)
+        AND ($1 OR COALESCE(i."TenantId", $3) = $2)`,
+    writeScopeParams()
   );
   const config = getPricingConfig();
   let total = 0;
@@ -2371,6 +2400,7 @@ export interface TenantAdminRow extends TenantRow {
   ContactEmail: string | null;
   AuthentikGroup: string | null;
   AuthentikSuperGroup: string | null;
+  PublicStats: boolean;
 }
 
 export interface TenantSiteRow {
@@ -2404,13 +2434,26 @@ export async function insertTenant(t: {
 
 export async function updateTenant(id: string, t: {
   label: string; active: boolean; contactEmail: string | null;
-  authentikGroup: string | null; authentikSuperGroup: string | null;
+  authentikGroup: string | null; authentikSuperGroup: string | null; publicStats: boolean;
 }): Promise<number> {
   return execute(
-    `UPDATE tenants SET "Label"=$2, "Active"=$3, "ContactEmail"=$4, "AuthentikGroup"=$5, "AuthentikSuperGroup"=$6
+    `UPDATE tenants SET "Label"=$2, "Active"=$3, "ContactEmail"=$4, "AuthentikGroup"=$5, "AuthentikSuperGroup"=$6,
+            "PublicStats"=$7
      WHERE "Id"=$1`,
-    [id, t.label, t.active, t.contactEmail, t.authentikGroup, t.authentikSuperGroup]
+    [id, t.label, t.active, t.contactEmail, t.authentikGroup, t.authentikSuperGroup, t.publicStats]
   );
+}
+
+/**
+ * True only for an existing, active org that switched public stats on. Read from the DB rather than
+ * the in-memory org directory: another app instance may have changed the switch.
+ */
+export async function isPublicStatsEnabled(id: string): Promise<boolean> {
+  const row = await queryOne<{ ok: boolean }>(
+    `SELECT ("Active" AND "PublicStats") AS ok FROM tenants WHERE "Id" = $1`,
+    [id]
+  );
+  return row?.ok === true;
 }
 
 /**
@@ -3628,7 +3671,8 @@ export async function getShopwareSyncSnapshot(artikelNummer: string): Promise<Sh
             ROUND(NULLIF(r."Hauptkategorien_B", '')::NUMERIC)::INTEGER AS "hauptB",
             ROUND(NULLIF(r."Unterkategorien_B", '')::NUMERIC)::INTEGER AS "unterB",
             r."Mietware" AS "mietware",
-            COALESCE(SUM(COALESCE(i."Auf_Lager",0)),0) AS "stock"
+            -- A unit reserved for a shop order is not for sale again: publish it as 0 (no oversell).
+            COALESCE(SUM(CASE WHEN i."ShopOrderNumber" IS NULL THEN COALESCE(i."Auf_Lager",0) ELSE 0 END),0) AS "stock"
        FROM item_refs r
        LEFT JOIN items i ON i."Artikel_Nummer" = r."Artikel_Nummer"
       WHERE r."Artikel_Nummer" = $1
@@ -3647,7 +3691,10 @@ export async function getShopwareSyncSnapshot(artikelNummer: string): Promise<Sh
   // Variant grouping: itemUUID is always an axis, so each instance is its own variant. Use the variant
   // path when a ref has ≥2 instances; a single-instance ref stays a plain product (no needless parent).
   const instances = await query<{ ItemUUID: string; InstanceSpecs: string | null; Auf_Lager: number | null; Quality: number | null; PreisOverride: number | null }>(
-    `SELECT "ItemUUID", "InstanceSpecs", "Auf_Lager", "Quality", "PreisOverride" FROM items WHERE "Artikel_Nummer" = $1`,
+    `SELECT "ItemUUID", "InstanceSpecs",
+            CASE WHEN "ShopOrderNumber" IS NULL THEN "Auf_Lager" ELSE 0 END AS "Auf_Lager",
+            "Quality", "PreisOverride"
+       FROM items WHERE "Artikel_Nummer" = $1`,
     [artikelNummer]
   );
   const basePrice = row.grossPrice != null ? Number(row.grossPrice) : null;
@@ -3691,6 +3738,58 @@ export async function getShopwareSyncSnapshot(artikelNummer: string): Promise<Sh
 // Persist the resolved Shopware variant (child) id onto every instance in a variant group.
 export async function setItemShopwareVariantId(itemUUID: string, variantId: string): Promise<void> {
   await execute(`UPDATE items SET "ShopwareVariantId"=$2 WHERE "ItemUUID"=$1`, [itemUUID, variantId]);
+}
+
+// ---------------------------------------------------------------------------
+// Shop orders (shopware/orderSync.ts): reservation + book-out state lives in items."ShopOrderNumber"
+// ---------------------------------------------------------------------------
+
+export interface ShopOrderInstance {
+  ItemUUID: string;
+  Artikel_Nummer: string | null;
+  BoxID: string | null;
+  Auf_Lager: number | null;
+  Einheit: string | null;
+  ShopwareVariantId: string | null;
+  ShopwareProductId: string | null;
+  ShopOrderNumber: string | null;
+}
+
+const SHOP_ORDER_INSTANCE_COLUMNS = `i."ItemUUID", i."Artikel_Nummer", i."BoxID", i."Auf_Lager", r."Einheit",
+  i."ShopwareVariantId", r."ShopwareProductId", i."ShopOrderNumber"`;
+
+export async function listShopOrderInstances(orderNumber: string): Promise<ShopOrderInstance[]> {
+  return query<ShopOrderInstance>(
+    `SELECT ${SHOP_ORDER_INSTANCE_COLUMNS}
+       FROM items i LEFT JOIN item_refs r ON r."Artikel_Nummer" = i."Artikel_Nummer"
+      WHERE i."ShopOrderNumber" = $1
+      ORDER BY i."ItemUUID"`,
+    [orderNumber]
+  );
+}
+
+// Unreserved, in-stock units a Shopware line item can be booked to: the variant's own instance first
+// (variant = exactly one instance), else any instance of the ref whose parent product it is (single-
+// instance refs are published as a plain product). Oldest first (FIFO by Datum_erfasst).
+export async function findAvailableShopOrderInstances(productId: string, limit: number): Promise<ShopOrderInstance[]> {
+  return query<ShopOrderInstance>(
+    `SELECT ${SHOP_ORDER_INSTANCE_COLUMNS}
+       FROM items i JOIN item_refs r ON r."Artikel_Nummer" = i."Artikel_Nummer"
+      WHERE i."ShopOrderNumber" IS NULL
+        AND COALESCE(i."Auf_Lager",0) > 0
+        AND (i."ShopwareVariantId" = $1 OR r."ShopwareProductId" = $1)
+      ORDER BY CASE WHEN i."ShopwareVariantId" = $1 THEN 0 ELSE 1 END,
+               i."Datum_erfasst" ASC NULLS LAST, i."ItemUUID"
+      LIMIT $2`,
+    [productId, limit]
+  );
+}
+
+export async function setItemShopOrderNumber(itemUUID: string, orderNumber: string | null): Promise<void> {
+  await execute(
+    `UPDATE items SET "ShopOrderNumber"=$2, "UpdatedAt"=$3 WHERE "ItemUUID"=$1`,
+    [itemUUID, orderNumber, new Date().toISOString()]
+  );
 }
 
 // Resolve a snapshot from a queue job's payload. item-upsert jobs carry artikelNummer directly;

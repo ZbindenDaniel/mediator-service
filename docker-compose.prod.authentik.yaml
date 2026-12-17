@@ -35,7 +35,8 @@ services:
       # Intake station (X-Intake-Token): a machine can't do a browser login, so no forward-auth,
       # but still stripped, and the backend checks the token. /api/admin/ is NOT here: it goes
       # through the login, and the ADMIN_SECRET bearer only works from inside the host.
-      - "traefik.http.routers.erfassung-machine.rule=Host(`${MEDIATOR_DOMAIN:-erfassung.${VM_IP}.nip.io}`) && PathPrefix(`/api/intake/`)"
+      # The public stats endpoint (shop, websites) rides the same no-login router: exact path only.
+      - "traefik.http.routers.erfassung-machine.rule=Host(`${MEDIATOR_DOMAIN:-erfassung.${VM_IP}.nip.io}`) && (PathPrefix(`/api/intake/`) || Path(`/api/public/stats`))"
       - "traefik.http.routers.erfassung-machine.priority=100"
       - "traefik.http.routers.erfassung-machine.tls=true"
       - "traefik.http.routers.erfassung-machine.service=erfassung"

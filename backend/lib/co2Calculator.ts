@@ -38,6 +38,13 @@ function ensureContract(logger: Logger = console): Co2Contract | null {
   return cachedContract;
 }
 
+/** Version + methodology text of the loaded CO2 table, for consumers that must say how a figure is made. */
+export function getCo2ContractInfo(logger: Logger = console): { version: number; methodology: string | null } | null {
+  const contract = ensureContract(logger) as (Co2Contract & { methodology?: string }) | null;
+  if (!contract) return null;
+  return { version: contract.version, methodology: typeof contract.methodology === 'string' ? contract.methodology : null };
+}
+
 export function resetCo2ContractCache(): void {
   cachedContract = null;
 }

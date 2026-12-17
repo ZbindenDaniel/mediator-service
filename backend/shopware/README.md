@@ -13,6 +13,7 @@ Shopware ERP integration — HTTP client for the Shopware API and queue manageme
 - `syncClient.ts` — the queue dispatch client (`dispatchJob`): maps a queue job → DB snapshot →
   `adminClient.upsertProduct`, classifies retryable vs terminal failures, persists the new
   product id back. DB access is injected so it stays unit-testable.
+- `orderSync.ts` — reverse sync: polls shop orders since a cursor and converges each unit (placed → reserve via `items.ShopOrderNumber`, shipped/completed → Entnehmen *sold*, cancelled → release). DB access injected; wired in `../workers/processShopOrders.ts`
 - `queueClient.ts` — shared queue types + error normalizer used by the worker.
 - `queueTypes.ts` — TypeScript types for queue entries and dispatch results
 
@@ -28,6 +29,7 @@ Shopware-specific HTTP and queue logic only. Item DB persistence belongs in `../
 - **Absolute stock, create-if-missing**: every job type converges to one idempotent op — reload the item, upsert the product by `productNumber = Artikel_Nummer`, set stock = current total quantity. A missed/duplicated job self-heals
 - **Single config source**: all Shopware settings resolve from `../config.ts` `SHOPWARE_CONFIG` (shared by the search action, admin surface, and agentic tool) — the former duplicate in `../agentic/config.ts` was removed
 - **Two auth modes**: `client.ts` accepts either a static access token (API key) or a client-credentials pair
+- **Shop orders are polled, not pushed (webhook)**: no public endpoint or signature handling, and a cursor catches up after downtime. Only the order number is stored; customer data stays in Shopware
 - **Postgres-backed queue**: allows concurrent safe reads without SQLite lock contention
 
 ## See also

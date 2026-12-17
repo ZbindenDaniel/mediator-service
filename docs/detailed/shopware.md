@@ -148,23 +148,39 @@ search action, the admin surface, and the agentic tool (the former duplicate con
 3. Watch the queue drain on the admin card (queued → succeeded). Optionally pin `SHOPWARE_DEFAULT_TAX_ID` /
    `SHOPWARE_DEFAULT_CURRENCY_ID` if runtime resolution picks the wrong ones.
 
-## Reverse sync — getting stock changes back (design, not yet built)
+## Reverse sync — shop orders
 
-The mediator → Shopware path is outbound only. When an order is placed in Shopware, the sold unit
-must be booked out of mediator stock. Options:
+`SHOPWARE_ORDER_SYNC_ENABLED=true` (needs `SHOPWARE_SYNC_ENABLED` + a ready config) starts a poller
+(`backend/shopware/orderSync.ts`, wired in `backend/workers/processShopOrders.ts`, every 60 s). It needs
+**read access to orders** on the integration, in addition to the product write access.
 
-- **Recommended: `checkout.order.placed` webhook.** Register a Shopware webhook (Admin API
-  `/api/webhook`) pointing at a mediator endpoint. On each order, read the line items' product/variant
-  ids → map to the mediator instance(s) via `items.ShopwareVariantId` (a variant = a spec/quality combo;
-  decrement one matching instance's `Auf_Lager` per ordered qty) → book out stock. Needs a
-  publicly-reachable endpoint + webhook signature verification.
-- **Poll fallback.** Periodically query the Admin API for orders since a cursor (or per-product
-  `availableStock`) and reconcile decreases. No inbound endpoint required; higher latency.
+**Flow.** `POST /api/search/order` for orders whose `createdAt`, `updatedAt` or `deliveries.updatedAt`
+is after the cursor (`system_settings.shopware_order_sync_cursor`). Each order is reduced to order number,
+order state, delivery states and product line items (`productId`, quantity); nothing else is read or stored.
 
-Open questions: which mediator instance to book out when a variant groups several (FIFO by entry date?),
-how to reflect Shopware-side stock corrections, and whether to also pull order metadata (buyer, order id)
-onto the item. Recommendation: start with the webhook + a simple "decrement one instance of the ordered
-variant" rule, behind a flag.
+| Shopware state | Mediator effect |
+|---|---|
+| placed / open / in_progress | Reserve: `items."ShopOrderNumber"` = order number. The unit **stays in its box** (pickable) but counts as stock 0 in the published snapshot, so it can't be sold twice. Event `ShopOrderReserved`; the ref is re-published. |
+| any delivery `shipped`, or order `completed` | Book out: the same Entnehmen as the button (`backend/lib/remove-instance.ts`), reason **Verkauft**, note `Shop-Bestellung <nr>`; stock 0, box cleared, `Removed` event. `ShopOrderNumber` stays as the link. |
+| order `cancelled` | Release: `ShopOrderNumber` cleared, event `ShopOrderReleased`, ref re-published. A unit already sold only gets `ShopOrderCancelledAfterSale` (error) — restocking a return is manual. |
+
+**Matching.** Line item `productId` = an instance's `ShopwareVariantId` (a variant is exactly one
+instance), else the ref's `ShopwareProductId` (a single-instance ref is a plain product) → oldest free
+unit by `Datum_erfasst`. No free unit, or a bulk `Einheit=Menge` row → `ShopOrderUnmatched` (error event,
+entity `ShopOrder`/order number).
+
+**Idempotent by design.** Every pass converges from the order's *current* state and counts units already
+linked to the order, so re-reading an order changes nothing. The first run only sets the cursor to "now"
+(old orders are never replayed). The cursor advances only after a complete pass without errors; a failing
+order is retried on the next tick (pages are sorted by `createdAt`, so a partial pass could skip an older
+order changed later). More than 20 pages × 100 orders per tick stalls the cursor with an error log.
+
+**Picking.** Item list → Shopstatus **"bestellt (bereitstellen)"** lists the reserved units with their
+location (filtered per unit, before grouping); the instance tab shows "Im Shop bestellt – <nr>".
+
+**Known limits.** ~1 poll interval between order and reservation in which a mediator save can push the
+unit's stock back up (Shopware already lowered it); `shipped_partially` stays reserved until fully shipped
+or completed; returns after shipping need a manual restock; bulk rows are not reserved.
 
 ## Deferred (next phases)
 

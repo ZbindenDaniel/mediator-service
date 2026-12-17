@@ -98,6 +98,22 @@ describe('closing checklist', () => {
   });
 });
 
+it('sends Entnahme reason "lost" when a missing item\'s stock is removed', async () => {
+  mockLocationState = { qrReturn: { intent: 'placement-scan', finish: true } };
+  const posts: Array<{ url: string; body: any }> = [];
+  mockFetch((url, init) => {
+    if (init?.method === 'POST') { posts.push({ url, body: JSON.parse(String(init.body)) }); return { body: { ok: true } }; }
+    if (url === '/api/boxes/B-042') return { body: { items: boxItems.slice(0, 1) } };
+    return undefined;
+  });
+  render(<PlacementScanView />);
+  fireEvent.click((await screen.findAllByRole('button', { name: 'Fehlt – Bestand entfernen' }))[1]);
+  await screen.findByText(/fehlt — Bestand entfernt/);
+  expect(posts.find((p) => p.url === '/api/items/I-1/remove')?.body).toEqual(
+    expect.objectContaining({ actor: 'tester', reason: 'lost' })
+  );
+});
+
 describe('manual Artikelnummer entry', () => {
   it('confirms an unscanned instance already recorded in this box', async () => {
     mockLocationState = { qrReturn: { intent: 'placement-scan', id: '000101', artikelNummer: '000101', nonce: 1 } };

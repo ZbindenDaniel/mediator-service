@@ -440,10 +440,14 @@ export default function PlacementScanView() {
       const url = action === 'stock'
         ? `/api/items/${encodeURIComponent(row.itemUUID)}/remove`
         : `/api/items/${encodeURIComponent(row.itemUUID)}/clear-location`;
+      // Missing during an inventory check = Entnahme reason "lost", so removal stats attribute it right.
+      const body = action === 'stock'
+        ? { actor, reason: 'lost', note: `Inventur ${targetId}: nicht auffindbar` }
+        : { actor };
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ actor }),
+        body: JSON.stringify(body),
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({})) as { error?: string };

@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'http';
 import { defineHttpAction } from './index';
 import type { BulkRemoveResult } from '../db';
 import { generateShopwareCorrelationId } from '../db';
-import { ItemEinheit } from '../../models';
+import { ItemEinheit, REMOVAL_REASON_WRONG_ENTRY, parseRemovalRequest } from '../../models';
 import { withTransaction } from '../db-client';
 import { resolveActor } from '../utils/actor';
 import { guardWrite, guardWriteMany } from '../utils/write-guard';
@@ -69,6 +69,11 @@ const action = defineHttpAction({
       if (!(await guardWriteMany(ctx, res, 'item', itemIds))) return;
       if (!actor) return sendJson(res, 400, { error: 'actor is required' });
       if (!confirm) return sendJson(res, 400, { error: 'confirm=true required' });
+      const removal = parseRemovalRequest(data);
+      if (!removal.ok) return sendJson(res, 400, { error: removal.error });
+      const { reason, meta: removalMeta } = removal;
+      // Instances are deleted here either way; "Falsch erfasst" only changes how history records it.
+      const instanceEvent = reason === REMOVAL_REASON_WRONG_ENTRY ? 'Deleted' : 'Removed';
 
       const missing: string[] = [];
       const insufficient: Array<{ itemId: string; quantity: number }> = [];
@@ -134,12 +139,13 @@ const action = defineHttpAction({
                 Actor: actor,
                 EntityType: 'Item',
                 EntityId: entry.itemId,
-                Event: 'Removed',
+                Event: instanceEvent,
                 Meta: JSON.stringify({
                   fromBox: entry.boxId,
                   before: entry.quantity,
                   after: 0,
-                  clearedBox: true
+                  clearedBox: true,
+                  ...removalMeta
                 })
               });
               try {
@@ -150,7 +156,8 @@ const action = defineHttpAction({
                   quantityAfter: 0,
                   boxId: entry.boxId,
                   itemUUID: entry.itemId,
-                  trigger: 'bulk-delete-items'
+                  trigger: 'bulk-delete-items',
+                  ...removalMeta
                 });
                 await ctx.enqueueShopwareSyncJob({
                   CorrelationId: correlationId,
@@ -183,7 +190,8 @@ const action = defineHttpAction({
 
       if (bulkItemIds.length) {
         try {
-          results = results.concat(ctx.bulkRemoveItemStock(bulkItemIds, actor));
+          // Must be awaited: un-awaited, a DB failure escaped as an unhandled rejection after a 200.
+          results = results.concat(await ctx.bulkRemoveItemStock(bulkItemIds, actor, removalMeta));
         } catch (dbErr) {
           console.error('[bulk-delete-items] Bulk stock removal transaction failed', dbErr);
           return sendJson(res, 500, { error: (dbErr as Error).message });

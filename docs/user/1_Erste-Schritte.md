@@ -50,7 +50,7 @@ Ein **Artikel** hat diese Tabs:
 
 | Tab | Inhalt |
 |-----|--------|
-| **Vorrat** | Dieses Exemplar: Lagerort, Qualität, Preis, Seriennummer, Umlagern, Label drucken, Finden |
+| **Vorrat** | Dieses Exemplar: Lagerort, Qualität, Preis, Seriennummer, Umlagern, Label drucken, Suchen |
 | **Referenz** | Gemeinsame Daten aller Exemplare: Beschreibung, Artikelnummer, Spezifikationen, Basispreis |
 <!-- if-feature: agentic -->
 | **KI** | KI-Lauf starten, Ergebnis prüfen, frühere Versionen |
@@ -119,9 +119,9 @@ Drucke anschliessend das Label (Tab **Vorrat** → **Label drucken**).
 3. Halte die Kamera auf das QR-Label.
 4. Der Artikel oder Behälter öffnet sich.
 
-**Artikel im Lager suchen (Finden):** Artikel öffnen → Tab **Vorrat** → **Finden**. Scanne dann Labels im Lager. Beim gesuchten Artikel vibriert das Handy und es ertönt ein Ton.
+**Artikel im Lager suchen:** Artikel öffnen → Tab **Vorrat** → **Suchen**. Scanne dann Labels im Lager. Beim gesuchten Artikel vibriert das Handy und es ertönt ein Ton.
 
-> Finden funktioniert nur, wenn der Lagerort im System stimmt. Erfasse deshalb jede Umlagerung im System.
+> Suchen funktioniert nur, wenn der Lagerort im System stimmt. Erfasse deshalb jede Umlagerung im System.
 
 ---
 <!-- end-feature -->

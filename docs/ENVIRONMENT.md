@@ -233,6 +233,7 @@ Resolution order for the model settings: the active provider's `AGENTIC_<PROVIDE
 | `SHOPWARE_API_TOKEN` | (unset) | Deprecated alias for `SHOPWARE_ACCESS_TOKEN`. |
 | `SHOPWARE_REQUEST_TIMEOUT_MS` | `10000` | Request timeout for Shopware API calls. |
 | `SHOPWARE_SYNC_ENABLED` | `false` | Enables the write path: enqueue on inventory changes **and** the background worker that pushes products, variants, stock, images and categories to the Admin API. See [shopware runbook](detailed/shopware.md). |
+| `SHOPWARE_ORDER_SYNC_ENABLED` | `false` | Reverse sync (needs `SHOPWARE_SYNC_ENABLED`): polls shop orders every minute — placed → unit reserved (`items.ShopOrderNumber`, shop stock 0), shipped/completed → Entnehmen reason *Verkauft*, cancelled → released. Only the order number is stored. See [shopware runbook](detailed/shopware.md#reverse-sync--shop-orders). |
 
 ## Frontend runtime flags
 

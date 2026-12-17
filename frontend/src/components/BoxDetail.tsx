@@ -834,7 +834,8 @@ export default function BoxDetail({ boxId }: Props) {
             <QrScanButton
               searchTarget={box.BoxID}
               searchLabel={box.Label ?? box.BoxID}
-              label="Finden"
+              label="Suchen"
+              textOnly
             />
             {isShelf && features['qr-scan'] && (
               <button
