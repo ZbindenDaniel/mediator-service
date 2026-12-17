@@ -13,14 +13,13 @@ function mockFetch(routes: Record<string, unknown>) {
   });
 }
 
-// it.failing: these reproduce the open "(nicht gesetzt)" bug (todo.md); drop .failing once LocationTag is fixed.
 describe('LocationTag', () => {
   const originalFetch = global.fetch;
   afterEach(() => {
     global.fetch = originalFetch;
   });
 
-  it.failing('uses the shelf label the list row already carries instead of fetching the box', async () => {
+  it('uses the shelf label the list row already carries instead of fetching the box', async () => {
     const fetchMock = mockFetch({});
     global.fetch = fetchMock as unknown as typeof fetch;
     render(
@@ -31,7 +30,7 @@ describe('LocationTag', () => {
   });
 
   // Unlabelled shelf: the SQL fallback (box Label) yields nothing, so Location arrives empty.
-  it.failing('shows the shelf itself for an item placed directly on an unlabelled shelf', async () => {
+  it('shows the shelf itself for an item placed directly on an unlabelled shelf', async () => {
     global.fetch = mockFetch({
       '/api/boxes/S-A-1-01': { box: { BoxID: 'S-A-1-01', LocationId: null, Label: null } }
     }) as unknown as typeof fetch;
