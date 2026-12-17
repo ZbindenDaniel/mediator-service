@@ -78,6 +78,9 @@ export default function QrScannerPage() {
   const flashTimerRef = useRef<number | null>(null);
   // Blocks the detection interval for 1.5 s after a mismatch so the same wrong code isn't re-triggered while still in frame.
   const skipDetectionRef = useRef(false);
+  // Fallback when a label is damaged or the camera can't read it: type a code or an Artikelnummer.
+  const [manualValue, setManualValue] = useState('');
+  const [manualError, setManualError] = useState<string | null>(null);
   const navigate = useNavigate();
 
   const showFlash = useCallback((kind: 'success' | 'error') => {
@@ -448,6 +451,42 @@ export default function QrScannerPage() {
     navigate(-1);
   }, [intent, returnTo, navigate, stopCamera]);
 
+  const handleManualSubmit = useCallback(async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const value = manualValue.trim();
+    if (!value) return;
+    setManualError(null);
+    // Typed QR ids go through the exact same path as a camera scan (logging, search match, return).
+    if (/^[IBS]-/i.test(value)) {
+      skipDetectionRef.current = false;
+      setManualValue('');
+      await handleDecoded(JSON.stringify({ id: value }));
+      return;
+    }
+    // Anything else is an Artikelnummer. Only the item placement loop can resolve one to an instance;
+    // flows that expect a box/shelf would misread it, so they get a clear hint instead.
+    if (searchTarget || (returnTo && intent !== 'placement-scan')) {
+      setManualError('Hier bitte den Code eingeben (beginnt mit B-, S- oder I-).');
+      return;
+    }
+    stopCamera();
+    setManualValue('');
+    logger.info?.('Manual Artikelnummer entry', { artikelNummer: value, returnTo, intent });
+    if (returnTo) {
+      // nonce: typing the same Artikelnummer twice (two instances in the box) must not be deduped
+      navigate(returnTo, {
+        state: { qrReturn: { id: value, artikelNummer: value, rawPayload: '', intent, nonce: Date.now() } }
+      });
+      return;
+    }
+    navigateToTarget({ id: value, label: 'Artikel', path: `/items/${encodeURIComponent(value)}` });
+  }, [handleDecoded, intent, manualValue, navigate, navigateToTarget, returnTo, searchTarget, stopCamera]);
+
+  const notice = (() => {
+    const raw = (location.state as { notice?: unknown } | null)?.notice;
+    return typeof raw === 'string' && raw.trim() ? raw.trim() : null;
+  })();
+
   const handleNavigate = useCallback(() => {
     if (!target) {
       return;
@@ -483,7 +522,24 @@ export default function QrScannerPage() {
             </div>
           )}
         </div>
+        {notice && <p className="status success qr-scanner__notice">{notice}</p>}
         <p className={`status ${status}`}>{message}</p>
+        <form className="qr-scanner__manual" onSubmit={(e) => void handleManualSubmit(e)}>
+          <label htmlFor="qr-manual-input">Code lässt sich nicht scannen?</label>
+          <div className="qr-scanner__manual-row">
+            <input
+              id="qr-manual-input"
+              type="text"
+              inputMode="text"
+              autoComplete="off"
+              placeholder={intent === 'placement-scan' || !returnTo ? 'Artikelnummer oder Code' : 'Code (B-, S-, I-)'}
+              value={manualValue}
+              onChange={(e) => { setManualValue(e.target.value); setManualError(null); }}
+            />
+            <button type="submit" className="btn" disabled={!manualValue.trim()}>Übernehmen</button>
+          </div>
+          {manualError && <p className="error">{manualError}</p>}
+        </form>
         {mismatchToast && (
           <p className="status scanning search-mismatch">Nicht dieser — weiter scannen</p>
         )}

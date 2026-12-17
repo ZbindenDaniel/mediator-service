@@ -917,6 +917,10 @@ export default function BoxDetail({ boxId }: Props) {
                       <th>Platziert von</th>
                       <td>{box.PlacedBy ?? '—'}</td>
                     </tr>
+                    <tr>
+                      <th>Letzte Inventur</th>
+                      <td>{box.LastInventoryDate ? formatDateTime(box.LastInventoryDate) : '—'}</td>
+                    </tr>
                   </tbody>
                 </table>
               </div>

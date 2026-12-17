@@ -1287,6 +1287,24 @@ div {
     gap: 10px;
 }
 
+.qr-scanner__manual {
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.qr-scanner__manual-row {
+    display: flex;
+    gap: 8px;
+}
+
+.qr-scanner__manual-row input {
+    flex: 1;
+    min-width: 0;
+    font-size: 1rem;
+}
+
 .qr-scanner .video-frame--success {
     border-color: var(--ok);
 }
@@ -4529,6 +4547,42 @@ button:focus {
 .placement-scan__reconcile-done {
     color: var(--ok);
     font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.placement-scan__reconcile-actions {
+    flex-wrap: wrap;
+}
+
+.placement-scan__reconcile-row--stock .placement-scan__reconcile-done,
+.placement-scan__reconcile-row--location .placement-scan__reconcile-done {
+    color: var(--muted);
+}
+
+.placement-scan__reconcile-row--open {
+    border-left: 3px solid var(--warn);
+}
+
+.placement-scan__summary {
+    font-size: 1.05rem;
+}
+
+.placement-scan__reconcile-footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.placement-scan__pick-list {
+    list-style: none;
+    margin: 8px 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
 }
 
 /* Hilfe page */
