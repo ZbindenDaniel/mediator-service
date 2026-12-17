@@ -182,8 +182,8 @@ addition to `docker-compose.prod.yaml`.
 The app **trusts the name-tag headers completely**. That's safe only if users can never set those
 headers themselves, and three things guarantee it:
 
-- **nginx** sets the headers only from the outpost's answer. On the one machine route
-  (`/api/intake/`), which skips the login, it blanks them.
+- **nginx** sets the headers only from the outpost's answer. On the two routes that skip the
+  login (the machine route `/api/intake/` and the public stats path `/api/public/stats`), it blanks them.
 - **Traefik** first deletes any client copies (the `ak-strip` middleware), then runs the login
   check (`ak-auth`). The order matters: Traefik only overwrites headers the outpost actually
   returns.

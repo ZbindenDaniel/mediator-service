@@ -80,6 +80,7 @@ The table below lists each dependency and its declared license. Regenerate this 
 | @jridgewell/sourcemap-codec | 1.5.5 | MIT |
 | @jridgewell/trace-mapping | 0.3.9 | MIT |
 | @jridgewell/trace-mapping | 0.3.30 | MIT |
+| @kurkle/color | 0.6.6 | MIT |
 | @langchain/core | 1.0.1 | MIT |
 | @langchain/ollama | 1.0.0 | MIT |
 | @langchain/openai | 1.0.0 | MIT |
@@ -157,6 +158,7 @@ The table below lists each dependency and its declared license. Regenerate this 
 | camelcase | 5.3.1 | MIT |
 | caniuse-lite | 1.0.30001741 | CC-BY-4.0 |
 | chalk | 4.1.2 | MIT |
+| chart.js | 4.6.3 | MIT |
 | char-regex | 1.0.2 | MIT |
 | chokidar | 3.6.0 | MIT |
 | chokidar | 4.0.3 | MIT |

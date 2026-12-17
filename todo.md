@@ -18,6 +18,7 @@
 
 ## Priority 1 — Bugs & Active Work
 
+
 - **Cockpit counts include ref-only runs (agentic #1083 follow-up).** The feeder no longer auto-runs refs without an instance, but the cockpit's notStarted/waiting tiles still count them, and runs already `queued` before #1081 must be demoted once by SQL (`queued` + no `items` row → `notStarted`). Consider an "ohne Instanz" split in the cockpit so the backlog shows real work.
 - **Item gallery: read-only shopbilder images (media #1080).** The detail gallery now lists WebDAV `shopbilder` files, but (a) they count toward the 3-slot upload limit, so ERP items with 3+ shop images can't get uploads, and (b) "remove" is offered on them and silently does nothing (the server deletes from staging only). Mark the assets read-only in the payload (e.g. `{src, readOnly}`), hide remove for them, and count only staging uploads toward the slots.
 
@@ -255,7 +256,7 @@
 
 26. **Inconsistent locationTag display.** Audit and fix locationTag rendering across views so it is displayed consistently. Note: box links in ItemDetail now navigate via the panel shell (Steps 8–9) rather than hard-navigating; other views may still use plain `<Link>` to `/boxes/:id`.
 
-27. **Improve pie chart.** The current chart is visually poor; redesign for clarity.
+27b. **Stats: more metrics (phase 3) + page follow-ups.** Plan: [`docs/plans/statistics.md`](docs/plans/statistics.md); API (ui #1099) and `/stats` page (ui #1100) shipped. Removal reasons are in (ui #1101). Follow-ups: let tenant admins toggle their own org's public stats (today platform admins only); run the SQL part of `test/stats-api.test.ts` in CI (needs a Postgres service + `TEST_DATABASE_URL`); page: CSV download per chart, custom date range, org picker for platform admins, texture fills for print/forced-colors.
 
 29. **Declutter "Vorrat" area.** High information density increases user error and navigation time. **Goal:** simplify high-traffic screens incrementally by reusing existing components.
 
@@ -271,7 +272,7 @@
 
 35. **Revive commented-out item list tests.** `test/item-list-quality.test.ts` and `test/item-list-columns.test.ts` were disabled because jest couldn't resolve the bare `models` alias; the mapper now exists (ui #961), so they only need updating to the current `ItemListComputationOptions` shape.
 
-54. **Shopware follow-ups.** (a) Shop-order sync is built (erp-sync #1096) — **live-verify** with `SHOPWARE_ORDER_SYNC_ENABLED=true`: the order search criteria (`deliveries.updatedAt` filter, includes), that a delivery → shipped shows up, and that the reserved variant drops to stock 0. Open edges: bulk `Menge` refs aren't reserved (unmatched event), returns after shipping need a manual restock, a manually re-stocked sold unit keeps its `ShopOrderNumber` (still counted as reserved). (b) Items without agentic approval never sync — decide whether manual shop items need a path. (c) Bulk re-sync to backfill pre-existing skeleton products. (d) Queue retention/trim and a max-retry ceiling. (e) Documents: product downloads vs. link list vs. none — undecided. (f) Accessory cross-selling. (g) Live-validate variant configurator, image `media`/`coverId` and thumbnail writes; prune stale itemUUID property options; stale category-link reconciliation. (h) Dedup the product normaliser in `shopware/client.ts`, `shopware/adminClient.ts`, `agentic/tools/shopware.ts`.
+54. **Shopware follow-ups.** (a) Shop-order sync is built (erp-sync #1102) — **live-verify** with `SHOPWARE_ORDER_SYNC_ENABLED=true`: the order search criteria (`deliveries.updatedAt` filter, includes), that a delivery → shipped shows up, and that the reserved variant drops to stock 0. Open edges: bulk `Menge` refs aren't reserved (unmatched event), returns after shipping need a manual restock, a manually re-stocked sold unit keeps its `ShopOrderNumber` (still counted as reserved). (b) Items without agentic approval never sync — decide whether manual shop items need a path. (c) Bulk re-sync to backfill pre-existing skeleton products. (d) Queue retention/trim and a max-retry ceiling. (e) Documents: product downloads vs. link list vs. none — undecided. (f) Accessory cross-selling. (g) Live-validate variant configurator, image `media`/`coverId` and thumbnail writes; prune stale itemUUID property options; stale category-link reconciliation. (h) Dedup the product normaliser in `shopware/client.ts`, `shopware/adminClient.ts`, `agentic/tools/shopware.ts`.
 
 55. **Unverified UI notes (from a 2026-04-28 tester pass; check each, fix or drop).** Exclude the current instance from the Vorrat list; remove the Detail-Liste link and the Behälter column in the box item list; show "erfasst von"; print modal transparent (overridden by `.app-shell__right .card`) and "Label drucken" closes without showing the PDF; KI status above the button group in the AI tab; box info tab summary (count + weight); browser back doesn't restore the detail tab; first/last button in a group need border-radius; header search vs. the old search card; landing page should be `/items?entity=item&tab=create`.
 
@@ -428,6 +429,8 @@
 ---
 
 ## Open Questions
+
+- **Statistics (27b):** CO₂ is a lookup-based *potential*: consumers (shop, website) must keep that wording (API ships a `method` field). If `events` pruning is ever added, it needs the `stats_monthly` rollup first (see plan).
 
 ### Still Open
 

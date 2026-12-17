@@ -4,7 +4,7 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 
 ## Current focus
 - Agentic quality: AI-runs optimization phase 2 and the operator-gated instance flow — see [docs/plans/](docs/plans/README.md).
-- Shopware follow-ups: live-verify the shop-order sync (#1096), backfill of pre-existing products.
+- Shopware follow-ups: live-verify the shop-order sync (#1102), backfill of pre-existing products.
 
 ## System map
 
@@ -37,13 +37,13 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 
 ## Recent changes (last 10)
 
-1096. ✅ Shop orders sync back: placed → unit reserved (`ShopOrderNumber`, shop stock 0), shipped/completed → Entnehmen *Verkauft*, cancelled → released; "bestellt" list filter → [erp-sync]
+1102. ✅ Shop orders sync back: placed → unit reserved (`ShopOrderNumber`, shop stock 0), shipped/completed → Entnehmen *Verkauft*, cancelled → released; "bestellt" list filter → [erp-sync]
+1101. ✅ Stats split removals by Entnahme reason (`flow.removalReasons` + per-bucket `removedByReason`), new "Ausgänge nach Grund" chart → [ui]
+1100. ✅ `/stats` page: KPI tiles + Chart.js charts (stock, quality, flow, CO₂/weight, AI status), validated palette; dashboard pie → segmented bar → [ui]
+1099. ✅ Stats JSON API: `/api/stats` (own org) + `/api/public/stats?tenant=` (no login, opt-in per org); dashboard aggregates now tenant-scoped → [ui]
+1098. ✅ Statistics plan decisions: public stats opt-in (default off), `?tenant=<id>`, rollup table before any events pruning → [ui]
+1097. ✅ Statistics plan revised: JSON-only stats API (public by default, people stay internal) + internal `/stats` page; no embeds → [ui]
+1096. ✅ Planned statistics: metric catalogue, Chart.js, tenant scoping, public embed for shop/website (`docs/plans/statistics.md`) → [ui]
 1095. ✅ Bulk "Bestand entfernen" asks the optional Entnahme reason; fixed missing await on bulk-unit removal → [item-lifecycle]
 1094. ✅ Bulk KI dialog: "Starten" (never run) vs "Wiederholen" (settled, shows approved count) vs "Stoppen" → [agentic]
 1093. ✅ Entnehmen asks an optional reason (fixed list) + note, stored in the event; "Falsch erfasst" deletes the instance → [item-lifecycle]
-1092. ✅ Item list Markierung filter tri-state (alle/markiert/nicht markiert), find-by-scan button labelled "Suchen", QR icon buttons centred → [ui]
-1091. ✅ Bulk "KI starten" restarts settled runs via the restart endpoint (was a silent no-op), skips active, one call per ref → [agentic]
-1090. ✅ Made the user-settings certificate download a compact text link matching the admin page → [printing]
-1089. ✅ Added the configured print-proxy CA download to user settings beside the colour-scheme selector → [printing]
-1088. ✅ Browser printing verified end-to-end on the Raspi; nginx reference now routes every queue via `^/printers/[A-Za-z0-9_.-]+$` → [printing]
-1087. ✅ Print proxy CA downloadable: paste `ca.crt` in Drucker-Einstellungen → `GET /api/print/proxy-ca.crt`, link on "Druckserver nicht erreichbar" → [printing]

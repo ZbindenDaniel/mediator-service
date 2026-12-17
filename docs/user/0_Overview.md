@@ -15,6 +15,7 @@ Die Hilfe zeigt nur Funktionen, die in diesem System eingeschaltet sind.
 | **Einzelteile erfassen** | Geräte zerlegen und Teile als eigene Artikel erfassen |
 <!-- if-feature: statistics -->
 | **CO₂-Einsparung** | Berechnung des CO₂-Werts |
+| **Statistiken** | Lagerbestand, Wert, Ein- und Ausgänge, CO₂-Schätzung: was die Zahlen bedeuten |
 <!-- end-feature -->
 | **Administration** | Karten der Administration und wer Zugriff hat |
 <!-- if-feature: stubs -->
