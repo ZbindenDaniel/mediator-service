@@ -38,7 +38,7 @@ module.exports = {
     // /test/shopware-admin-sync.test.ts (resolves fine under jest; stale variant fixture fixed, tag + variant-price tests added)
     // Rewritten and active — removed from ignore list:
     // /test/resolve-agentic-api-base.test.ts (resolveAgenticApiBase removed; rewrote as tests for extractAgenticFailureReason/describeAgenticFailureReason)
-    '/test/remove-item.test.ts',
+    // /test/remove-item.test.ts (SQLite-era, fully commented out; replaced by /test/remove-item-reason.test.ts)
     '/test/quality-badge.test.ts',
     '/test/print-labels.test.ts',
     '/test/move-item-location.test.ts',

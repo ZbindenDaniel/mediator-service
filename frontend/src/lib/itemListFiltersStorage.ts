@@ -41,7 +41,8 @@ export type ItemListFilters = {
   entityFilter: 'all' | 'instances' | 'references';
   qualityThreshold: number;
   qualityFilter: 'all' | 'rated' | 'missing';
-  myMarksOnly: boolean;
+  // Marked by anyone (allMarkedUUIDs), not only the current user.
+  marksFilter: 'all' | 'marked' | 'unmarked';
 };
 
 export type ItemListFilterChangeDetail = {
@@ -86,7 +87,7 @@ const DEFAULT_FILTERS: ItemListFilters = {
   entityFilter: 'instances',
   qualityThreshold: QUALITY_MIN,
   qualityFilter: 'all',
-  myMarksOnly: false
+  marksFilter: 'all'
 };
 
 export function getDefaultItemListFilters(): ItemListFilters {
@@ -124,7 +125,7 @@ export function hasNonDefaultFilters(
     || filters.entityFilter !== defaults.entityFilter
     || filters.qualityThreshold !== defaults.qualityThreshold
     || filters.qualityFilter !== defaults.qualityFilter
-    || filters.myMarksOnly !== defaults.myMarksOnly
+    || filters.marksFilter !== defaults.marksFilter
   );
 }
 
@@ -203,8 +204,8 @@ export function getActiveFilterDescriptions(
     };
     active.push(`Typ: ${filterLabels[filters.entityFilter]}`);
   }
-  if (filters.myMarksOnly) {
-    active.push('Meine Markierungen');
+  if (filters.marksFilter !== defaults.marksFilter) {
+    active.push(filters.marksFilter === 'marked' ? 'Markiert' : 'Nicht markiert');
   }
   if (filters.sortKey !== defaults.sortKey || filters.sortDirection !== defaults.sortDirection) {
     active.push(
@@ -356,8 +357,11 @@ export function loadItemListFilters(
       logger.warn?.('Ignoring invalid stored entity filter', parsed.entityFilter);
     }
 
-    if (typeof parsed.myMarksOnly === 'boolean') {
-      merged.myMarksOnly = parsed.myMarksOnly;
+    if (parsed.marksFilter === 'all' || parsed.marksFilter === 'marked' || parsed.marksFilter === 'unmarked') {
+      merged.marksFilter = parsed.marksFilter;
+    } else if ((parsed as { myMarksOnly?: unknown }).myMarksOnly === true) {
+      // Pre-tri-state storage kept a boolean checkbox; carry an active "Markiert" over instead of dropping it.
+      merged.marksFilter = 'marked';
     }
 
     return merged;
