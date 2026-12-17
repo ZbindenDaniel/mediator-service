@@ -156,7 +156,11 @@ export function KiActionForm({ groups, initialAction, onChange, onSkipSearchChan
       label: 'Wiederholen',
       count: groups.repeat.length,
       detail: `${groups.repeat.length} Artikel erneut laufen lassen`
-        + (groups.approvedInRepeat ? ` — davon ${groups.approvedInRepeat} bereits freigegeben` : '')
+        // Verified in result-handler: a finished re-run writes ReviewState pending (or auto_approved), and a
+        // failed one not_required — either way the ERP/shop approval gate closes until it is approved again.
+        + (groups.approvedInRepeat
+          ? ` — davon ${groups.approvedInRepeat} bereits freigegeben: verlieren die Freigabe bis zur erneuten Prüfung`
+          : '')
     },
     { value: 'stop', label: 'Stoppen', count: groups.stop.length, detail: `${groups.stop.length} laufende/wartende Artikel stoppen` }
   ];
