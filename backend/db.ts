@@ -491,6 +491,7 @@ CREATE INDEX IF NOT EXISTS idx_taxonomy_subcategories_parent ON taxonomy_subcate
 ALTER TABLE item_refs ADD COLUMN IF NOT EXISTS "LastSyncedAt" TEXT;
 -- Shelf marker colour (#rrggbb) picked in the shelf notes tab; drives the box-list row accent.
 ALTER TABLE boxes ADD COLUMN IF NOT EXISTS "Color" TEXT;
+ALTER TABLE boxes ADD COLUMN IF NOT EXISTS "LastInventoryDate" TEXT;
 ALTER TABLE box_stubs ADD COLUMN IF NOT EXISTS "ClosedAt" TEXT;
 ALTER TABLE box_stubs ADD COLUMN IF NOT EXISTS "ClosedBy" TEXT;
 ALTER TABLE agentic_runs ADD COLUMN IF NOT EXISTS "Confidence" FLOAT;
@@ -1550,6 +1551,12 @@ export async function clearItemLocation(itemUUID: string): Promise<number> {
     `UPDATE items SET "BoxID"=NULL,"Location"=NULL,"UpdatedAt"=$2 WHERE "ItemUUID"=$1`,
     [itemUUID, new Date().toISOString()]
   );
+}
+
+// Stamps a completed box/shelf inventory check (Einscannen → Abschliessen). Kept off the box
+// upsert so a regular box save can't reset it.
+export async function markBoxInventoried(boxId: string, at: string): Promise<number> {
+  return execute(`UPDATE boxes SET "LastInventoryDate"=$2 WHERE "BoxID"=$1`, [boxId, at]);
 }
 
 export async function deleteItem(itemUUID: string): Promise<number> {

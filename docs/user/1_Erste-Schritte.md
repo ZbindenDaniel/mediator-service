@@ -179,6 +179,10 @@ Das Feld **Behälter** filtert nach Box-ID oder Standort, nicht nach Behälterna
 
 Das Suchfeld der **Behälterliste** findet Box-IDs, Behälter- und Regalnamen sowie Standort-IDs (auch wenn der Platzhalter nur **Box-ID suchen** sagt). Typ- und Standortfilter gelten zusätzlich.
 
+**Inventur fällig:** Filter **Inventur** → **Fällig** zeigt Behälter und Regale mit Artikeln, die noch nie oder seit längerem (Standard 180 Tage) nicht mehr geprüft wurden. Nie geprüfte stehen oben, dann die am längsten nicht geprüften. Behälter öffnen → **Einscannen** → am Ende **Inventur abschliessen**; danach verschwindet er aus der Liste. Direkt-Link: `/boxes?inventur=faellig`. Leere Behälter sind nie fällig.
+
+**Beim Scannen:** Scannst du mit dem QR-Knopf oben einen fälligen Behälter, fragt das System zuerst: **Jetzt prüfen** startet **Einscannen**, **Später** öffnet den Behälter wie gewohnt. Nach **Später** fragt es auf diesem Gerät für diesen Behälter erst am nächsten Tag wieder.
+
 <!-- if-feature: item-marks -->
 ### Markieren
 
@@ -253,11 +257,14 @@ Jede Umlagerung wird mit deinem Benutzernamen gespeichert. Ist noch keiner geset
 
 1. Behälter öffnen → **Einscannen** → **▶ Scannen starten**.
 2. Artikel nacheinander scannen. Nach jedem Scan kehrt die Ansicht zurück.
-3. Liegt ein Artikel laut System woanders, wähle **Verschieben** oder **Überspringen**.
-4. **Fertig** beendet den Scan.
-5. Das System listet Artikel, die im Behälter sein sollten, aber nicht gescannt wurden. Wähle pro Artikel:
-   - **Bestand entfernen**: Artikel ist nicht mehr vorhanden.
-   - **Standort entfernen**: Artikel liegt woanders.
+3. Lässt sich ein Code nicht scannen, tippe unter dem Kamerabild die **Artikelnummer** (oder den Code `I-…`) ein → **Übernehmen**. Liegt ein Exemplar dieser Artikelnummer im Behälter, ist es bestätigt. Liegt es woanders, bietet das System das Verschieben an; bei mehreren Exemplaren wählst du, welches.
+4. Liegt ein Artikel laut System woanders, wähle **Verschieben** oder **Überspringen**.
+5. **Fertig** (oder **✕ Schliessen** im Scanner) öffnet die Checkliste: alle Artikel des Behälters mit Zähler *vorhanden · offen · fehlen*. Gescannte sind schon als vorhanden markiert. Für jeden offenen Artikel:
+   - **Vorhanden**: liegt hier, liess sich aber nicht scannen.
+   - **Fehlt – Bestand entfernen**: Artikel ist nicht mehr vorhanden.
+   - **Fehlt – Standort entfernen**: Artikel gibt es noch, aber er liegt woanders.
+6. **Weiter scannen** führt zurück zum Scanner, die Checkliste bleibt erhalten.
+7. Sind keine Artikel mehr offen, schliesst **Inventur abschliessen** die Prüfung ab. Der Behälter zeigt danach unter **Letzte Inventur** das Datum.
 
 **Behälter auf ein Regal scannen:** Regal öffnen → **Behälter einlagern** → Behälter nacheinander scannen. Ablauf wie oben.
 <!-- end-feature -->

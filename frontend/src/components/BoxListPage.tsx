@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { GoFilter } from 'react-icons/go';
 import type { Box } from '../../../models';
 import BoxList, { BoxSortKey } from './BoxList';
-import { prepareBoxesForDisplay, type BoxTypeFilter } from './boxListUtils';
+import { useSearchParams } from 'react-router-dom';
+import { prepareBoxesForDisplay, type BoxInventoryFilter, type BoxTypeFilter } from './boxListUtils';
 import { logError, logger } from '../utils/logger';
 import { usePanelContext } from '../context/PanelContext';
 
@@ -11,7 +12,11 @@ export default function BoxListPage() {
   const [boxes, setBoxes] = useState<Box[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [searchText, setSearchText] = useState('');
-  const [sortKey, setSortKey] = useState<BoxSortKey>('updatedAt');
+  // ?inventur=faellig opens the list as the inventory work queue (linkable, e.g. from a bookmark)
+  const [searchParams] = useSearchParams();
+  const linkedPending = searchParams.get('inventur') === 'faellig';
+  const [sortKey, setSortKey] = useState<BoxSortKey>(linkedPending ? 'lastInventory' : 'updatedAt');
+  const [inventoryFilter, setInventoryFilter] = useState<BoxInventoryFilter>(linkedPending ? 'pending' : 'all');
   const [typeFilter, setTypeFilter] = useState<BoxTypeFilter>('all');
   const [locationFilter, setLocationFilter] = useState('all');
   // TODO: Evaluate server-side pagination when the number of boxes grows.
@@ -57,7 +62,7 @@ export default function BoxListPage() {
 
   const preparedBoxes = useMemo(() => {
     try {
-      const result = prepareBoxesForDisplay(boxes, { searchText, sortKey, typeFilter, locationFilter });
+      const result = prepareBoxesForDisplay(boxes, { searchText, sortKey, typeFilter, locationFilter, inventoryFilter });
       logger.info?.('[BoxListPage] prepared boxes', {
         originalCount: boxes.length,
         filteredCount: result.length,
@@ -70,7 +75,16 @@ export default function BoxListPage() {
       logError('Failed to prepare box list', err);
       return boxes;
     }
-  }, [boxes, searchText, sortKey, typeFilter, locationFilter]);
+  }, [boxes, searchText, sortKey, typeFilter, locationFilter, inventoryFilter]);
+
+  const pendingCount = useMemo(() => boxes.filter((box) => box.InventoryPending === true).length, [boxes]);
+
+  const handleInventoryFilterChange = (value: BoxInventoryFilter) => {
+    setInventoryFilter(value);
+    // "Fällig" is a work queue: oldest/never-checked first unless the user picked a sort
+    if (value === 'pending' && sortKey === 'updatedAt') setSortKey('lastInventory');
+    if (value === 'all' && sortKey === 'lastInventory') setSortKey('updatedAt');
+  };
 
   const handleSearchChange = (value: string) => {
     try {
@@ -112,13 +126,14 @@ export default function BoxListPage() {
     }
   }, [setEntity]);
 
-  const hasActiveFilters = searchText !== '' || sortKey !== 'updatedAt' || typeFilter !== 'all' || locationFilter !== 'all';
+  const hasActiveFilters = searchText !== '' || sortKey !== 'updatedAt' || typeFilter !== 'all' || locationFilter !== 'all' || inventoryFilter !== 'all';
 
   const handleResetFilters = useCallback(() => {
     setSearchText('');
     setSortKey('updatedAt');
     setTypeFilter('all');
     setLocationFilter('all');
+    setInventoryFilter('all');
   }, []);
 
   return (
@@ -147,10 +162,13 @@ export default function BoxListPage() {
           sortKey={sortKey}
           typeFilter={typeFilter}
           locationFilter={locationFilter}
+          inventoryFilter={inventoryFilter}
+          pendingCount={pendingCount}
           onSearchChange={handleSearchChange}
           onSortChange={handleSortChange}
           onTypeFilterChange={handleTypeFilterChange}
           onLocationFilterChange={handleLocationFilterChange}
+          onInventoryFilterChange={handleInventoryFilterChange}
           onSelect={handleBoxSelect}
         />
       ) : (

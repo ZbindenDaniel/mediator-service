@@ -15,6 +15,7 @@ export * from './agentic-request-log';
 export * from './agentic-statuses';
 export * from './agentic-orchestrator';
 export * from './box-colors';
+export * from './inventory';
 export * from './item-categories';
 export * from './default-shelf-locations';
 export * from './shelf-locations';

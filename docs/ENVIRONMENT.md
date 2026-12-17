@@ -19,6 +19,7 @@ when you add one there, add it here too. `.env.example` holds a minimal local st
 | `BASE_QR_URL` | `${PUBLIC_ORIGIN}/qr` | Base URL used to build QR links. |
 | `BASE_UI_URL` | `${PUBLIC_ORIGIN}/ui` | Base URL used for UI links from QR codes. |
 | `ADMIN_SECRET` | (unset) | When set, `/api/admin/*` requires `Authorization: Bearer <secret>`. Unset = admin API open. |
+| `INVENTORY_CYCLE_DAYS` | `180` | Days after the last completed Einscannen check until a non-empty box/shelf is listed as **Inventur fällig**. `0` = every non-empty box is always due. Derived on read, so a change applies on the next list load. |
 | `CONFIG_STRICT` | `false` | Fail startup on unsupported legacy settings (e.g. `MEDIA_DIR`, `MEDIA_DIR_OVERRIDE`) instead of logging an error. |
 
 ## Authentication and user management (Authentik)

@@ -60,3 +60,40 @@ describe('qr-scan action', () => {
     expect(getBody()).toEqual({ ok: true });
   });
 });
+
+describe('qr-scan passive inventory trigger', () => {
+  async function scan(id: string, ctx: Record<string, unknown>) {
+    const { res, getStatus, getBody } = createMockResponse();
+    await action.handle(createJsonRequest('/api/qr-scan/log', { payload: { id } }), res, ctx);
+    return { status: getStatus(), body: getBody() };
+  }
+
+  it('flags a never-checked box with items as pending', async () => {
+    const ctx = {
+      inventoryCycleDays: 180,
+      getBox: jest.fn(async () => ({ BoxID: 'B-1', LastInventoryDate: null })),
+      itemsByBox: jest.fn(async () => [{ BoxID: 'B-1' }, { BoxID: 'B-1' }]),
+    };
+    const { status, body } = await scan('B-1', ctx);
+    expect(status).toBe(200);
+    expect(body).toEqual({ ok: true, inventoryPending: true, lastInventoryDate: null, itemCount: 2 });
+  });
+
+  it('does not flag a recently checked box', async () => {
+    const ctx = {
+      inventoryCycleDays: 180,
+      getBox: jest.fn(async () => ({ BoxID: 'B-1', LastInventoryDate: new Date().toISOString() })),
+      itemsByBox: jest.fn(async () => [{ BoxID: 'B-1' }]),
+    };
+    const { body } = await scan('B-1', ctx);
+    expect(body.inventoryPending).toBe(false);
+  });
+
+  it('skips the lookup for item codes and survives a lookup failure', async () => {
+    const getBox = jest.fn(async () => { throw new Error('db down'); });
+    const ctx = { getBox, itemsByBox: jest.fn() };
+    expect((await scan('I-1', ctx)).body).toEqual({ ok: true });
+    expect(getBox).not.toHaveBeenCalled();
+    expect((await scan('B-1', ctx)).body).toEqual({ ok: true });
+  });
+});
