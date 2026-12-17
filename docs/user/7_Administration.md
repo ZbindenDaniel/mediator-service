@@ -142,6 +142,10 @@ Eine Zeile pro Dienst: **API**, **Drucker**, **Medienspeicher** (Bilder, WebDAV)
 
 Unter **Organisationen verwalten** legst du Organisationen an (Name, Kontakt-E-Mail für Bestellungen, Authentik-Gruppen für Benutzer und Admins) und ihre **Standorte** mit **Stockwerken**. Die Standort-ID wird Teil jeder Regal-ID und kann nicht mehr geändert werden.
 
+<!-- if-feature: statistics -->
+**Statistiken öffentlich:** Eingeschaltet, können der Shop und Websites die Statistiken der Organisation ohne Login abrufen (Lagerbestand, Wert, Qualität, Ein- und Ausgänge, CO₂-Schätzung). Personenbezogene Daten sind nie dabei. Standard: aus. Adresse: `/api/public/stats?tenant=<ID der Organisation>`.
+<!-- end-feature -->
+
 <!-- if-feature: admin-taxonomy -->
 ## Taxonomie verwalten (Plattform-Admins)
 

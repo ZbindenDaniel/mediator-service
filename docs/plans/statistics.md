@@ -1,6 +1,6 @@
 # Statistics API & stats page
 
-Status: **Draft, not started** (todo 27b). Covers todo 27 ("improve pie chart"): the AI-status pie becomes a bar.
+Status: **Phases 0 + 1 shipped** (ui #1094; contract in [`detailed/stats-api.md`](../detailed/stats-api.md)). Next: phase 2, the `/stats` page (todo 27b). Covers todo 27 ("improve pie chart"): the AI-status pie becomes a bar.
 
 ## Goal
 

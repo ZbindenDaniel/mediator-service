@@ -21,6 +21,7 @@ interface Org {
   contactEmail: string | null;
   authentikGroup: string | null;
   authentikSuperGroup: string | null;
+  publicStats?: boolean;
   sites: Site[];
 }
 interface Snapshot {
@@ -215,7 +216,8 @@ function OrgEditor({ org, onSave }: { org: Org; onSave: (patch: Record<string, u
     contactEmail: org.contactEmail ?? '',
     authentikGroup: org.authentikGroup ?? '',
     authentikSuperGroup: org.authentikSuperGroup ?? '',
-    active: org.active
+    active: org.active,
+    publicStats: org.publicStats === true
   };
   const [form, setForm] = useState(initial);
   const initialKey = JSON.stringify(initial);
@@ -231,6 +233,9 @@ function OrgEditor({ org, onSave }: { org: Org; onSave: (patch: Record<string, u
       <div className="admin-actions admin-field--wide">
         <label className="admin-check" title="Inaktiv: Logins dieser Gruppe gehören zu keiner Organisation">
           <input type="checkbox" checked={form.active} onChange={(e) => set('active', e.target.checked)} /> aktiv
+        </label>
+        <label className="admin-check" title={`Statistiken ohne Login abrufbar: /api/public/stats?tenant=${org.id}`}>
+          <input type="checkbox" checked={form.publicStats} onChange={(e) => set('publicStats', e.target.checked)} /> Statistiken öffentlich
         </label>
         <button type="button" className="admin-btn" disabled={!dirty} onClick={() => void onSave(form)}>Speichern</button>
       </div>
