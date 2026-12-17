@@ -160,6 +160,6 @@ Geräte mit einer Komponentenvorlage nimmst du auf der Seite **Einzelteile** aus
 
 > **Entnehmen** bei einem Einzelteil legt es in einen Behälter. **Entnehmen** im Tab **Vorrat** eines Stückartikels bucht dagegen den geöffneten Artikel aus dem Bestand aus. Bei Mengenartikeln heisst die Bestandsaktion **Menge reduzieren**.
 >
-> Beim Entnehmen kannst du einen **Grund** wählen (Verkauft, Entsorgt / recycelt, Intern verwendet / verbaut, Verloren / nicht auffindbar, Falsch erfasst, Sonstiges) und eine kurze **Notiz** schreiben. Beides ist freiwillig und erscheint unter **Aktivitäten**. **Falsch erfasst** löscht einen Stückartikel ganz, statt ihn auszubuchen; bei Mengenartikeln reduziert es die Menge um 1.
+> Beim Entnehmen kannst du einen **Grund** wählen (Verkauft, Entsorgt / recycelt, Intern verwendet / verbaut, Verloren / nicht auffindbar, Falsch erfasst, Sonstiges) und eine kurze **Notiz** schreiben. Beides ist freiwillig und erscheint unter **Aktivitäten**. **Falsch erfasst** löscht nur diesen Stückartikel, statt ihn auszubuchen (verknüpfte Artikel und Bauteile bleiben); bei Mengenartikeln reduziert es die Menge um 1.
 
 Den ganzen Ablauf erklärt [Ersatzteile erfassen](/hilfe?doc=4_Ersatzteile-erfassen). Das Umlagern findest du in [Erste Schritte](/hilfe?doc=1_Erste-Schritte) unter **Artikel und Behälter umlagern**.

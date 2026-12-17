@@ -87,7 +87,8 @@ test('unknown reason is rejected before anything changes', async () => {
   expect(ctx.logEvent).not.toHaveBeenCalled();
 });
 
-test('"Falsch erfasst" deletes the instance and its relations instead of stocking it out', async () => {
+test('"Falsch erfasst" deletes only the instance (no linked items) instead of stocking it out', async () => {
+  dbQuery.mockResolvedValueOnce([{ ChildItemUUID: 'PART-1' }]);
   const ctx = makeCtx(instance);
   const res = await run({ actor: 'tester', reason: 'wrong-entry' }, ctx);
   expect(res.status).toBe(200);
@@ -97,7 +98,8 @@ test('"Falsch erfasst" deletes the instance and its relations instead of stockin
   const events = ctx.logEvent.mock.calls.map((c: any[]) => c[0]);
   expect(events.map((e: any) => e.Event)).toEqual(['Deleted']);
   expect(JSON.parse(events[0].Meta)).toMatchObject({ reason: 'wrong-entry', fromBox: 'B-1' });
-  expect(clientQuery.mock.calls.some((c: any[]) => String(c[0]).includes('"ParentItemUUID" = $1 OR "ChildItemUUID" = $1'))).toBe(true);
+  expect(ctx.deleteItem).toHaveBeenCalledTimes(1);
+  expect(clientQuery.mock.calls.some((c: any[]) => String(c[0]).startsWith('DELETE FROM items'))).toBe(false);
   const job = (ctx.enqueueShopwareSyncJob.mock.calls[0] as any[])[0];
   expect(job.JobType).toBe('item-delete');
 });

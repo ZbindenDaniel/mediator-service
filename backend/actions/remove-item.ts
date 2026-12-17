@@ -137,9 +137,8 @@ const action = defineHttpAction({
         };
 
         if (reason === REMOVAL_REASON_WRONG_ENTRY) {
-          // "Falsch erfasst" voids the entry instead of stocking it out, so it never counts as a removal
-          // (sold/disposed) in history or stats. items has no FK from item_relations, so drop those rows too.
-          const removedParts = await deleteUnextractedParts();
+          // "Falsch erfasst" voids only this entry (never counts as sold/disposed); linked items stay untouched
+          // (operator decision). Only the link rows go, since item_relations has no FK and would dangle.
           await _client.query(
             `DELETE FROM item_relations WHERE "ParentItemUUID" = $1 OR "ChildItemUUID" = $1`,
             [u]
@@ -154,8 +153,7 @@ const action = defineHttpAction({
           });
           console.info('[remove-item] Deleted wrongly captured item instance', {
             actor: a,
-            itemId: u,
-            sparepartsRemoved: removedParts.length
+            itemId: u
           });
           try {
             const correlationId = generateShopwareCorrelationId('remove-item-wrong-entry', u);

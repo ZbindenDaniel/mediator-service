@@ -20,6 +20,7 @@ import type {
   ItemPermissions
 } from '../../../models';
 import type { AgenticSnapshotFields } from '../../../models';
+import { REMOVAL_REASON_WRONG_ENTRY } from '../../../models/removal-reason';
 import type { Co2ImpactLabel } from '../../../models/co2';
 import { CO2_IMPACT_LABEL_DE } from '../../../models/co2';
 import {
@@ -2711,8 +2712,8 @@ export default function ItemDetail({ itemId }: Props) {
       catch (error) { console.error('Failed to display remove alert', error); }
       return;
     }
-    // Warn if unextracted spare parts will be cascade-deleted with this instance
-    if (!isBulkItem) {
+    // Warn if unextracted spare parts will be cascade-deleted with this instance ("Falsch erfasst" keeps them)
+    if (!isBulkItem && choice.reason !== REMOVAL_REASON_WRONG_ENTRY) {
       try {
         const partsRes = await fetch(`/api/items/${encodeURIComponent(item.ItemUUID)}/spare-parts`);
         if (partsRes.ok) {
