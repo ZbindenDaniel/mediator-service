@@ -37,6 +37,8 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 
 ## Recent changes (last 10)
 
+1095. ✅ Landing page per installation: `LANDING_PAGE` picks `frontend/public/landing/<name>.html` (`revamp` default, `catalogue` for et.zuerich.repair) → [docs-infra]
+1094. ✅ "Abmelden" ends on the landing page: own `mediator-logout` invalidation flow (logout + redirect to the app) in the dev blueprint → [docs-infra]
 1092. ✅ Public landing page for visitors not logged in (`/landing`, swapped in on a failed login by nginx `error_page` / Traefik `errors`), placeholder content → [docs-infra]
 1093. ✅ Branded Authentik login as the landing page (`branding.yaml` blueprint: logo, title, background, own login flow), shipped to prod by deploy → [docs-infra]
 1092. ✅ Admin page shows a banner when the LLM provider rejects the API key (401/expired); LastError names the real cause → [agentic]
@@ -45,7 +47,3 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 1089. ✅ Added the configured print-proxy CA download to user settings beside the colour-scheme selector → [printing]
 1088. ✅ Browser printing verified end-to-end on the Raspi; nginx reference now routes every queue via `^/printers/[A-Za-z0-9_.-]+$` → [printing]
 1087. ✅ Print proxy CA downloadable: paste `ca.crt` in Drucker-Einstellungen → `GET /api/print/proxy-ca.crt`, link on "Druckserver nicht erreichbar" → [printing]
-1086. ✅ Browser print proxy basic auth (`printer.browser_user`/`_password`, write-only in admin UI) + nginx reference updated for TLS, origin map, htpasswd → [printing]
-1085. ✅ Fix label PDF rendering as www-data (Chromium `render_exit_1`: no writable HOME) + bare `host:port` proxy URL gets `http://` → [printing]
-1084. ✅ Browser print mode: backend renders the PDF, the browser sends the IPP job to an nginx CORS proxy in front of the LAN CUPS (cloud backend can't reach printers) → [printing]
-1083. ✅ Keep-busy auto-feeder only enrols/promotes refs that have an instance; ref-only refs are manual-only (KI tab, bulk queue, restart) → [agentic]

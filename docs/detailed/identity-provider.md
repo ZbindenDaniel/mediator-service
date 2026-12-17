@@ -211,7 +211,10 @@ Anyone who isn't logged in first sees a landing page (project description, foote
 URL they opened. Its **Anmelden** button starts the login and brings them back to that URL
 afterwards. One domain, no extra host.
 
-- **The page:** [`frontend/public/landing.html`](../../frontend/public/landing.html), one
+- **The page:** one per installation in
+  [`frontend/public/landing/`](../../frontend/public/landing/), picked by `LANDING_PAGE`
+  (`revamp`, the default, or `catalogue` for et.zuerich.repair). A new installation adds
+  `<name>.html` there and sets `LANDING_PAGE=<name>`. Each page is one
   self-contained file (inline CSS, logo, script), served by the backend at `/landing`. It is
   public: never put internal data in it. Content is placeholder text for now ("Platzhalter").
 - **How it's shown:** the proxy swaps it in when the login check fails on a page route. The
@@ -225,6 +228,15 @@ afterwards. One domain, no extra host.
     router with the old `ak-auth`, `/landing` its own with only `ak-strip`.
 - ✔ In a private window, open `https://<host>/items`: the landing page shows, the address bar
   still says `/items`. *Anmelden* → login → you land on `/items`.
+- **Abmelden ends on the landing page.** The outpost's `sign_out` runs the provider's invalidation
+  flow. The default one is empty: it leaves you on Authentik's pages, still logged in there, so the
+  next *Anmelden* skips the password. The dev blueprint
+  ([`mediator.yaml`](../../config/authentik/blueprints/mediator.yaml)) uses its own
+  `mediator-logout` flow instead: a *User Logout* stage, then a *Redirect* stage (static, to
+  `MEDIATOR_EXTERNAL_URL/`). **Prod:** only `branding.yaml` is deployed, so set this by hand once:
+  create that flow (designation *Invalidation*, authentication *none*) with the two stages, and pick
+  it as the mediator provider's *Invalidation flow*.
+- ✔ Log in, then *Abmelden*: you're back on the landing page, and *Anmelden* asks for the password.
 
 ## The one security rule
 
