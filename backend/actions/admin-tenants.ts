@@ -22,6 +22,7 @@ import {
   updateTenant,
   updateTenantSite
 } from '../db';
+import { clearPublicStatsCache } from '../lib/stats';
 
 // Organisations admin (docs/PLANNING_TENANCY.md §2a): orgs (name, contact, linked Authentik
 // groups) and their sites. Platform admins only. Ids are immutable (stamped on rows / encoded in
@@ -107,6 +108,7 @@ function snapshot() {
     contactEmail: t.ContactEmail,
     authentikGroup: t.AuthentikGroup,
     authentikSuperGroup: t.AuthentikSuperGroup,
+    publicStats: t.PublicStats === true,
     sites: sites.filter((s) => s.tenantId === t.Id)
   }));
   return {
@@ -163,8 +165,10 @@ const action = defineHttpAction({
         const body = await readJson(req);
         const result = validateTenantInput(body, getTenantRows(), platformAdminGroup, id);
         if ('error' in result) { sendJson(res, 400, result); return; }
-        await updateTenant(id, { ...result.value, active: body.active !== false });
+        // Strict `=== true`: an older client that omits the field turns public stats off, never on.
+        await updateTenant(id, { ...result.value, active: body.active !== false, publicStats: body.publicStats === true });
         await reloadTenantsFromDb();
+        clearPublicStatsCache(id);
         sendJson(res, 200, snapshot());
         return;
       }

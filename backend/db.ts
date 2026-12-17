@@ -602,6 +602,8 @@ CREATE INDEX IF NOT EXISTS idx_events_tenant ON events("TenantId");
 ALTER TABLE tenants ADD COLUMN IF NOT EXISTS "ContactEmail"        TEXT;
 ALTER TABLE tenants ADD COLUMN IF NOT EXISTS "AuthentikGroup"      TEXT;
 ALTER TABLE tenants ADD COLUMN IF NOT EXISTS "AuthentikSuperGroup" TEXT;
+-- Public stats endpoint (docs/plans/statistics.md): opt-in per org, off by default.
+ALTER TABLE tenants ADD COLUMN IF NOT EXISTS "PublicStats"         BOOLEAN NOT NULL DEFAULT FALSE;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_tenants_authentik_group ON tenants("AuthentikGroup") WHERE "AuthentikGroup" IS NOT NULL;
 CREATE TABLE IF NOT EXISTS tenant_sites (
   "Id"        TEXT PRIMARY KEY,
@@ -2071,18 +2073,30 @@ export async function countEvents(): Promise<number> {
   return Number(row?.c ?? 0);
 }
 
+// Dashboard aggregates are scoped to the requester's org like the event feeds: without it every org's
+// overview showed deployment-wide totals. Unrestricted requests (no login, platform admin) still see all.
 export async function countBoxes(): Promise<number> {
-  const row = await queryOne<{ c: string }>(`SELECT COUNT(*) as c FROM boxes`);
+  const row = await queryOne<{ c: string }>(
+    `SELECT COUNT(*) as c FROM boxes WHERE $1 OR COALESCE("TenantId", $3) = $2`,
+    writeScopeParams()
+  );
   return Number(row?.c ?? 0);
 }
 
 export async function countItems(): Promise<number> {
-  const row = await queryOne<{ c: string }>(`SELECT COUNT(*) as c FROM items`);
+  const row = await queryOne<{ c: string }>(
+    `SELECT COUNT(*) as c FROM items WHERE $1 OR COALESCE("TenantId", $3) = $2`,
+    writeScopeParams()
+  );
   return Number(row?.c ?? 0);
 }
 
 export async function countItemsNoBox(): Promise<number> {
-  const row = await queryOne<{ c: string }>(`SELECT COUNT(*) as c FROM items WHERE "BoxID" IS NULL OR "BoxID"=''`);
+  const row = await queryOne<{ c: string }>(
+    `SELECT COUNT(*) as c FROM items
+      WHERE ("BoxID" IS NULL OR "BoxID"='') AND ($1 OR COALESCE("TenantId", $3) = $2)`,
+    writeScopeParams()
+  );
   return Number(row?.c ?? 0);
 }
 
@@ -2090,10 +2104,12 @@ export async function listItemsForCo2(): Promise<any[]> {
   return query(
     `SELECT r."Unterkategorien_A", i."Datum_erfasst", i."Quality"
      FROM items i LEFT JOIN item_refs r ON r."Artikel_Nummer"=i."Artikel_Nummer"
-     WHERE r."Unterkategorien_A" IS NOT NULL`
+     WHERE r."Unterkategorien_A" IS NOT NULL AND ($1 OR COALESCE(i."TenantId", $3) = $2)`,
+    writeScopeParams()
   );
 }
 
+// Agentic runs and enriched references belong to the shared catalogue, so these two stay deployment-wide.
 export async function countAgenticRunsByStatus(): Promise<Array<{ status: string; c: string }>> {
   return query(
     `SELECT COALESCE(NULLIF(TRIM("Status"),''),'notStarted') AS status, COUNT(*) as c
@@ -2111,7 +2127,9 @@ export async function countEnrichedItemReferences(): Promise<number> {
 export async function sumInventoryWeightKg(): Promise<number> {
   const row = await queryOne<{ total: string }>(
     `SELECT COALESCE(SUM(COALESCE(i."Auf_Lager",0)*COALESCE(r."Gewicht_kg",0)),0) AS total
-     FROM items i LEFT JOIN item_refs r ON i."Artikel_Nummer"=r."Artikel_Nummer"`
+     FROM items i LEFT JOIN item_refs r ON i."Artikel_Nummer"=r."Artikel_Nummer"
+     WHERE $1 OR COALESCE(i."TenantId", $3) = $2`,
+    writeScopeParams()
   );
   return Number(row?.total ?? 0);
 }
@@ -2124,7 +2142,9 @@ export async function sumInventoryPriceValue(): Promise<number> {
             CAST(COALESCE(r."Quality", i."Quality") AS INTEGER) AS "Quality", i."PreisOverride" AS "PreisOverride"
        FROM items i LEFT JOIN item_refs r ON i."Artikel_Nummer"=r."Artikel_Nummer"
       WHERE COALESCE(i."Auf_Lager",0) > 0
-        AND ((r."Verkaufspreis" IS NOT NULL AND r."Verkaufspreis" > 0) OR i."PreisOverride" > 0)`
+        AND ((r."Verkaufspreis" IS NOT NULL AND r."Verkaufspreis" > 0) OR i."PreisOverride" > 0)
+        AND ($1 OR COALESCE(i."TenantId", $3) = $2)`,
+    writeScopeParams()
   );
   const config = getPricingConfig();
   let total = 0;
@@ -2368,6 +2388,7 @@ export interface TenantAdminRow extends TenantRow {
   ContactEmail: string | null;
   AuthentikGroup: string | null;
   AuthentikSuperGroup: string | null;
+  PublicStats: boolean;
 }
 
 export interface TenantSiteRow {
@@ -2401,13 +2422,26 @@ export async function insertTenant(t: {
 
 export async function updateTenant(id: string, t: {
   label: string; active: boolean; contactEmail: string | null;
-  authentikGroup: string | null; authentikSuperGroup: string | null;
+  authentikGroup: string | null; authentikSuperGroup: string | null; publicStats: boolean;
 }): Promise<number> {
   return execute(
-    `UPDATE tenants SET "Label"=$2, "Active"=$3, "ContactEmail"=$4, "AuthentikGroup"=$5, "AuthentikSuperGroup"=$6
+    `UPDATE tenants SET "Label"=$2, "Active"=$3, "ContactEmail"=$4, "AuthentikGroup"=$5, "AuthentikSuperGroup"=$6,
+            "PublicStats"=$7
      WHERE "Id"=$1`,
-    [id, t.label, t.active, t.contactEmail, t.authentikGroup, t.authentikSuperGroup]
+    [id, t.label, t.active, t.contactEmail, t.authentikGroup, t.authentikSuperGroup, t.publicStats]
   );
+}
+
+/**
+ * True only for an existing, active org that switched public stats on. Read from the DB rather than
+ * the in-memory org directory: another app instance may have changed the switch.
+ */
+export async function isPublicStatsEnabled(id: string): Promise<boolean> {
+  const row = await queryOne<{ ok: boolean }>(
+    `SELECT ("Active" AND "PublicStats") AS ok FROM tenants WHERE "Id" = $1`,
+    [id]
+  );
+  return row?.ok === true;
 }
 
 /**

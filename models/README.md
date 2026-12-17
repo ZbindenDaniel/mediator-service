@@ -21,6 +21,7 @@ Shared TypeScript type definitions — the single source of truth for data shape
 - `shop-tags.ts` — rules deriving the Shopware tags the mediator manages (`Mietware` → `rental`)
 - `assembly-contract.ts` — assembly (Zerlegen) contract shape + canonical slot presence values
 - `co2.ts` — CO₂ impact scoring types
+- `stats.ts` — stats API contract: metric keys + audience (`public`/`internal`), response shapes, `STATS_API_VERSION` (external consumers code against it); `STATS_REMOVAL_REASONS` = removal reasons minus `wrong-entry` plus `unspecified`
 - `event-log.ts` / `event-labels.ts` / `event-resources.json` — event log display metadata; every logged event key must be registered (unknown keys default to level `error`; guarded by `test/event-resources-coverage.test.ts`). Levels: `debug` (per-item bulk noise, hidden from global feeds) < `info` < `important` < `error`
 - `intake.ts` — intake station state and step types
 - `external-doc.ts` / `item-attachment.ts` — file attachment types

@@ -10,7 +10,8 @@ Domain service utilities — the shared logic layer between action handlers and 
 - `quality-score.ts` — percentage quality range + derived 1–5 grade (respects `QualityManual`, U5): effective subcategory (ref, else parent slot target), compute from latest assessment + in-device parts, store on `items."QualityScoreMin/Max"`, walk up `Zerlegt_aus`; `recomputeAllQualityScores` for `npm run quality:recompute`
 - `langtext.ts` — Langtext (product description) formatting and serialization
 - `labelHtml.ts` / `labelTemplateLoader.ts` — label HTML generation and template resolution
-- `co2Calculator.ts` — CO₂ recovery potential scoring
+- `co2Calculator.ts` — CO₂ recovery potential scoring; `getCo2ContractInfo()` for the methodology text
+- `stats/` — stats API: `metrics.ts` (tenant-scoped aggregate queries, explicit `StatsScope`), `range.ts` (from/to/bucket), `index.ts` (metric selection by audience, `computeStats`, public response cache)
 - `priceLookup.ts` — market price lookup helpers
 - `itemGrouping.ts` — groups items for agentic response batching
 - `itemIds.ts` — item ID parsing and normalization (`I-`, `R-` prefixes)
@@ -38,5 +39,6 @@ Reusable domain logic only. HTTP request/response handling belongs in `../action
 - No `req`/`res` (HTTP) imports — this layer is HTTP-agnostic
 
 ## Decisions
+- **Stats queries take an explicit `StatsScope`, not the request identity:** the public endpoint has no login (identity = unrestricted), so reading `writeScopeParams()` there would publish every org's data. The internal endpoint builds the scope from the identity; the public one from `?tenant=`.
 - **Request context via `AsyncLocalStorage` (`ownership.ts`)** — new pattern, deliberately narrow. Catalogue entries, items and boxes are written from over a dozen paths (save, import, intake, AI results, snapshots), some outside requests. Instead of threading an identity parameter through every persistence function, the dispatcher runs each action inside `runWithIdentity()`, and the three central upserts in `db.ts` read it for their owner guard. Only these owner guards and the read redaction in `db.ts` (3b) use it; everything else still gets its data through `ctx`. No context = background job = unrestricted (same as before tenancy).
 - **Read redaction in the shared `db.ts` reads, not per handler (`redaction.ts`, 3b)** — item/box rows reach the client from ~15 handlers through the same few `db.ts` functions, so redacting there covers them all, including future ones (the plan's "can't be bypassed"). Handlers with their own SQL (search, relations, marks, exports) call the helpers explicitly. Write handlers see redacted rows only for other orgs' items, which the write guards reject anyway. Feeds filter in SQL (not after `LIMIT`) so a page of foreign events doesn't come back empty.

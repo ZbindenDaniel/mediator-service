@@ -18,6 +18,7 @@
 
 ## Priority 1 — Bugs & Active Work
 
+
 - **Cockpit counts include ref-only runs (agentic #1083 follow-up).** The feeder no longer auto-runs refs without an instance, but the cockpit's notStarted/waiting tiles still count them, and runs already `queued` before #1081 must be demoted once by SQL (`queued` + no `items` row → `notStarted`). Consider an "ohne Instanz" split in the cockpit so the backlog shows real work.
 - **Item gallery: read-only shopbilder images (media #1080).** The detail gallery now lists WebDAV `shopbilder` files, but (a) they count toward the 3-slot upload limit, so ERP items with 3+ shop images can't get uploads, and (b) "remove" is offered on them and silently does nothing (the server deletes from staging only). Mark the assets read-only in the payload (e.g. `{src, readOnly}`), hide remove for them, and count only staging uploads toward the slots.
 
@@ -255,7 +256,7 @@
 
 26. **Inconsistent locationTag display.** Audit and fix locationTag rendering across views so it is displayed consistently. Note: box links in ItemDetail now navigate via the panel shell (Steps 8–9) rather than hard-navigating; other views may still use plain `<Link>` to `/boxes/:id`.
 
-27. **Improve pie chart.** The current chart is visually poor; redesign for clarity.
+27b. **Stats: more metrics (phase 3) + page follow-ups.** Plan: [`docs/plans/statistics.md`](docs/plans/statistics.md); API (ui #1099) and `/stats` page (ui #1100) shipped. Removal reasons are in (ui #1101). Follow-ups: let tenant admins toggle their own org's public stats (today platform admins only); run the SQL part of `test/stats-api.test.ts` in CI (needs a Postgres service + `TEST_DATABASE_URL`); page: CSV download per chart, custom date range, org picker for platform admins, texture fills for print/forced-colors.
 
 29. **Declutter "Vorrat" area.** High information density increases user error and navigation time. **Goal:** simplify high-traffic screens incrementally by reusing existing components.
 
@@ -428,6 +429,8 @@
 ---
 
 ## Open Questions
+
+- **Statistics (27b):** CO₂ is a lookup-based *potential*: consumers (shop, website) must keep that wording (API ships a `method` field). If `events` pruning is ever added, it needs the `stats_monthly` rollup first (see plan).
 
 ### Still Open
 
