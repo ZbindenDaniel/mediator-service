@@ -4,7 +4,7 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 
 ## Current focus
 - Agentic quality: AI-runs optimization phase 2 and the operator-gated instance flow — see [docs/plans/](docs/plans/README.md).
-- Shopware follow-ups: reverse stock sync from orders, backfill of pre-existing products.
+- Shopware follow-ups: live-verify the shop-order sync (#1096), backfill of pre-existing products.
 
 ## System map
 
@@ -37,6 +37,7 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 
 ## Recent changes (last 10)
 
+1096. ✅ Shop orders sync back: placed → unit reserved (`ShopOrderNumber`, shop stock 0), shipped/completed → Entnehmen *Verkauft*, cancelled → released; "bestellt" list filter → [erp-sync]
 1095. ✅ Bulk "Bestand entfernen" asks the optional Entnahme reason; fixed missing await on bulk-unit removal → [item-lifecycle]
 1094. ✅ Bulk KI dialog: "Starten" (never run) vs "Wiederholen" (settled, shows approved count) vs "Stoppen" → [agentic]
 1093. ✅ Entnehmen asks an optional reason (fixed list) + note, stored in the event; "Falsch erfasst" deletes the instance → [item-lifecycle]
@@ -46,4 +47,3 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 1089. ✅ Added the configured print-proxy CA download to user settings beside the colour-scheme selector → [printing]
 1088. ✅ Browser printing verified end-to-end on the Raspi; nginx reference now routes every queue via `^/printers/[A-Za-z0-9_.-]+$` → [printing]
 1087. ✅ Print proxy CA downloadable: paste `ca.crt` in Drucker-Einstellungen → `GET /api/print/proxy-ca.crt`, link on "Druckserver nicht erreichbar" → [printing]
-1086. ✅ Browser print proxy basic auth (`printer.browser_user`/`_password`, write-only in admin UI) + nginx reference updated for TLS, origin map, htpasswd → [printing]

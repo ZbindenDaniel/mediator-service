@@ -5,6 +5,7 @@ Background job schedulers — long-running tasks that execute on a timer outside
 
 ## Contents
 - `processShopwareQueue.ts` — processes the Shopware product sync queue; dispatches pending items to the Shopware API
+- `processShopOrders.ts` — wires the shop-order poller (`../shopware/orderSync.ts`) to the DB and Admin API; started from `../server.ts` when `SHOPWARE_ORDER_SYNC_ENABLED`
 
 ## Relations
 - Started by: `../server.ts` on application startup (conditional on `SHOPWARE_SYNC_ENABLED`)

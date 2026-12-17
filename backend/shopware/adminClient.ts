@@ -83,6 +83,19 @@ function uuid32(): string {
 // Shopware's hard-coded system default currency id (EUR), seeded in every install (Defaults::CURRENCY).
 const SYSTEM_DEFAULT_CURRENCY_ID = 'b7d2554b0ce847cd82f3ac9bd1c0dfca';
 
+// A shop order reduced to what the mediator needs to book stock: no customer, address or price data.
+export interface ShopwareOrderSummary {
+  id: string;
+  orderNumber: string;
+  // Order state machine technicalName: open | in_progress | completed | cancelled.
+  orderState: string | null;
+  // One technicalName per delivery: open | shipped | shipped_partially | returned | cancelled | ...
+  deliveryStates: string[];
+  lineItems: Array<{ productId: string; quantity: number }>;
+  // Latest change across the order and its deliveries; the poll cursor advances to this.
+  changedAt: string;
+}
+
 export class ShopwareAdminClient {
   private readonly fetchImpl: typeof fetch;
   private readonly logger: Pick<Console, 'info' | 'warn' | 'error'>;
@@ -304,6 +317,39 @@ export class ShopwareAdminClient {
       limit: 1
     });
     return (data?.data?.length ?? 0) > 0;
+  }
+
+  // Orders created or changed (order or delivery state) strictly after `sinceIso`, oldest change first.
+  // Read-only; the line items' productId is the variant (child) id or the plain product id.
+  async listOrdersChangedSince(sinceIso: string, limit = 100, page = 1): Promise<ShopwareOrderSummary[]> {
+    const after = { type: 'range', parameters: { gt: sinceIso } };
+    const data = await this.request<{ data?: Array<Record<string, any>> }>('POST', '/api/search/order', {
+      page,
+      limit,
+      filter: [{
+        type: 'multi',
+        operator: 'or',
+        // A delivery state change (e.g. → shipped) touches order_delivery, not necessarily the order row.
+        queries: [
+          { ...after, field: 'createdAt' },
+          { ...after, field: 'updatedAt' },
+          { ...after, field: 'deliveries.updatedAt' }
+        ]
+      }],
+      sort: [{ field: 'createdAt', order: 'ASC' }],
+      associations: {
+        stateMachineState: {},
+        lineItems: {},
+        deliveries: { associations: { stateMachineState: {} } }
+      },
+      includes: {
+        order: ['id', 'orderNumber', 'createdAt', 'updatedAt', 'stateMachineState', 'lineItems', 'deliveries'],
+        order_line_item: ['productId', 'referencedId', 'quantity', 'type'],
+        order_delivery: ['updatedAt', 'createdAt', 'stateMachineState'],
+        state_machine_state: ['technicalName']
+      }
+    });
+    return (data?.data ?? []).map(normalizeShopwareOrder).filter((o): o is ShopwareOrderSummary => o !== null);
   }
 
   async findProductIdByNumber(productNumber: string): Promise<string | null> {
@@ -776,6 +822,43 @@ export class ShopwareAdminClient {
       await this.request('PATCH', `/api/product/${child.id}`, { id: child.id, active: false, stock: 0 });
     }
   }
+}
+
+function latestIso(values: unknown[]): string | null {
+  let best: string | null = null;
+  for (const v of values) {
+    if (typeof v === 'string' && v && (!best || Date.parse(v) > Date.parse(best))) best = v;
+  }
+  return best;
+}
+
+export function normalizeShopwareOrder(raw: Record<string, any>): ShopwareOrderSummary | null {
+  const id = typeof raw?.id === 'string' ? raw.id : null;
+  const orderNumber = typeof raw?.orderNumber === 'string' ? raw.orderNumber.trim() : '';
+  if (!id || !orderNumber) return null;
+  const deliveries: Array<Record<string, any>> = Array.isArray(raw.deliveries) ? raw.deliveries : [];
+  const quantities = new Map<string, number>();
+  for (const li of Array.isArray(raw.lineItems) ? raw.lineItems : []) {
+    // Only real products carry stock; promotions/credits/custom lines are ignored.
+    if (li?.type && li.type !== 'product') continue;
+    const productId = typeof li?.productId === 'string' && li.productId ? li.productId
+      : typeof li?.referencedId === 'string' && li.referencedId ? li.referencedId : null;
+    const quantity = Math.trunc(Number(li?.quantity) || 0);
+    if (!productId || quantity <= 0) continue;
+    quantities.set(productId, (quantities.get(productId) ?? 0) + quantity);
+  }
+  const changedAt = latestIso([raw.createdAt, raw.updatedAt, ...deliveries.flatMap((d) => [d?.createdAt, d?.updatedAt])]);
+  if (!changedAt) return null;
+  return {
+    id,
+    orderNumber,
+    orderState: typeof raw.stateMachineState?.technicalName === 'string' ? raw.stateMachineState.technicalName : null,
+    deliveryStates: deliveries
+      .map((d) => d?.stateMachineState?.technicalName)
+      .filter((t): t is string => typeof t === 'string' && t.length > 0),
+    lineItems: [...quantities.entries()].map(([productId, quantity]) => ({ productId, quantity })),
+    changedAt
+  };
 }
 
 export function createShopwareAdminClient(

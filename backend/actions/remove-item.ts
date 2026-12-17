@@ -3,7 +3,8 @@ import { resolveActor } from '../utils/actor';
 import { defineHttpAction } from './index';
 import { generateShopwareCorrelationId } from '../db';
 import { ItemEinheit, REMOVAL_REASON_WRONG_ENTRY, parseRemovalRequest } from '../../models';
-import { withTransaction, query } from '../db-client';
+import { withTransaction } from '../db-client';
+import { removeInstanceStock } from '../lib/remove-instance';
 import { guardWrite } from '../utils/write-guard';
 // TODO(agent): Verify non-bulk removals keep grouping/list views consistent after zeroing stock.
 
@@ -100,37 +101,6 @@ const action = defineHttpAction({
           return { updated, deleted: false };
         }
 
-        // Delete unextracted spare parts (BoxID=null) so sold-as-is device doesn't leave orphaned component entries
-        const deleteUnextractedParts = async (): Promise<string[]> => {
-          const unextractedParts = await query(`
-            SELECT ir."ChildItemUUID"
-            FROM item_relations ir
-            JOIN items i ON i."ItemUUID" = ir."ChildItemUUID"
-            WHERE ir."ParentItemUUID" = $1
-              AND ir."RelationType" = 'Zerlegt_aus'
-              AND i."BoxID" IS NULL
-          `, [u]);
-          const removed: string[] = [];
-          for (const part of unextractedParts) {
-            await _client.query(
-              `DELETE FROM item_relations WHERE "ChildItemUUID" = $1 AND "RelationType" = 'Zerlegt_aus'`,
-              [part.ChildItemUUID]
-            );
-            await _client.query(`DELETE FROM items WHERE "ItemUUID" = $1`, [part.ChildItemUUID]);
-            removed.push(part.ChildItemUUID as string);
-          }
-          if (removed.length > 0) {
-            await ctx.logEvent({
-              Actor: a,
-              EntityType: 'Item',
-              EntityId: u,
-              Event: 'SparepartsRemovedWithDevice',
-              Meta: JSON.stringify({ removedCount: removed.length, removedUUIDs: removed })
-            });
-          }
-          return removed;
-        };
-
         if (reason === REMOVAL_REASON_WRONG_ENTRY) {
           // "Falsch erfasst" voids only this entry (never counts as sold/disposed); linked items stay untouched
           // (operator decision). Only the link rows go, since item_relations has no FK and would dangle.
@@ -173,68 +143,7 @@ const action = defineHttpAction({
           return { updated: null, deleted: true };
         }
 
-        try {
-          await ctx.zeroItemStock(u);
-        } catch (updateErr) {
-          console.error('[remove-item] Failed to zero item stock for instance removal', {
-            actor: a,
-            itemId: u,
-            quantityBefore: currentQty,
-            error: updateErr
-          });
-          throw updateErr;
-        }
-
-        const removedUUIDs = await deleteUnextractedParts();
-
-        const updated = await ctx.getItem(u);
-        console.info('[remove-item] Cleared item instance stock', {
-          actor: a,
-          itemId: u,
-          quantityBefore: currentQty,
-          quantityAfter: updated?.Auf_Lager ?? 0,
-          sparepartsRemoved: removedUUIDs.length
-        });
-
-        await ctx.logEvent({
-          Actor: a,
-          EntityType: 'Item',
-          EntityId: u,
-          Event: 'Removed',
-          Meta: JSON.stringify({
-            fromBox: item.BoxID ?? null,
-            quantityBefore: currentQty,
-            quantityAfter: 0,
-            clearedBox: true,
-            ...removalMeta
-          })
-        });
-
-        try {
-          const correlationId = generateShopwareCorrelationId('remove-item-instance', u);
-          const payload = JSON.stringify({
-            actor: a,
-            quantityBefore: currentQty,
-            quantityAfter: 0,
-            clearedBox: true,
-            boxId: item.BoxID ?? null,
-            itemUUID: u,
-            trigger: 'remove-item',
-            ...removalMeta
-          });
-          await ctx.enqueueShopwareSyncJob({
-            CorrelationId: correlationId,
-            JobType: 'item-delete',
-            Payload: payload
-          });
-        } catch (queueErr) {
-          console.error('[remove-item] Failed to enqueue Shopware sync job for instance removal', {
-            actor: a,
-            itemId: u,
-            error: queueErr
-          });
-        }
-
+        const updated = await removeInstanceStock(ctx, _client, { itemUUID: u, actor: a, item, removalMeta });
         return { updated, deleted: false };
       });
       if (result.deleted) {

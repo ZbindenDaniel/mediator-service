@@ -26,6 +26,7 @@ import {
   PUBLIC_PROTOCOL,
   PUBLIC_ORIGIN,
   SHOPWARE_SYNC_ENABLED,
+  SHOPWARE_ORDER_SYNC_ENABLED,
   SHOPWARE_DEFAULT_REQUEST_TIMEOUT_MS,
   getShopwareConfig,
   logShopwareConfigIssues,
@@ -117,6 +118,8 @@ import {
 import { createShopwareAdminClient } from './shopware/adminClient';
 import { createShopwareSyncClient } from './shopware/syncClient';
 import { processShopwareQueue } from './workers/processShopwareQueue';
+import { processShopOrders } from './shopware/orderSync';
+import { createShopOrderSyncDeps } from './workers/processShopOrders';
 import { AgenticModelInvoker } from './agentic/invoker';
 import { loadTaxonomy, initTaxonomy } from './lib/taxonomy';
 import { resolveIdentity, loadConfigTenantGroupMap } from './lib/identity';
@@ -644,6 +647,9 @@ if (agenticServiceEnabled) {
 // Poll cadence for the Shopware sync worker. Hardcoded (the old SHOPWARE_QUEUE_POLL_INTERVAL_MS env
 // was retired as dead in #936); revisit if it needs to be tunable per deployment.
 const SHOPWARE_SYNC_POLL_INTERVAL_MS = 10_000;
+// Orders change on a human timescale (placed → shipped takes hours); a minute keeps the oversell window
+// (order placed but unit not yet reserved) short without hammering the Admin API.
+const SHOPWARE_ORDER_POLL_INTERVAL_MS = 60_000;
 
 if (SHOPWARE_SYNC_ENABLED && isFeatureEnabled('shopware')) {
   if (!shopwareConfigReady) {
@@ -675,6 +681,24 @@ if (SHOPWARE_SYNC_ENABLED && isFeatureEnabled('shopware')) {
       };
       setInterval(() => void runShopwareSync(), SHOPWARE_SYNC_POLL_INTERVAL_MS);
       console.info('[server] Shopware sync worker started', { intervalMs: SHOPWARE_SYNC_POLL_INTERVAL_MS });
+
+      if (SHOPWARE_ORDER_SYNC_ENABLED) {
+        const shopOrderDeps = createShopOrderSyncDeps(shopwareAdminClient, console);
+        let shopOrderSyncRunning = false;
+        const runShopOrderSync = async () => {
+          if (shopOrderSyncRunning) return;
+          shopOrderSyncRunning = true;
+          try {
+            await processShopOrders(shopOrderDeps);
+          } catch (err) {
+            console.error('[server] Shop order sync tick failed', err);
+          } finally {
+            shopOrderSyncRunning = false;
+          }
+        };
+        setInterval(() => void runShopOrderSync(), SHOPWARE_ORDER_POLL_INTERVAL_MS);
+        console.info('[server] Shop order sync started', { intervalMs: SHOPWARE_ORDER_POLL_INTERVAL_MS });
+      }
     } catch (err) {
       console.error('[server] Failed to start Shopware sync worker', err);
     }

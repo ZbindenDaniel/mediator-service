@@ -204,6 +204,10 @@ function matchesShopPublicationFilter(
   if (filter === 'all') {
     return true;
   }
+  if (filter === 'ordered') {
+    // Picking list: units the shop-order poller reserved (still in stock, waiting to ship).
+    return group.items.some((it) => Boolean(it.ShopOrderNumber));
+  }
   const representative = group.representative;
   const itemId = group.summary.representativeItemId ?? representative?.ItemUUID ?? null;
   const shopartikelFlag = resolveBinaryFlag(representative?.Shopartikel, {
@@ -260,11 +264,15 @@ export function filterAndSortItems(options: ItemListComputationOptions): Grouped
   const searchTokens = tokenizeSearch(normalizedSearch);
   const normalizedSubcategoryName = normalizeSearchText(normalizedSubcategoryFilter);
 
-  const baseItems = placementFilter === 'unplaced'
+  const placedItems = placementFilter === 'unplaced'
     ? items.filter((it) => !it.BoxID)
     : placementFilter === 'placed'
       ? items.filter((it) => Boolean(it.BoxID))
       : items;
+  // Per unit, before grouping: a ref's group mixes ordered and free units, the picking list wants only the ordered.
+  const baseItems = shopPublicationFilter === 'ordered'
+    ? placedItems.filter((it) => Boolean(it.ShopOrderNumber))
+    : placedItems;
   const groupedItems = groupItemsForDisplay(baseItems, { logContext: 'item-list-grouping' });
   const searched = groupedItems.filter((group) => {
     const representative = group.representative;
@@ -1368,6 +1376,7 @@ export default function ItemListPage() {
                   <option value="inShop">im Shop</option>
                   <option value="notPublished">nicht veröffentlicht</option>
                   <option value="noShopArticle">kein Shopartikel</option>
+                  <option value="ordered">bestellt (bereitstellen)</option>
                 </select>
               </label>
             </div>
