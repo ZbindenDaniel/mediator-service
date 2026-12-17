@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import ReactDOM from 'react-dom';
 import { Link } from 'react-router-dom';
 import { fetchAssemblyContract } from '../../lib/contractsApi';
@@ -11,6 +11,7 @@ import QrScanButton from '../QrScanButton';
 import { dialogService } from '../dialog';
 import { normalizeDetailValue } from '../../lib/itemDetailFormatting';
 import DetailRows from '../DetailRows';
+import RemovalReasonForm, { type RemovalChoice } from './RemovalReasonForm';
 import type { Item } from '../../../../models';
 
 export interface InstanceRow {
@@ -37,7 +38,7 @@ interface Props {
   // False on another org's item (tenancy 3a): its actions would only answer 403, so they are hidden.
   canEdit?: boolean;
   onAddItem: () => Promise<void>;
-  onRemoveItem: () => Promise<void>;
+  onRemoveItem: (choice: RemovalChoice) => Promise<void>;
   onRelocate: () => void;
   onEditInstance: () => void;
   onQualityReview: () => void;
@@ -94,12 +95,21 @@ export default function ItemInstanceTab({
     return () => { cancelled = true; };
   }, [assemblySubCategory]);
 
+  const removalChoiceRef = useRef<RemovalChoice>({ reason: null, note: '' });
+
   async function handleEntnehmen() {
+    removalChoiceRef.current = { reason: null, note: '' };
     let confirmed = false;
     try {
       confirmed = await dialogService.confirm({
         title: isBulkItem ? 'Menge reduzieren?' : 'Entnehmen?',
-        message: isBulkItem ? 'Menge um 1 reduzieren?' : 'Artikel entnehmen?',
+        message: (
+          <RemovalReasonForm
+            prompt={isBulkItem ? 'Menge um 1 reduzieren?' : 'Artikel entnehmen?'}
+            deletesOnWrongEntry={!isBulkItem}
+            onChange={(choice) => { removalChoiceRef.current = choice; }}
+          />
+        ),
         confirmLabel: isBulkItem ? 'Reduzieren' : 'Entnehmen',
         cancelLabel: 'Abbrechen'
       });
@@ -108,7 +118,7 @@ export default function ItemInstanceTab({
       return;
     }
     if (!confirmed) return;
-    await onRemoveItem();
+    await onRemoveItem(removalChoiceRef.current);
   }
 
   return (
@@ -126,7 +136,8 @@ export default function ItemInstanceTab({
           <QrScanButton
             searchTarget={item.ItemUUID}
             searchLabel={item.Artikel_Nummer ?? item.ItemUUID}
-            label="Finden"
+            label="Suchen"
+            textOnly
           />
         )}
         {!isOutOfStock && (

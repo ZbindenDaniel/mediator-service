@@ -2537,6 +2537,14 @@ button:focus {
     background: var(--surface);
 }
 
+// `.mobile-only { display: block }` comes later in this file and would win, knocking the icon off-centre.
+// Scoped below the 720px breakpoint so the higher specificity doesn't un-hide it on desktop.
+@media (max-width: 719.98px) {
+    .qr-scan-button.mobile-only {
+        display: inline-flex;
+    }
+}
+
 // When the QR button sits inside the header nav it inherits nav icon styling
 .header-nav__icon-btn.qr-scan-button {
     background-color: var(--nav);
@@ -2892,6 +2900,24 @@ button:focus {
     padding-left: 18px;
 }
 
+.removal-reason-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 260px;
+
+    p {
+        margin: 0;
+    }
+}
+
+.removal-reason-form__warning {
+    color: var(--warn);
+    background: var(--warn-bg);
+    border-radius: var(--radius);
+    padding: 6px 10px;
+}
+
 .ki-action-form {
     display: flex;
     flex-direction: column;
@@ -2915,6 +2941,11 @@ button:focus {
         flex-shrink: 0;
         accent-color: var(--acc);
     }
+}
+
+.ki-action-form__option--disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 
 .ki-action-form__option:hover {

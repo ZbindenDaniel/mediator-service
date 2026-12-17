@@ -1601,7 +1601,11 @@ export async function bulkMoveItems(itemIds: string[], toBoxId: string, actor: s
   });
 }
 
-export async function bulkRemoveItemStock(itemIds: string[], actor: string): Promise<BulkRemoveResult[]> {
+export async function bulkRemoveItemStock(
+  itemIds: string[],
+  actor: string,
+  removalMeta: { reason?: string; note?: string } = {}
+): Promise<BulkRemoveResult[]> {
   if (!Array.isArray(itemIds) || itemIds.length === 0) return [];
   const uniqueIds = Array.from(new Set(itemIds));
 
@@ -1626,11 +1630,11 @@ export async function bulkRemoveItemStock(itemIds: string[], actor: string): Pro
       const afterQty = typeof updated?.Auf_Lager === 'number' ? updated.Auf_Lager : 0;
       const clearedBox = afterQty <= 0;
 
-      await logEvent({ Actor: actor, EntityType: 'Item', EntityId: itemId, Event: 'Removed', Meta: JSON.stringify({ fromBox: current.BoxID ?? null, before: beforeQty, after: afterQty, clearedBox }) });
+      await logEvent({ Actor: actor, EntityType: 'Item', EntityId: itemId, Event: 'Removed', Meta: JSON.stringify({ fromBox: current.BoxID ?? null, before: beforeQty, after: afterQty, clearedBox, ...removalMeta }) });
 
       try {
         const correlationId = generateShopwareCorrelationId('bulkRemoveItemStock', itemId);
-        const p = createShopwareQueuePayload({ actor, before: beforeQty, after: afterQty, clearedBox, itemUUID: itemId, trigger: 'bulk-delete-items' }, 'bulkRemoveItemStock');
+        const p = createShopwareQueuePayload({ actor, before: beforeQty, after: afterQty, clearedBox, itemUUID: itemId, trigger: 'bulk-delete-items', ...removalMeta }, 'bulkRemoveItemStock');
         await enqueueShopwareSyncJob({ CorrelationId: correlationId, JobType: 'stock-decrement', Payload: p });
       } catch (error) {
         console.error('[db] Failed to enqueue Shopware sync job for bulk stock removal', { itemId, error });

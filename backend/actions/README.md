@@ -8,7 +8,7 @@ HTTP action handlers — one file per API endpoint. The action boundary between 
 **Item operations**
 - `add-item.ts`, `save-item.ts`, `edit-item-instance.ts`, `import-item.ts` — create/update items
 - `list-items.ts`, `item-adjacent.ts` — list and navigate items
-- `remove-item.ts`, `delete-entity.ts` — delete items and entities
+- `remove-item.ts`, `delete-entity.ts` — delete items and entities; `remove-item` takes an optional Entnahme `reason`/`note` (`models/removal-reason.ts`), and `reason: wrong-entry` deletes an instance instead of zeroing it
 - `bulk-delete-items.ts`, `bulk-move-items.ts`, `bulk-update-ref-fields.ts` — bulk operations
 - `quality-review.ts` — save quality assessment answers
 - `spec-gap.ts` — identify missing specification fields
