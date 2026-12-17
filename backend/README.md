@@ -8,6 +8,8 @@ Node `http` server (no framework) — action handlers, database access, agentic 
 - `config.ts` — all environment variables in one place; consumed everywhere
 - `db-client.ts` — Postgres connection pool, `query`/`queryOne`/`execute`/`withTransaction`
 - `db.ts` — higher-level DB helpers and item persistence functions
+- `migrations/` — ordered schema/data migrations, applied on startup (see its README)
+- `cli/` — operator commands (`db:migrate`, `quality:recompute`, `taxonomy:apply`, …)
 - `importer.ts` — CSV ingestion coordinator
 - `labelpdf.ts` — PDF label rendering
 - `print.ts` — print job dispatch
@@ -31,6 +33,7 @@ All server-side code lives here. No presentation logic. No direct frontend impor
 
 ## Rules
 - All DB calls go through `db-client.ts` — no raw `pg` imports elsewhere
+- Schema changes go in a new file under `migrations/`, never into an existing one or into `db.ts`
 - Action handlers in `actions/` are thin: validate → delegate to `lib/` or `agentic/`
 - Config values come from `config.ts` — no `process.env` reads outside that file
 - One action file per HTTP endpoint
