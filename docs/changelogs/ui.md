@@ -4,6 +4,10 @@ Covers: frontend layout, navigation, cross-cutting UI changes, mobile/desktop re
 
 ---
 
+## 1092. ✅ Statistics plan revised: JSON stats API instead of exported charts
+**Why:** Consumers (Shopware, websites) want data, not pictures; each draws its own charts. "Export" now means two endpoints sharing one code path: internal `/api/stats` (all metrics) and public `/api/public/stats/:tenant` (no login, CORS, cached). As a non-profit we publish stock, value and impact openly; only person-level data (actors) stays internal. Dropped the iframe embed page, per-metric opt-in, embed tokens and the small-number rounding. Chart.js stays for the internal `/stats` page. The removal reason on `Removed` events is being added separately; `flow.inOut` will split by it.
+**Deferred:** all implementation (phases 0–4); public endpoint addressing (tenant id vs slug) and event retention are open.
+
 ## 1091. ✅ Statistics plan: metric catalogue, chart lib, tenant scoping, public embed
 **Why:** Stats have to serve staff, customers (shop) and stakeholders (website) from one tenant-scoped source. The plan defines each metric with an internal/public-eligible audience level, picks Chart.js because it is framework-agnostic (the same chart code serves the React page and a React-free iframe embed), and rejects Recharts (React-only), Vega-Lite (size) and uPlot (time series only). Public output is opt-in per metric with a revocable per-tenant token, and never includes money, people or per-item rows. While checking the data model: the `/api/overview` aggregates are not tenant-scoped today, so that fix is Phase 0.
 **Deferred:** all implementation (phases 0–4 in `docs/plans/statistics.md`); revenue charts are blocked on order sync or a removal reason; grade distribution is blocked on L10 slice 2.

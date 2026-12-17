@@ -251,7 +251,7 @@
 26. **Inconsistent locationTag display.** Audit and fix locationTag rendering across views so it is displayed consistently. Note: box links in ItemDetail now navigate via the panel shell (Steps 8–9) rather than hard-navigating; other views may still use plain `<Link>` to `/boxes/:id`.
 
 27. **Improve pie chart.** The current chart is visually poor; redesign for clarity. → folded into 27b (`ai.statusMix` horizontal stacked bar).
-27b. **Statistics page + public embed.** Plan: [`docs/plans/statistics.md`](docs/plans/statistics.md). Phase 0 first: `/api/overview` aggregates (`countItems`, `countBoxes`, `countItemsNoBox`, `sumInventory*`, `listItemsForCo2`) are **not tenant-scoped** (every org sees global numbers); `DashboardPanel` doesn't pass weight/price/CO₂ sums to `StatsCard`.
+27b. **Stats JSON API (internal + public) + `/stats` page.** Plan: [`docs/plans/statistics.md`](docs/plans/statistics.md). Phase 0 first: `/api/overview` aggregates (`countItems`, `countBoxes`, `countItemsNoBox`, `sumInventory*`, `listItemsForCo2`) are **not tenant-scoped** (every org sees global numbers); `DashboardPanel` doesn't pass weight/price/CO₂ sums to `StatsCard`.
 
 29. **Declutter "Vorrat" area.** High information density increases user error and navigation time. **Goal:** simplify high-traffic screens incrementally by reusing existing components.
 
@@ -425,7 +425,7 @@
 
 ## Open Questions
 
-- **Statistics (27b):** what may be public (no money/people proposed; stock counts per category?), CO₂ wording/sign-off for a public figure, what `Removed` means (sold/scrapped/donated), whether `events` is ever pruned, and whether the Shopware theme's CSP allows the iframe embed.
+- **Statistics (27b):** public endpoint by tenant id or readable slug (slug = new tenant field)? Is `events` ever pruned (limits history)? CO₂ is a lookup-based *potential*: consumers must keep that wording (API ships a `method` field).
 
 ### Still Open
 
