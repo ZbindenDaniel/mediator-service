@@ -919,7 +919,10 @@ export default function BoxDetail({ boxId }: Props) {
                     </tr>
                     <tr>
                       <th>Letzte Inventur</th>
-                      <td>{box.LastInventoryDate ? formatDateTime(box.LastInventoryDate) : '—'}</td>
+                      <td>
+                        {box.LastInventoryDate ? formatDateTime(box.LastInventoryDate) : '—'}
+                        {box.InventoryPending && <span className="box-list-inventory-due">fällig</span>}
+                      </td>
                     </tr>
                   </tbody>
                 </table>

@@ -17,6 +17,8 @@ export interface Box {
   Color?: string | null;
   // ISO timestamp of the last completed inventory check (Einscannen → Abschliessen); null = never.
   LastInventoryDate?: string | null;
+  // Derived by GET /api/boxes from INVENTORY_CYCLE_DAYS (models/inventory.ts); not stored.
+  InventoryPending?: boolean;
   UpdatedAt: string;
   // Optional aggregate count projected by list queries for box list summaries.
   ItemCount?: number | null;

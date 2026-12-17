@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { DEFAULT_INVENTORY_CYCLE_DAYS } from '../models/inventory';
 
 const ENV_FILE_PATH = path.resolve(process.cwd(), '.env');
 
@@ -61,6 +62,11 @@ if (!envLoaded) {
 // TODO(agent): Capture ERP sync configuration in a typed schema once integration stabilizes.
 
 export const HTTP_PORT = parseInt(process.env.HTTP_PORT || '8080', 10);
+// Days after which a non-empty box is listed as "Inventur fällig"; 0 = always due.
+const rawInventoryCycleDays = parseInt(process.env.INVENTORY_CYCLE_DAYS ?? '', 10);
+export const INVENTORY_CYCLE_DAYS = Number.isFinite(rawInventoryCycleDays) && rawInventoryCycleDays >= 0
+  ? rawInventoryCycleDays
+  : DEFAULT_INVENTORY_CYCLE_DAYS;
 // TODO(database-migration): Remove DB_PATH fallback once all services rely on DATABASE_URL.
 const DEFAULT_DB_PATH = path.join(__dirname, 'data/mediator.sqlite');
 const rawDatabaseUrl = (process.env.DATABASE_URL || '').trim();

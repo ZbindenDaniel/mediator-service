@@ -4,12 +4,14 @@ import type { BoxSortKey } from './BoxList';
 
 // TODO(agent): Revisit whether box list sorting should expose ascending/descending controls alongside the selected date field.
 export type BoxTypeFilter = 'all' | 'shelves' | 'boxes';
+export type BoxInventoryFilter = 'all' | 'pending';
 
 export interface PrepareBoxesOptions {
   searchText: string;
   sortKey: BoxSortKey;
   typeFilter?: BoxTypeFilter;
   locationFilter?: string;
+  inventoryFilter?: BoxInventoryFilter;
 }
 
 function compareBoxId(a: Box, b: Box): number {
@@ -48,7 +50,7 @@ function buildSearchCandidates(box: Box): string[] {
 }
 
 export function prepareBoxesForDisplay(boxes: Box[], options: PrepareBoxesOptions): Box[] {
-  const { searchText, sortKey, typeFilter = 'all', locationFilter = 'all' } = options;
+  const { searchText, sortKey, typeFilter = 'all', locationFilter = 'all', inventoryFilter = 'all' } = options;
   const normalizedQuery = searchText.trim().toLowerCase();
 
   let filtered = boxes;
@@ -64,6 +66,10 @@ export function prepareBoxesForDisplay(boxes: Box[], options: PrepareBoxesOption
     filtered = filtered.filter((box) =>
       box.LocationId != null && box.LocationId.toUpperCase().startsWith(prefix)
     );
+  }
+
+  if (inventoryFilter === 'pending') {
+    filtered = filtered.filter((box) => box.InventoryPending === true);
   }
 
   if (normalizedQuery) {
@@ -95,6 +101,15 @@ export function prepareBoxesForDisplay(boxes: Box[], options: PrepareBoxesOption
           return compareBoxId(a, b);
         }
         return dateB - dateA;
+      }
+      case 'lastInventory': {
+        // oldest check first; never-checked boxes (-Infinity) lead — that's the work queue order
+        const dateA = parseTimestamp(a.LastInventoryDate, { boxId: a.BoxID, field: 'LastInventoryDate' });
+        const dateB = parseTimestamp(b.LastInventoryDate, { boxId: b.BoxID, field: 'LastInventoryDate' });
+        if (dateA === dateB) {
+          return compareBoxId(a, b);
+        }
+        return dateA - dateB;
       }
       case 'boxId':
       default:

@@ -179,6 +179,8 @@ Das Feld **Behälter** filtert nach Box-ID oder Standort, nicht nach Behälterna
 
 Das Suchfeld der **Behälterliste** findet Box-IDs, Behälter- und Regalnamen sowie Standort-IDs (auch wenn der Platzhalter nur **Box-ID suchen** sagt). Typ- und Standortfilter gelten zusätzlich.
 
+**Inventur fällig:** Filter **Inventur** → **Fällig** zeigt Behälter und Regale mit Artikeln, die noch nie oder seit längerem (Standard 180 Tage) nicht mehr geprüft wurden. Nie geprüfte stehen oben, dann die am längsten nicht geprüften. Behälter öffnen → **Einscannen** → am Ende **Inventur abschliessen**; danach verschwindet er aus der Liste. Direkt-Link: `/boxes?inventur=faellig`. Leere Behälter sind nie fällig.
+
 <!-- if-feature: item-marks -->
 ### Markieren
 

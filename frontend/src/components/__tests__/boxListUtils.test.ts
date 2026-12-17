@@ -32,3 +32,21 @@ describe('prepareBoxesForDisplay', () => {
     expect(result.map((box) => box.BoxID)).toEqual(['B-NEW', 'B-OLD']);
   });
 });
+
+describe('prepareBoxesForDisplay inventory queue', () => {
+  const boxes = [
+    { BoxID: 'B-FRESH', LocationId: null, UpdatedAt: '2026-01-01', LastInventoryDate: '2026-12-01T00:00:00Z', InventoryPending: false },
+    { BoxID: 'B-OLD', LocationId: null, UpdatedAt: '2026-01-01', LastInventoryDate: '2025-01-01T00:00:00Z', InventoryPending: true },
+    { BoxID: 'B-NEVER', LocationId: null, UpdatedAt: '2026-01-01', LastInventoryDate: null, InventoryPending: true },
+  ] as any[];
+
+  it('filters to pending boxes', () => {
+    const result = prepareBoxesForDisplay(boxes, { searchText: '', sortKey: 'boxId', inventoryFilter: 'pending' });
+    expect(result.map((b) => b.BoxID)).toEqual(['B-NEVER', 'B-OLD']);
+  });
+
+  it('sorts never-checked first, then oldest check', () => {
+    const result = prepareBoxesForDisplay(boxes, { searchText: '', sortKey: 'lastInventory' });
+    expect(result.map((b) => b.BoxID)).toEqual(['B-NEVER', 'B-OLD', 'B-FRESH']);
+  });
+});

@@ -3182,6 +3182,16 @@ button:focus {
     border-left: 5px solid var(--shelf-color, var(--acc));
 }
 
+.box-list-inventory-due {
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: var(--radius);
+    background: var(--warn-bg);
+    color: var(--warn);
+    font-size: 0.8rem;
+    white-space: nowrap;
+}
+
 .shelf-color-picker {
     display: flex;
     align-items: center;
