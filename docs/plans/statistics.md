@@ -94,15 +94,19 @@ details (AI pipeline, storage hygiene) that mean nothing outside the warehouse.
   (`weightKg`, `valueChf`, `co2eKg`), category codes **and** labels, ISO bucket start dates.
   `impact.co2` carries a `method` string (`"category-lookup potential"`) so consumers can label it honestly.
 - Time series: `events."CreatedAt"` / `items."Datum_erfasst"` are TEXT ISO strings; bucket with
-  `date_trunc('week'|'month', …::timestamptz)`. Check event retention first (does anything prune `events`?).
+  `date_trunc('week'|'month', …::timestamptz)`.
+- **Event retention:** `events` is not pruned today, so v1 reads it directly. If pruning comes, add a
+  monthly rollup table (`stats_monthly`: tenant × metric × month) filled *before* rows are deleted,
+  and have the event-based metrics read the rollup for older months. Pruning must not ship without it.
 
 ### Endpoints
 - `GET /api/stats?metrics=a,b&from=&to=&bucket=week|month`: **internal**, logged-in, scoped to the
   caller's tenant, all metrics.
-- `GET /api/public/stats/:tenant?metrics=…&from=&to=&bucket=`: **public**, `public` metrics only,
+- `GET /api/public/stats?tenant=<TenantId>&metrics=…&from=&to=&bucket=`: **public**, `public` metrics only,
   no login. CORS open (read-only), server-side cache (e.g. 15 min), simple rate limit.
   Same code path as the internal one with the audience filter applied, so the two can't drift.
-- Tenant setting "Statistiken öffentlich" (on/off). Proposed default **on**; off answers 404.
+- Tenant setting "Statistiken öffentlich" (on/off), **default off**. Off, unknown or missing `tenant` all answer
+  the same 404, so the endpoint doesn't reveal which tenant ids exist.
 - `metrics` omitted → all metrics the endpoint allows. Unknown key → 400 listing valid keys.
 - A short `docs/detailed/stats-api.md` with the contract + example responses for the shop developers.
 
@@ -126,10 +130,13 @@ details (AI pipeline, storage hygiene) that mean nothing outside the warehouse.
 3. **More metrics**: the rest of the catalogue; `flow.inOut` split by removal reason once that lands.
 4. **Later**: hardware specs, grade distribution, revenue amounts (see blockers).
 
+## Decisions
+
+- Public stats are **opt-in per tenant** (default off).
+- The public endpoint takes the tenant id as a query param (`?tenant=`); no slug field.
+- `events` is the time-series source while it isn't pruned; a rollup table comes before any pruning.
+
 ## Open questions
 
 - **CO₂ figure**: the number is a *potential* from a subcategory lookup, not a measured saving. The
   API says so in `method`; consumers (shop, website) must keep that wording when they display it.
-- **Event retention**: is `events` ever pruned? Decides whether history starts at install or at a cut-off.
-- **Public endpoint addressing**: by tenant id, or a readable slug (`/api/public/stats/revamp-it`)?
-  A slug needs a new tenant field.

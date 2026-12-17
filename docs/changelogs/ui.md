@@ -4,6 +4,10 @@ Covers: frontend layout, navigation, cross-cutting UI changes, mobile/desktop re
 
 ---
 
+## 1093. ✅ Statistics plan decisions: opt-in public stats, tenant id param, retention guard
+**Why:** Publishing is the tenant's choice, so it is opt-in (default off). The public endpoint is `/api/public/stats?tenant=<TenantId>` because a slug would need a new tenant field for no real gain. Off, unknown and missing tenants all answer the same 404, so the endpoint doesn't show which tenant ids exist. `events` isn't pruned today; the plan requires a `stats_monthly` rollup before any pruning ships, so public history doesn't silently shrink.
+**Deferred:** implementation (phases 0–4); the rollup table until pruning is actually planned.
+
 ## 1092. ✅ Statistics plan revised: JSON stats API instead of exported charts
 **Why:** Consumers (Shopware, websites) want data, not pictures; each draws its own charts. "Export" now means two endpoints sharing one code path: internal `/api/stats` (all metrics) and public `/api/public/stats/:tenant` (no login, CORS, cached). As a non-profit we publish stock, value and impact openly; only person-level data (actors) stays internal. Dropped the iframe embed page, per-metric opt-in, embed tokens and the small-number rounding. Chart.js stays for the internal `/stats` page. The removal reason on `Removed` events is being added separately; `flow.inOut` will split by it.
 **Deferred:** all implementation (phases 0–4); public endpoint addressing (tenant id vs slug) and event retention are open.

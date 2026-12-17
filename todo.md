@@ -425,7 +425,7 @@
 
 ## Open Questions
 
-- **Statistics (27b):** public endpoint by tenant id or readable slug (slug = new tenant field)? Is `events` ever pruned (limits history)? CO₂ is a lookup-based *potential*: consumers must keep that wording (API ships a `method` field).
+- **Statistics (27b):** CO₂ is a lookup-based *potential*: consumers (shop, website) must keep that wording (API ships a `method` field). If `events` pruning is ever added, it needs the `stats_monthly` rollup first (see plan).
 
 ### Still Open
 
