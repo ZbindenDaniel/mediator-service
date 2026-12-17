@@ -95,6 +95,7 @@ import ItemKiTab from './item-tabs/ItemKiTab';
 import { type AgenticReviewWizardData, type AgenticReviewWizardResult, type ReviewWizardSpecField } from './AgenticReviewWizard';
 import type { Finding } from '../../../models/agentic-findings';
 import ItemInstanceTab from './item-tabs/ItemInstanceTab';
+import type { RemovalChoice } from './item-tabs/RemovalReasonForm';
 import ItemImagesTab from './item-tabs/ItemImagesTab';
 import ItemAttachmentsTab from './item-tabs/ItemAttachmentsTab';
 import ItemAccessoriesTab from './item-tabs/ItemAccessoriesTab';
@@ -2702,7 +2703,7 @@ export default function ItemDetail({ itemId }: Props) {
     && !isBulkItem
     && (typeof item.Auf_Lager === 'number' ? item.Auf_Lager : 0) <= 0;
 
-  async function handleRemoveItem() {
+  async function handleRemoveItem(choice: RemovalChoice) {
     if (!item) return;
     const actor = await ensureUser();
     if (!actor) {
@@ -2731,14 +2732,21 @@ export default function ItemDetail({ itemId }: Props) {
       const res = await fetch(`/api/items/${encodeURIComponent(item.ItemUUID)}/remove`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ actor })
+        body: JSON.stringify({ actor, reason: choice.reason, note: choice.note })
       });
       if (res.ok) {
         const j = await res.json();
-        logger.info?.('Item entnommen', { itemId: item.ItemUUID, quantity: j.quantity, boxId: j.boxId });
+        logger.info?.('Item entnommen', { itemId: item.ItemUUID, quantity: j.quantity, boxId: j.boxId, reason: choice.reason, deleted: j.deleted });
+        if (j.deleted) {
+          // "Falsch erfasst" deleted the instance — there is nothing left to show on this page.
+          navigate('/items');
+          return;
+        }
         await load({ showSpinner: false });
       } else {
         console.error('Failed to remove item', res.status);
+        const body = await res.json().catch(() => ({} as { error?: string }));
+        await dialogService.alert({ title: 'Entnahme fehlgeschlagen', message: body.error || `HTTP ${res.status}` }).catch(() => {});
       }
     } catch (err) {
       console.error('Entnahme fehlgeschlagen', err);

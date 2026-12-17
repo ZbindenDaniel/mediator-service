@@ -12,6 +12,7 @@ Shared TypeScript type definitions — the single source of truth for data shape
 - `box.ts` / `box-detail.ts` / `box-colors.ts` — Box, Shelf, Location types
 - `agentic-run.ts` — AgenticRun record, input/output types
 - `agentic-statuses.ts` — run status constants and terminal-status set
+- `removal-reason.ts` — fixed list of Entnahme reasons (keys stored in event Meta, German labels) + note normalizer
 - `agentic-orchestrator.ts` — orchestration input/output contracts
 - `agentic-request-log.ts` / `agentic-run-review-history.ts` — audit log types
 - `quality.ts` / `quality-contract.ts` / `spec-contract.ts` — quality assessment and spec contract shapes
