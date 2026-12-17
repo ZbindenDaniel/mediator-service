@@ -37,6 +37,7 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 
 ## Recent changes (last 10)
 
+1093. ✅ Scanning a due box prompts "Inventur fällig — Jetzt prüfen / Später" (Später = quiet for that box until tomorrow) → [storage]
 1092. ✅ Box list "Inventur fällig" filter + oldest-check sort, rule from `INVENTORY_CYCLE_DAYS` (default 180) → [storage]
 1091. ✅ Einscannen: typed Artikelnummer fallback in the scanner + closing checklist (vorhanden/offen/fehlt) that stamps `LastInventoryDate` → [storage]
 1090. ✅ Made the user-settings certificate download a compact text link matching the admin page → [printing]
@@ -46,4 +47,3 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 1086. ✅ Browser print proxy basic auth (`printer.browser_user`/`_password`, write-only in admin UI) + nginx reference updated for TLS, origin map, htpasswd → [printing]
 1085. ✅ Fix label PDF rendering as www-data (Chromium `render_exit_1`: no writable HOME) + bare `host:port` proxy URL gets `http://` → [printing]
 1084. ✅ Browser print mode: backend renders the PDF, the browser sends the IPP job to an nginx CORS proxy in front of the LAN CUPS (cloud backend can't reach printers) → [printing]
-1083. ✅ Keep-busy auto-feeder only enrols/promotes refs that have an instance; ref-only refs are manual-only (KI tab, bulk queue, restart) → [agentic]

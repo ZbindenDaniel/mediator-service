@@ -2,6 +2,8 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import { defineHttpAction } from './index';
 import { resolveActor } from '../utils/actor';
+import { INVENTORY_CYCLE_DAYS } from '../config';
+import { isInventoryPending } from '../../models/inventory';
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { 'Content-Type': 'application/json' });
@@ -47,6 +49,29 @@ const action = defineHttpAction({
       const source = typeof data.source === 'string' && data.source ? data.source : 'qr-scanner';
 
       console.log('Logged QR scan event', { boxId, scannedAt, source });
+
+      // Passive inventory trigger (docs/plans/inventory.md Flow A): tell the scanner whether this
+      // box is due. Best effort — a lookup failure must never break the scan itself.
+      if (/^[BS]-/i.test(boxId) && typeof ctx.getBox === 'function' && typeof ctx.itemsByBox === 'function') {
+        try {
+          const box = await ctx.getBox(boxId);
+          if (box) {
+            const items = await ctx.itemsByBox(boxId);
+            const directItemCount = (Array.isArray(items) ? items : [])
+              .filter((i: { BoxID?: string | null }) => i?.BoxID === boxId).length;
+            const cycleDays = typeof ctx.inventoryCycleDays === 'number' ? ctx.inventoryCycleDays : INVENTORY_CYCLE_DAYS;
+            const lastInventoryDate = box.LastInventoryDate ?? null;
+            return sendJson(res, 200, {
+              ok: true,
+              inventoryPending: isInventoryPending({ LastInventoryDate: lastInventoryDate, ItemCount: directItemCount }, cycleDays),
+              lastInventoryDate,
+              itemCount: directItemCount,
+            });
+          }
+        } catch (lookupErr) {
+          console.warn('QR scan inventory lookup failed', { boxId, error: lookupErr });
+        }
+      }
       return sendJson(res, 200, { ok: true });
     } catch (err) {
       console.error('QR scan log handler failed', err);

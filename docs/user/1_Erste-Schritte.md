@@ -181,6 +181,8 @@ Das Suchfeld der **Behälterliste** findet Box-IDs, Behälter- und Regalnamen so
 
 **Inventur fällig:** Filter **Inventur** → **Fällig** zeigt Behälter und Regale mit Artikeln, die noch nie oder seit längerem (Standard 180 Tage) nicht mehr geprüft wurden. Nie geprüfte stehen oben, dann die am längsten nicht geprüften. Behälter öffnen → **Einscannen** → am Ende **Inventur abschliessen**; danach verschwindet er aus der Liste. Direkt-Link: `/boxes?inventur=faellig`. Leere Behälter sind nie fällig.
 
+**Beim Scannen:** Scannst du mit dem QR-Knopf oben einen fälligen Behälter, fragt das System zuerst: **Jetzt prüfen** startet **Einscannen**, **Später** öffnet den Behälter wie gewohnt. Nach **Später** fragt es auf diesem Gerät für diesen Behälter erst am nächsten Tag wieder.
+
 <!-- if-feature: item-marks -->
 ### Markieren
 

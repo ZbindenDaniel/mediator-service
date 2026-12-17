@@ -1287,6 +1287,23 @@ div {
     gap: 10px;
 }
 
+.qr-scanner__due {
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: var(--radius);
+    background: var(--warn-bg);
+    border-left: 4px solid var(--warn);
+}
+
+.qr-scanner__due h2 {
+    margin: 0 0 6px;
+    font-size: 1.1rem;
+}
+
+.qr-scanner__due p {
+    margin: 0 0 10px;
+}
+
 .qr-scanner__manual {
     margin-top: 12px;
     display: flex;
