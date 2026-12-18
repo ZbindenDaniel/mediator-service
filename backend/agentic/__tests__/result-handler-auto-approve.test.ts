@@ -133,4 +133,35 @@ describe('agentic result handler auto-approval gate (AUTO_APPROVE=true)', () => 
       expect.objectContaining({ Artikel_Nummer: 'A-501', Status: AGENTIC_RUN_STATUS_REVIEW })
     );
   });
+
+  // Regression: validate-only ("Prüfen" / enrol triage) reports reviewedBy 'triage'. It must go through
+  // the auto-approve gate like a supervisor, never land in human `approved`.
+  test.each([
+    [true, AGENTIC_RUN_STATUS_AUTO_APPROVED],
+    [false, AGENTIC_RUN_STATUS_REVIEW],
+  ])('validate-only triage approval with autoApprovable=%s → %s', async (autoApprovable, expected) => {
+    const { handleAgenticResult } = await import('../result-handler');
+    const upsertAgenticRun = jest.fn(async () => undefined);
+    const ctx = makeCtx('A-502', upsertAgenticRun);
+
+    const result = await handleAgenticResult(
+      {
+        artikelNummer: 'A-502',
+        payload: {
+          artikelNummer: 'A-502',
+          item: { Artikelbeschreibung: 'Item', Artikel_Nummer: 'A-502', searchQuery: 'example search' },
+          status: 'completed',
+          summary: 'Validate-only',
+          reviewDecision: 'approved',
+          reviewedBy: 'triage',
+          needsReview: false,
+          autoApprovable,
+        },
+      },
+      { ctx, logger: console }
+    );
+
+    expect(result.status).toBe(expected);
+    expect(upsertAgenticRun).toHaveBeenCalledWith(expect.objectContaining({ Artikel_Nummer: 'A-502', Status: expected }));
+  });
 });

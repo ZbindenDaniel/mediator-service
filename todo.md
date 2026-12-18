@@ -17,6 +17,8 @@
 
 ## Priority 1 — Bugs & Active Work
 
+0v. **Clean up items wrongly approved by validate-only (agentic #1091).** Before the fix, "Prüfen" and the enrol triage set `approved` regardless of findings. Find them with `SELECT "Artikel_Nummer" FROM agentic_runs WHERE "Status"='approved' AND "ReviewedBy"='triage'` and run "Prüfen" again on them (after deploy) so the gate re-decides `auto_approved` vs `review`.
+
 - **Cockpit counts include ref-only runs (agentic #1083 follow-up).** The feeder no longer auto-runs refs without an instance, but the cockpit's notStarted/waiting tiles still count them, and runs already `queued` before #1081 must be demoted once by SQL (`queued` + no `items` row → `notStarted`). Consider an "ohne Instanz" split in the cockpit so the backlog shows real work.
 - **Item gallery: read-only shopbilder images (media #1080).** The detail gallery now lists WebDAV `shopbilder` files, but (a) they count toward the 3-slot upload limit, so ERP items with 3+ shop images can't get uploads, and (b) "remove" is offered on them and silently does nothing (the server deletes from staging only). Mark the assets read-only in the payload (e.g. `{src, readOnly}`), hide remove for them, and count only staging uploads toward the slots.
 
