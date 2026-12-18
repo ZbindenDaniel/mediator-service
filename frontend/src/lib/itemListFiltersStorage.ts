@@ -36,6 +36,8 @@ export type ItemListFilters = {
   imageFilter: 'all' | 'noImages' | 'hasImages';
   // "Without price" = Verkaufspreis empty or 0 (ERP exports 0 for unpriced refs).
   priceFilter: 'all' | 'noPrice' | 'hasPrice';
+  // "Missing" = any of Länge/Breite/Höhe/Gewicht empty or 0 (models/measurements.ts).
+  measurementFilter: 'all' | 'missing' | 'complete';
   sortKey: ItemListSortKey;
   sortDirection: 'asc' | 'desc';
   entityFilter: 'all' | 'instances' | 'references';
@@ -82,6 +84,7 @@ const DEFAULT_FILTERS: ItemListFilters = {
   placementFilter: 'all',
   imageFilter: 'all',
   priceFilter: 'all',
+  measurementFilter: 'all',
   sortKey: 'artikelbeschreibung',
   sortDirection: 'asc',
   entityFilter: 'instances',
@@ -120,6 +123,7 @@ export function hasNonDefaultFilters(
     || filters.placementFilter !== defaults.placementFilter
     || filters.imageFilter !== defaults.imageFilter
     || filters.priceFilter !== defaults.priceFilter
+    || filters.measurementFilter !== defaults.measurementFilter
     || filters.sortKey !== defaults.sortKey
     || filters.sortDirection !== defaults.sortDirection
     || filters.entityFilter !== defaults.entityFilter
@@ -196,6 +200,14 @@ export function getActiveFilterDescriptions(
       hasPrice: 'Mit Preis'
     };
     active.push(`Preis: ${priceFilterLabels[filters.priceFilter]}`);
+  }
+  if (filters.measurementFilter !== defaults.measurementFilter) {
+    const measurementFilterLabels: Record<ItemListFilters['measurementFilter'], string> = {
+      all: 'Alle',
+      missing: 'Maße/Gewicht fehlen',
+      complete: 'Vollständig'
+    };
+    active.push(`Maße: ${measurementFilterLabels[filters.measurementFilter]}`);
   }
   if (filters.entityFilter !== defaults.entityFilter) {
     const filterLabels: Record<ItemListFilters['entityFilter'], string> = {
@@ -335,6 +347,12 @@ export function loadItemListFilters(
       merged.priceFilter = parsed.priceFilter;
     } else if (parsed.priceFilter !== undefined) {
       logger.warn?.('Ignoring invalid stored price filter', parsed.priceFilter);
+    }
+
+    if (parsed.measurementFilter === 'all' || parsed.measurementFilter === 'missing' || parsed.measurementFilter === 'complete') {
+      merged.measurementFilter = parsed.measurementFilter;
+    } else if (parsed.measurementFilter !== undefined) {
+      logger.warn?.('Ignoring invalid stored measurement filter', parsed.measurementFilter);
     }
 
     if (typeof parsed.sortKey === 'string' && SORT_KEYS.includes(parsed.sortKey as ItemListSortKey)) {
