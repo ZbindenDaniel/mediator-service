@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from 'async_hooks';
 import type { RequestIdentity } from './identity';
 import { loadConfigTenantGroupMap } from './identity';
 
-// Tenancy write rules (docs/PLANNING_TENANCY.md §2a, Phase 3). The single place that decides who may
+// Tenancy write rules (docs/plans/tenancy.md §2a, Phase 3). The single place that decides who may
 // change a row, so later changes (org groups / shared warehouses, different reference rights) stay
 // here instead of in every handler.
 //
@@ -49,7 +49,7 @@ export function canCreate(identity: RequestIdentity | null | undefined): boolean
   return isUnrestricted(identity) || Boolean(identity?.tenant);
 }
 
-// Role tiers (docs/PLANNING_TENANCY.md §7, 2026-10-27): operator (`normal`) < tenant-admin (`super`)
+// Role tiers (docs/plans/tenancy.md §7, 2026-10-27): operator (`normal`) < tenant-admin (`super`)
 // < super-admin (`platform-admin`), cumulative. Unrestricted requests (no login / platform admin)
 // already pass every check; these name the higher tiers for the capabilities they add. Ownership
 // (own-org vs foreign) is orthogonal — these gate *what kind* of action a role may take at all.

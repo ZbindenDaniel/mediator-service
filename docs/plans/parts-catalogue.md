@@ -1,12 +1,12 @@
 # Planning: Laptop Parts Catalogue (nested assemblies + percentage quality)
 
 **Status:** Phases 1–4 built (#980, #982, #984). Catalogue taxonomy, contracts and specs **drafted** in
-[`config/catalogue/`](../config/catalogue/README.md) for rework on the test environment. Before the live refurbishment
+[`config/catalogue/`](../../config/catalogue/README.md) for rework on the test environment. Before the live refurbishment
 system gets this: calibrate the grade bands (C1). **Phase 6 planned (§11, 2026-10-20):** device-first creation,
 Einzelteile page grouped by work steps, stable readable part IDs — replaces the drill-down modal and the Zerlegen card.
-**Parent plan:** [PLANNING_NEW_USE_CASE.md](PLANNING_NEW_USE_CASE.md) §7–8 (spare-part cataloguing deployment).
-**Related:** [spare-parts-catalog.md](detailed/spare-parts-catalog.md) · [component-lifecycle.md](detailed/component-lifecycle.md) ·
-[PLANNING_TAXONOMY_EXTERNALIZATION.md](PLANNING_TAXONOMY_EXTERNALIZATION.md) · [contracts/](../contracts/README.md)
+**Parent plan:** [new-use-case.md](new-use-case.md) §7–8 (spare-part cataloguing deployment).
+**Related:** [spare-parts-catalog.md](../detailed/spare-parts-catalog.md) · [component-lifecycle.md](../detailed/component-lifecycle.md) ·
+[../detailed/taxonomy-and-contracts.md](../detailed/taxonomy-and-contracts.md) · [contracts/](../../contracts/README.md)
 
 > **TL;DR.** We catalogue laptops part by part, in a tree: Laptop → Displayassembly → Webcam.
 > - **Every part type is a subcategory.** Its attributes live in that subcategory's own quality/spec contracts.
@@ -53,7 +53,7 @@ What follows from these rules:
 - **Position goes on the slot, type goes on the subcategory.** "Scharnier links/rechts" are **two slots of one subcategory** (Scharnier). The same goes for speakers, antennas and fans.
 - **Defects are not parts.** Missing keys and missing rubber feet are **quality questions** on the item they belong to, never slots.
 - **Group headers are real parts.** A Displayassembly is catalogued as an item; it is not just a heading.
-- **Zerlegen already nests.** [ItemAccessoriesTab.tsx:34-42](../frontend/src/components/item-tabs/ItemAccessoriesTab.tsx) loads
+- **Zerlegen already nests.** [ItemAccessoriesTab.tsx:34-42](../../frontend/src/components/item-tabs/ItemAccessoriesTab.tsx) loads
   `assembly/<item's subcategory>.json`, so a catalogued Displayassembly shows its own slots. Grandchildren survive
   graduation: the part ID never changes (#991), so their `ParentItemUUID` stays valid.
 
@@ -128,7 +128,7 @@ taxonomy editor (Phase 4 of taxonomy externalization) for an existing DB.
 ## 4. Contract extensions (all additive, optional) — ✅ built in #980 except 4.4
 
 ### 4.1 Slot presence values (canonical) ✅
-Shared constants in [models/assembly-contract.ts](../models/assembly-contract.ts) (`SLOT_PRESENT`, `SLOT_MISSING`,
+Shared constants in [models/assembly-contract.ts](../../models/assembly-contract.ts) (`SLOT_PRESENT`, `SLOT_MISSING`,
 `SLOT_NOT_APPLICABLE`, `SLOT_INTEGRATED`). They are used by the Zerlegen slot state and by the score on both sides.
 
 | Value | Slot state | Score (§5) |
@@ -188,7 +188,7 @@ caller (review, intake, score, `GET /api/contracts/quality/<code>`) sees the mer
 catalogue part is inside 210, so group-210 covers all of them. Spec contracts are not grouped (not needed so far).
 
 ### 4.5 Contract validation ✅
-[backend/contracts/validate.ts](../backend/contracts/validate.ts) is used by:
+[backend/contracts/validate.ts](../../backend/contracts/validate.ts) is used by:
 - the Jest suite, which validates the shipped set against the shipped taxonomy seed;
 - `npm run contracts:check` (shipped + `CONTRACTS_OVERLAY_DIR`, against `TAXONOMY_SEED_FILE`; exit 1 on problems);
 - the admin upload, which reports only problems the upload *introduces* and doesn't require the file's own code to
@@ -221,7 +221,7 @@ What it checks:
 
 ## 5. Quality (D4, D8, D9) — ✅ #980 + unified in #982
 
-### 5.1 Calculation ([models/quality-score.ts](../models/quality-score.ts) — one function for server, intake, preview)
+### 5.1 Calculation ([models/quality-score.ts](../../models/quality-score.ts) — one function for server, intake, preview)
 ```
 total    = Σ weight of every scored question and weighted slot
 certain  = Σ weight × fraction   over what has been checked
@@ -245,13 +245,13 @@ a box or "Nicht vorhanden" → 0; "Nicht vorgesehen"/"Fest verbaut" → excluded
   scored); always set, as the column is NOT NULL and it is history.
 - `COALESCE(r."Quality", i."Quality")` in item views (R4) — still open; matters now that instance grades are derived.
 
-### 5.3 Recompute triggers ([backend/lib/quality-score.ts](../backend/lib/quality-score.ts))
+### 5.3 Recompute triggers ([backend/lib/quality-score.ts](../../backend/lib/quality-score.ts))
 Quality review, intake (U9), part catalogued (both routes), link deleted, part removed (`remove-from-device` and
 `move-item`), `npm run quality:recompute` (after weight/scale/band changes; also rescoring stored answers, U7). Runs
 after the triggering write, walks `Zerlegt_aus` parents, stops at tenant boundaries, logs `QualityScoreChanged`
 (range + grade), calls `onGradeChange` (move-item/removal enqueue the Shopware sync as before).
 
-### 5.4 A part leaves its device (U8, [backend/lib/parent-slot.ts](../backend/lib/parent-slot.ts))
+### 5.4 A part leaves its device (U8, [backend/lib/parent-slot.ts](../../backend/lib/parent-slot.ts))
 Before: `move-item` (the UI's "Entnehmen") **always**, and `remove-from-device` by default, wrote a bare
 "Ersatzteil, value 1" assessment on the parent — discarding all its answers. Now: the parent's last answers are carried
 over with that slot set to missing (`false` / "Nicht vorhanden"), and the calculation decides. Marking the device as
@@ -476,7 +476,7 @@ everywhere instead of being frozen into old assessments.
 each assemble the question list. The `askOnCreate` filter goes into one shared function in `models/` used by both, so
 the create form and the intake station cannot drift apart.
 
-### 11.4 Scoring changes ([models/quality-score.ts](../models/quality-score.ts), one function for server, intake, preview)
+### 11.4 Scoring changes ([models/quality-score.ts](../../models/quality-score.ts), one function for server, intake, preview)
 
 1. **A slot counts only when it has been looked at:** a linked part with a range → `w × child range`; "Nicht
    vorhanden" / removed to a box → 0 (certain); "Nicht vorgesehen" / "Fest verbaut" → excluded; **present but not

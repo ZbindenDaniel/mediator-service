@@ -37,6 +37,7 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 
 ## Recent changes (last 10)
 
+1106. ✅ Repo cleanup: dropped committed `data/archive` (88 MB zip, backup CSVs), duplicate scripts, root `config.js`; `PLANNING_*` docs moved to `docs/plans/` → [docs-infra]
 1105. ✅ Scanning a due box prompts "Inventur fällig — Jetzt prüfen / Später" (Später = quiet for that box until tomorrow) → [storage]
 1104. ✅ Box list "Inventur fällig" filter + oldest-check sort, rule from `INVENTORY_CYCLE_DAYS` (default 180) → [storage]
 1103. ✅ Einscannen: typed Artikelnummer fallback in the scanner + closing checklist (vorhanden/offen/fehlt) that stamps `LastInventoryDate` → [storage]
@@ -46,4 +47,3 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 1099. ✅ Stats JSON API: `/api/stats` (own org) + `/api/public/stats?tenant=` (no login, opt-in per org); dashboard aggregates now tenant-scoped → [ui]
 1098. ✅ Statistics plan decisions: public stats opt-in (default off), `?tenant=<id>`, rollup table before any events pruning → [ui]
 1097. ✅ Statistics plan revised: JSON-only stats API (public by default, people stay internal) + internal `/stats` page; no embeds → [ui]
-1096. ✅ Planned statistics: metric catalogue, Chart.js, tenant scoping, public embed for shop/website (`docs/plans/statistics.md`) → [ui]

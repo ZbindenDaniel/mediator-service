@@ -13,7 +13,7 @@ import {
   updateTaxonomySubcategory
 } from '../db';
 
-// Admin CRUD for the DB-backed taxonomy (see docs/PLANNING_TAXONOMY_EXTERNALIZATION.md Phase 4).
+// Admin CRUD for the DB-backed taxonomy (see docs/detailed/taxonomy-and-contracts.md §9).
 // codes are immutable; reparenting + hard-delete are deferred (deactivate via `active`). Every
 // write reloads the in-memory cache so the change appears everywhere without a restart.
 

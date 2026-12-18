@@ -1,6 +1,6 @@
 import fs from 'fs';
 
-// Forward-auth identity (see docs/PLANNING_TENANCY.md Phase 1). The reverse proxy authenticates
+// Forward-auth identity (see docs/plans/tenancy.md Phase 1). The reverse proxy authenticates
 // via the Authentik outpost and injects X-authentik-username / X-authentik-groups; this resolves
 // those headers into { user, tenant, role } for the per-request ctx. A config-driven
 // group -> {tenant, role} map (not hardcoded) keeps extra tenants/roles to config lines.
@@ -85,7 +85,7 @@ export function resetTenantGroupMapCache(): void { cachedMap = null; tenantDirec
 
 /**
  * The tenants declared in the config group map, deduped by id — the source of truth for seeding the
- * local `tenants` registry at startup (docs/PLANNING_TENANCY.md Phase 2b). Includes `defaultTenant`
+ * local `tenants` registry at startup (docs/plans/tenancy.md Phase 2b). Includes `defaultTenant`
  * (the legacy/single-tenant fallback) when it isn't already listed. The platform-admin group is a
  * role, not a tenant, so it is not emitted here.
  */

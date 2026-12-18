@@ -8,7 +8,7 @@ import { countTaxonomyCategories, readTaxonomyFromDb, seedTaxonomy } from '../db
 // Backend-only runtime source for the category taxonomy. Lives here (not in
 // models/) because it reads a file at startup — models/ is also compiled into the
 // browser bundle, which cannot readFileSync. The frontend gets the taxonomy over
-// GET /api/taxonomy instead (Phase 2). See docs/PLANNING_TAXONOMY_EXTERNALIZATION.md.
+// GET /api/taxonomy instead (Phase 2). See docs/detailed/taxonomy-and-contracts.md §9.
 
 export interface TaxonomySeedSubcategory {
   code: number;

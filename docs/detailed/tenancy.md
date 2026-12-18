@@ -3,7 +3,7 @@
 > [!NOTE]
 > **Status (as of this doc):** identity resolution + `TenantId` stamping are **live**; tenant
 > **isolation is NOT enforced yet**. Everyone still sees everything. See
-> [`docs/PLANNING_TENANCY.md`](../PLANNING_TENANCY.md) for the phase plan — this file is the
+> [`docs/plans/tenancy.md`](../plans/tenancy.md) for the phase plan — this file is the
 > operator's companion to it: what works today, why `tenant` is `null`, and how to make it
 > non-null so you can test.
 
@@ -220,7 +220,7 @@ A fresh column on legacy rows reads `NULL` — expected until Phase 3 backfill.
 
 ## Open things to settle before Phase 3
 
-From [`docs/PLANNING_TENANCY.md`](../PLANNING_TENANCY.md) §5 — worth deciding while you test:
+From [`docs/plans/tenancy.md`](../plans/tenancy.md) §5 — worth deciding while you test:
 
 1. **Default tenant** for legacy/`NULL` rows (the existing revamp-it deployment → tenant #1).
 2. **`tenants` registry**: keep the thin local table synced from the map (current), or treat

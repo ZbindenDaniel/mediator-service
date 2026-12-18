@@ -12,7 +12,7 @@ import type { ItemCategoryLookups } from '../lib/categoryLookup';
 
 // The category taxonomy is fetched once at boot from GET /api/taxonomy (the backend
 // runtime source) instead of being imported statically, so a deployment's taxonomy
-// can differ without rebuilding the frontend. See docs/PLANNING_TAXONOMY_EXTERNALIZATION.md.
+// can differ without rebuilding the frontend. See docs/detailed/taxonomy-and-contracts.md §9.
 
 interface TaxonomyContextValue {
   categories: ItemCategoryDefinition[];

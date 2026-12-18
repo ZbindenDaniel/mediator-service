@@ -3,7 +3,7 @@ import { defineHttpAction } from './index';
 import { requireAdminAuth } from '../utils/admin-auth';
 import { resolveIdentity } from '../lib/identity';
 
-// Admin-panel access probe (docs/PLANNING_TENANCY.md §7 M1). Gated at the tenant-admin tier
+// Admin-panel access probe (docs/plans/tenancy.md §7 M1). Gated at the tenant-admin tier
 // (requireAdminAuth), so both tenant admins and super admins get 200 — unlike the deployment-wide
 // endpoints. Returns the caller's tier so the panel can show the super-admin-only sections only to
 // super admins. The break-glass token and local-dev-no-login both resolve to 'super-admin' (full

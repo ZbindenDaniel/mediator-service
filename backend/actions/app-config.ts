@@ -3,7 +3,7 @@ import { defineHttpAction } from './index';
 import { loadFeatures } from '../lib/features';
 import { getSites } from '../lib/tenants';
 
-// Deployment config the frontend needs at boot (docs/PLANNING_NEW_USE_CASE.md §12.2): the feature
+// Deployment config the frontend needs at boot (docs/plans/new-use-case.md §12.2): the feature
 // flags (so the UI hides what the backend blocks) and the warehouse sites (shelf labels + shelf
 // creation; they used to be compiled into the frontend).
 const action = defineHttpAction({

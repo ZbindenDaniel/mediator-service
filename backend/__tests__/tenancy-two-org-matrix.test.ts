@@ -1,6 +1,6 @@
 import type { ServerResponse } from 'http';
 
-// Two-org verification matrix (docs/PLANNING_TENANCY.md Phase 3 "Next"). The policy (ownership.ts) and
+// Two-org verification matrix (docs/plans/tenancy.md Phase 3 "Next"). The policy (ownership.ts) and
 // each applied layer (redaction.ts, write-guard.ts) have focused unit tests; this file is the
 // cross-product that proves they compose for a *real request* — one requester identity seeing a mixed
 // world of rows owned by org A, org B and legacy (unowned) — so a regression in any single layer that

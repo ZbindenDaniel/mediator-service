@@ -157,7 +157,7 @@ out of code so a new deployment is a config/data change, not a fork.
    deployment's taxonomy and labels/categories change without a rebuild.
    (Build‑time codegen was rejected: we ship one image, so baking the taxonomy in
    would force one image per taxonomy.) Full phased plan:
-   [`docs/PLANNING_TAXONOMY_EXTERNALIZATION.md`](PLANNING_TAXONOMY_EXTERNALIZATION.md).
+   [`docs/detailed/taxonomy-and-contracts.md`](../detailed/taxonomy-and-contracts.md).
    This is the single highest‑leverage change for the separate‑deployment model.
 2. **Author the new use case's `contracts/*.json`** once its subcategories are
    defined — this layer already supports per‑deployment data via mounted files.

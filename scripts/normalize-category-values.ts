@@ -11,7 +11,7 @@
  *
  * Usage (run from the project root):
  *   DATABASE_URL=postgres://mediator:mediator@localhost:5432/mediator \
- *   node scripts/normalize-category-values.js
+ *   npx ts-node --transpile-only scripts/normalize-category-values.ts
  *
  * Safe to run on a live database — the update only touches rows whose value
  * is a numeric string that differs from its canonical integer form; NULL,

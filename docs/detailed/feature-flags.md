@@ -3,7 +3,7 @@
 > [!NOTE]
 > Deployment-level only: one manifest per deployment decides which features exist. Per-group or
 > per-role features were considered and left out (no use case yet); *who may do what* will be a
-> separate permissions concept. Design: [`PLANNING_NEW_USE_CASE.md`](../PLANNING_NEW_USE_CASE.md) §10.2/§12.2.
+> separate permissions concept. Design: [`../plans/new-use-case.md`](../plans/new-use-case.md) §10.2/§12.2.
 
 ## In short
 

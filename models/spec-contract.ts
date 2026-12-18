@@ -94,7 +94,7 @@ export function canonicalizeSpecKeyRecord<T = unknown>(
 // (DP / Display Port / Displayport → DisplayPort) so items group/filter and the conformance signal is
 // clean. Deterministic, whole-value, case-insensitive — the safe "auto-correct a known" (no prose
 // surgery, no model). SEED ONLY: extend per house style. Compound/multi-token values ("DP, HDMI") and an
-// operator-editable home (a runtime standards file) are deferred — see PLANNING_agentic_levers.md §2d.
+// operator-editable home (a runtime standards file) are deferred — see docs/plans/agentic-levers.md §2d.
 const SPEC_VALUE_VARIANTS: Record<string, Record<string, string[]>> = {
   'Anschlüsse': { 'DisplayPort': ['DP', 'Display Port', 'Displayport'] },
   'Speichertyp': { 'SSD': ['Solid State Drive', 'Solid-State-Drive'] },

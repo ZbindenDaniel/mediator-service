@@ -9,7 +9,7 @@ import { MEDIA_DIR } from '../backend/lib/media';
 // TODO(export-items-mode): Add coverage for default mode behavior once export mode negotiation evolves.
 const TEST_DB_FILE = path.join(__dirname, 'export-items.test.sqlite');
 const ROUNDTRIP_CSV_FILE = path.join(__dirname, 'export-items-roundtrip.csv');
-const ERP_IMPORT_FIXTURE = path.join(__dirname, '..', 'data', 'archive', 'test_import.csv');
+const ERP_IMPORT_FIXTURE = path.join(__dirname, 'fixtures', 'test_import.csv');
 const ORIGINAL_DB_PATH = process.env.DB_PATH;
 const EXPECTED_ITEMS_HEADER = [
   'Artikel-Nummer',
@@ -41,7 +41,7 @@ const EXPECTED_ITEMS_HEADER = [
   'UpdatedAt'
 ];
 
-// TODO(export-items-regimes): Keep fixture-backed ERP header assertion aligned with data/archive/test_import.csv updates.
+// TODO(export-items-regimes): Keep fixture-backed ERP header assertion aligned with test/fixtures/test_import.csv updates.
 function readFixtureHeaderRow(filePath: string): string[] {
   const [headerLine = ''] = fs.readFileSync(filePath, 'utf8').split(/\r?\n/, 1);
   return headerLine.split(',').map((value) => value.trim());

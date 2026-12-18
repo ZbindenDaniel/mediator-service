@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { GoDownload, GoUpload } from 'react-icons/go';
 
-// Master-detail editor for the DB-backed taxonomy (docs/PLANNING_TAXONOMY_EXTERNALIZATION.md Phase 4).
+// Master-detail editor for the DB-backed taxonomy (docs/detailed/taxonomy-and-contracts.md §9).
 // Go-small-first: edit labelExternal + active + add rows on the surface; the rest behind "Erweitert".
 // Reached from a nav link on /admin; uses the same adminSecret token.
 

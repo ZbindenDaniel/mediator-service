@@ -562,7 +562,7 @@ type ActionContext = {
     issues: string[];
     ready: boolean;
   };
-  // Forward-auth identity resolved per request (docs/PLANNING_TENANCY.md Phase 1).
+  // Forward-auth identity resolved per request (docs/plans/tenancy.md Phase 1).
   identity: RequestIdentity;
 };
 

@@ -2,7 +2,7 @@
 
 **Status: draft for the team to rework** (2026-10-14). Weights, knock-outs, the part list and the
 taxonomy codes are proposals, to be tuned on the test environment before real use. Plan and open
-questions: [`docs/PLANNING_PARTS_CATALOGUE.md`](../../docs/PLANNING_PARTS_CATALOGUE.md).
+questions: [`docs/plans/parts-catalogue.md`](../../docs/plans/parts-catalogue.md).
 
 ## Contents
 - `taxonomy.seed.json` — **only** Laptop + its components: Hauptkategorie **20 Laptop** (201 Laptop) and

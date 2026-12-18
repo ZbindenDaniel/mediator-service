@@ -1,6 +1,6 @@
 import fs from 'fs';
 
-// Deployment-level feature flags (docs/PLANNING_NEW_USE_CASE.md §10.2/§12.2). One manifest decides
+// Deployment-level feature flags (docs/plans/new-use-case.md §10.2/§12.2). One manifest decides
 // which features this deployment offers: the backend blocks disabled features (action gate, jobs)
 // and the frontend hides them (GET /api/app-config). Per-group/role flags were considered and
 // deliberately left out for now: there is no use case for groups with different feature sets.

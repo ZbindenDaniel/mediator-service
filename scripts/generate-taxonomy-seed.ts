@@ -2,7 +2,7 @@
 // taxonomy so the runtime/DB-backed source starts as a faithful snapshot.
 // Run: npx ts-node --transpile-only scripts/generate-taxonomy-seed.ts
 // One-off / regeneratable; the seed file is the shipped default (see
-// docs/PLANNING_TAXONOMY_EXTERNALIZATION.md §3).
+// docs/detailed/taxonomy-and-contracts.md §9).
 import { writeFileSync } from 'fs';
 import { resolve } from 'path';
 import { itemCategories, canonicalizeCategoryLabel } from '../models/item-categories';

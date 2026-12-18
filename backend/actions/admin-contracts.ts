@@ -12,7 +12,7 @@ import { validateContractDocument, validateContractSet, loadContractSetFromDisk 
 import { getItemCategories } from '../lib/taxonomy';
 import { parentCodeMap } from '../../models/item-category-lookups';
 
-// Runtime contract editing via the file overlay (see docs/PLANNING_TAXONOMY_EXTERNALIZATION.md
+// Runtime contract editing via the file overlay (see docs/detailed/taxonomy-and-contracts.md
 // Phase 4). Download is the existing GET /api/contracts/{type}/<code>; this adds a validated
 // upload that writes to CONTRACTS_OVERLAY_DIR (overlay-first read), plus a coverage listing.
 

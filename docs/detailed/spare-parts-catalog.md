@@ -28,7 +28,7 @@ Related: [component-lifecycle.md](component-lifecycle.md) (deferred-identity com
 - Removing a part (Entnehmen / remove-from-device) records its slot as missing on the parent with the parent's
   answers carried over; unweighted slots additionally set the parent to grade 1 (manual), as before (#982).
 - Percentage quality range per item incl. in-device parts (weighted slots/questions, unchecked = uncertainty),
-  recomputed up the `Zerlegt_aus` chain — see [PLANNING_PARTS_CATALOGUE.md](../PLANNING_PARTS_CATALOGUE.md) §5.
+  recomputed up the `Zerlegt_aus` chain — see [../plans/parts-catalogue.md](../plans/parts-catalogue.md) §5.
 - API endpoints for cataloging, extracting, and un-cataloging parts.
 - **Deferred-identity components** ([component-lifecycle.md](component-lifecycle.md)): intake
   auto-creates one reference-less in-device component per scanned disk; `remove-from-device`

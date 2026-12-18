@@ -15,7 +15,6 @@ logs/
 public/styles.css
 public/styles.css.map
 media/
-/README.md
 
 
 /.env
@@ -38,3 +37,5 @@ coverage/*
 secrets/
 dist_old*
 data/mediator.sqlite*
+# Runtime CSV archive (ARCHIVE_DIR default) — never commit exports/backups
+data/archive/

@@ -4,9 +4,10 @@
 One-off maintenance, migration, and debugging scripts — not part of the production server.
 
 ## Contents
-- `migrate-sqlite-to-postgres.ts` / `.js` — data migration from the legacy SQLite database to Postgres
-- `fix-integer-columns.ts` / `.js` — DB column type repair (run after Postgres migration)
-- `normalize-category-values.ts` / `.js` — one-time in-place repair of float-formatted category strings (e.g. `"201.0"` → `"201"`) in the `item_refs` category TEXT columns
+- `migrate-sqlite-to-postgres.ts` / `.js` — data migration from the legacy SQLite database to Postgres. The `.js` copy is what the Docker image ships and `npm run migrate` runs (no ts-node in the runtime image); keep both in sync.
+- `fix-integer-columns.ts` — DB column type repair (run after Postgres migration)
+- `normalize-category-values.ts` — one-time in-place repair of float-formatted category strings (e.g. `"201.0"` → `"201"`) in the `item_refs` category TEXT columns
+- `generate-taxonomy-seed.ts` — one-off that produced `config/taxonomy.seed.json` from the hardcoded `models/item-categories.ts`. Running it again **overwrites** the seed with that snapshot, so only do so if the hardcoded list is still the source you want.
 - `media-migration.py` — migrates media files to the new directory layout
 - `dump-agentic-search-events.ts` — debug: dumps agentic search event fixtures from DB for analysis
 - `build-ui-preview.js` — builds an **offline UI preview** of the agentic review surfaces (data-quality badge, findings panel with "Beheben", review wizard) into `dist/ui-preview/index.html` from inline fixtures. Run `npm run preview:ui`, then open the printed file in a browser — no backend, DB, model or real item needed. Source: `frontend/dev/ui-preview.tsx`.
@@ -18,7 +19,7 @@ One-off maintenance, migration, and debugging scripts — not part of the produc
 
 ## Relations
 - `migrate-sqlite-to-postgres.ts` depends on: `../backend/db-client.ts`, SQLite file
-- Most scripts are standalone — run with `npx ts-node scripts/<name>.ts` or `node scripts/<name>.js`
+- Most scripts are standalone — run with `npx ts-node scripts/<name>.ts` (`npx ts-node --transpile-only scripts/<name>.ts` for the DB scripts)
 
 ## Scope
 Operational tooling only. Not imported by backend or frontend code.

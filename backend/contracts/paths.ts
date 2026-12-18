@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 
-// Contract files stay file-based (see docs/PLANNING_TAXONOMY_EXTERNALIZATION.md Phase 4).
+// Contract files stay file-based (see docs/detailed/taxonomy-and-contracts.md §9).
 // Runtime editability comes from a writable OVERLAY directory that takes precedence over the
 // shipped defaults: reads check the overlay first, uploads write only to the overlay. The overlay
 // is opt-in (CONTRACTS_OVERLAY_DIR); unset → shipped contracts are read-only and uploads are refused.

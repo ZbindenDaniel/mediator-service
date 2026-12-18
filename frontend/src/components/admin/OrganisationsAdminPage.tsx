@@ -4,7 +4,7 @@ import { setShelfLocations } from '../../data/shelfLocations';
 import { dialogService } from '../dialog';
 import type { SiteDefinition } from '../../data/shelfLocations';
 
-// Organisations admin (docs/PLANNING_TENANCY.md §2a): orgs, their Authentik group link and their
+// Organisations admin (docs/plans/tenancy.md §2a): orgs, their Authentik group link and their
 // warehouse sites. Master-detail like the taxonomy page. Users and group membership stay in
 // Authentik; here an org is only *linked* to a group by name.
 

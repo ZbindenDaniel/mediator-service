@@ -5,7 +5,7 @@
  *
  * Usage (run from the project root):
  *   DATABASE_URL=postgres://mediator:mediator@localhost:5432/mediator \
- *   node scripts/fix-integer-columns.js
+ *   npx ts-node --transpile-only scripts/fix-integer-columns.ts
  *
  * Safe to run on a live database — each ALTER is independent and idempotent.
  */

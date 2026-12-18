@@ -74,10 +74,6 @@ volumes:
     name: mediator-media
   mediator-postgres:
     name: mediator-postgres
-  nginx-logs:
-    name: nginx-logs
-  cups-socket:
-    name: mediator-cups-socket
 
 networks:
   erfassung_default:

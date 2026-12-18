@@ -1,7 +1,7 @@
 # PLANNING — Agentic Review: Levers (not a redesign)
 
 > **Premise.** The pipeline already exists and works. We are **not** rebuilding it.
-> [`PLANNING_ai_data_quality.md`](PLANNING_ai_data_quality.md) is the **target on the wall** — a
+> [`ai-data-quality.md`](ai-data-quality.md) is the **target on the wall** — a
 > direction, not a build spec. This doc lists the **smallest changes to the existing pipeline** that
 > move it toward that target. **Discipline: every lever must point at a file that ships today.** If it
 > can't, it's target-state (parked below), not a lever.
@@ -99,7 +99,7 @@ drive_type→Speichertyp }` feeding `ambiguousFields`. Since the capability spli
 from the ref contract, that map matches nothing → **silent no-op** for laptops. `IntakeScan` is written
 but never read by agentic. ⇒ **L7 is where instance data first becomes real *for the catalogue*,** and
 its prerequisite is replacing this orphaned mapping with the capability-aware comparison (installed
-value ↔ capability) the instance-flow plan ([`docs/plans/instance-flow.md`](plans/instance-flow.md))
+value ↔ capability) the instance-flow plan ([`docs/plans/instance-flow.md`](instance-flow.md))
 describes.
 
 **We already have three learning loops** (L8 extends these, doesn't invent):
@@ -194,7 +194,7 @@ data before persisting.
 ---
 
 > **Refinement pending (operator, 2026-11): findings are the *residue*, not the defect list.** Per the
-> information-model principle ([`PLANNING_agentic_information_model.md`](PLANNING_agentic_information_model.md)
+> information-model principle ([`agentic-information-model.md`](agentic-information-model.md)
 > §4), each transform should **auto-correct every deterministic known** (banned phrases, value
 > canonicalization, fillable required fields) and surface those as **applied changes** (a diff), and
 > **only escalate judgment residue** (conflicts, plausibility, open choices) as findings. This reverses
@@ -292,7 +292,7 @@ in and have produced evidence:
 - **The data-quality grade *formula* as a committed contract** — the *mechanism* is promoted (L10,
   pattern proven by main), but the exact weights stay unparked only after slice-1 evidence.
 - **The full instance/reconcile flow** with its own prompt — L7 gets the *exemplar findings* without it;
-  the full flow is [`docs/plans/instance-flow.md`](plans/instance-flow.md)'s job.
+  the full flow is [`docs/plans/instance-flow.md`](instance-flow.md)'s job.
 - **An LLM standards-auditor** — L2 + L6 + L8 cover prevention, detection, and rule-growth first.
 
 ---
@@ -316,7 +316,7 @@ UI (justified by findings × grade × scope) is parked until the mechanics are i
 
 ## 5. Relationship to the target doc
 
-`PLANNING_ai_data_quality.md` and `review-by-exception` (artifact) describe the destination — keep them
+`ai-data-quality.md` and `review-by-exception` (artifact) describe the destination — keep them
 for the *why* and the shape of the finished thing. This doc is the **only working plan**: it is where we
 decide what to build next, and it never proposes anything that isn't a small change to existing code.
 When a lever ships, mark it here; when a parked item becomes reachable, promote it to a lever (as L10

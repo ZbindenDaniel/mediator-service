@@ -1,6 +1,6 @@
 # Instance Agentic Flow — Planning
 
-> ⚠️ **SUPERSEDED — merged into [`PLANNING_ai_data_quality.md`](PLANNING_ai_data_quality.md).**
+> ⚠️ **SUPERSEDED — merged into [`ai-data-quality.md`](ai-data-quality.md).**
 > The instance flow + reconciliation object became Pillar E there, the KI-Runs list became Pillar A,
 > and §17's contract findings became Phase 0. This doc is retained as the **detailed reference for the
 > reconciliation-object field schema (§5) and the data/UI inventories (§15/§16)** until those migrate

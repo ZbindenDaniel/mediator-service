@@ -461,7 +461,7 @@ CREATE TABLE IF NOT EXISTS printer_queues (
 );
 
 -- Category taxonomy as runtime data (seeded from config/taxonomy.seed.json on first
--- boot; editable thereafter). See docs/PLANNING_TAXONOMY_EXTERNALIZATION.md (Phase 3).
+-- boot; editable thereafter). See docs/detailed/taxonomy-and-contracts.md §9.
 CREATE TABLE IF NOT EXISTS taxonomy_categories (
   code           INTEGER PRIMARY KEY,
   label_internal TEXT NOT NULL,
@@ -579,7 +579,7 @@ END
 $do$;
 CREATE INDEX IF NOT EXISTS idx_events_meta_gin ON events USING GIN("Meta");
 
--- Multi-tenancy (Phase 2 — docs/PLANNING_TENANCY.md). Additive + behaviour-neutral:
+-- Multi-tenancy (Phase 2 — docs/plans/tenancy.md). Additive + behaviour-neutral:
 -- a tenant registry + nullable TenantId on the PRIVATE LOGISTICS tables (items/boxes/
 -- shelves/stubs/instance-quality/instance-relations/events). The SHARED CATALOGUE
 -- (item_refs/item_ref_relations/agentic_runs) stays global; item_refs gets only an
@@ -601,7 +601,7 @@ CREATE INDEX IF NOT EXISTS idx_items_tenant  ON items("TenantId");
 CREATE INDEX IF NOT EXISTS idx_boxes_tenant  ON boxes("TenantId");
 CREATE INDEX IF NOT EXISTS idx_events_tenant ON events("TenantId");
 
--- Organisations admin (docs/PLANNING_TENANCY.md §2a): the app owns org data; Authentik only users +
+-- Organisations admin (docs/plans/tenancy.md §2a): the app owns org data; Authentik only users +
 -- groups, linked by group name. Sites = an org's warehouse locations (were hardcoded in
 -- models/shelf-locations.ts). Site ids are global because they are encoded in shelf ids.
 ALTER TABLE tenants ADD COLUMN IF NOT EXISTS "ContactEmail"        TEXT;
@@ -2209,7 +2209,7 @@ export async function setSystemSetting(key: string, value: string): Promise<void
   );
 }
 
-// --- Taxonomy (runtime category data; see docs/PLANNING_TAXONOMY_EXTERNALIZATION.md) ---
+// --- Taxonomy (runtime category data; see docs/detailed/taxonomy-and-contracts.md) ---
 
 interface TaxonomyCategoryRow {
   code: number; label_internal: string; label_external: string; sort_order: number; active: boolean;
@@ -2377,8 +2377,8 @@ export async function seedTaxonomy(categories: ItemCategoryDefinition[]): Promis
   });
 }
 
-// --- Tenants registry (Phase 2 — docs/PLANNING_TENANCY.md) ---
-// The app owns org data (docs/PLANNING_TENANCY.md §2a): seeded from the config map, then edited in
+// --- Tenants registry (Phase 2 — docs/plans/tenancy.md) ---
+// The app owns org data (docs/plans/tenancy.md §2a): seeded from the config map, then edited in
 // the admin page. Authentik only holds users + groups; AuthentikGroup links the two.
 export interface TenantRow {
   Id: string;
@@ -2395,7 +2395,7 @@ export async function getTenant(id: string): Promise<TenantRow | null> {
   return queryOne<TenantRow>(`SELECT * FROM tenants WHERE "Id" = $1`, [id]);
 }
 
-// --- Organisations admin (docs/PLANNING_TENANCY.md §2a) ---
+// --- Organisations admin (docs/plans/tenancy.md §2a) ---
 export interface TenantAdminRow extends TenantRow {
   ContactEmail: string | null;
   AuthentikGroup: string | null;

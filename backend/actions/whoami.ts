@@ -4,7 +4,7 @@ import { configuredTenants } from '../lib/identity';
 import { getTenantRows } from '../lib/tenants';
 import type { RequestIdentity } from '../lib/identity';
 
-// Observable identity endpoint (docs/PLANNING_TENANCY.md Phase 1). Returns the identity the
+// Observable identity endpoint (docs/plans/tenancy.md Phase 1). Returns the identity the
 // backend resolved from the forward-auth headers for THIS request, so the tenancy plumbing can be
 // verified end-to-end (curl behind the proxy, or with mocked X-authentik-* headers) without any
 // data-scoping being in place yet. Open like the other read endpoints — it only ever reveals the

@@ -24,7 +24,7 @@ import {
 } from '../db';
 import { clearPublicStatsCache } from '../lib/stats';
 
-// Organisations admin (docs/PLANNING_TENANCY.md §2a): orgs (name, contact, linked Authentik
+// Organisations admin (docs/plans/tenancy.md §2a): orgs (name, contact, linked Authentik
 // groups) and their sites. Platform admins only. Ids are immutable (stamped on rows / encoded in
 // shelf ids); orgs are deactivated rather than deleted because rows reference them. Every write
 // reloads the in-memory directory, so logins and shelf creation see the change without a restart.

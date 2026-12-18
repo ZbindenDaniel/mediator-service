@@ -84,7 +84,7 @@ export interface ItemInstance {
   InstancePriceSource?: InstancePriceSource;
   // Subcategory the item is assessed with: the reference's, else the slot it sits in (article-less parts).
   EffectiveSubCategory?: number | null;
-  // Owning tenant for private-logistics isolation (docs/PLANNING_TENANCY.md Phase 2). Nullable:
+  // Owning tenant for private-logistics isolation (docs/plans/tenancy.md Phase 2). Nullable:
   // legacy rows and single-tenant deployments leave it null; stamped on create from ctx.tenant.
   TenantId?: string | null;
   // Set by the server when another org owns the item: Location/ShelfLabel hold the owner org's name,

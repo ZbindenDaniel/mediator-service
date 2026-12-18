@@ -1,8 +1,8 @@
 # PLANNING — The item as an information object (the agentic process, end to end)
 
 > **Role: the organizing *story*.** The pain-based target
-> ([`PLANNING_ai_data_quality.md`](PLANNING_ai_data_quality.md)) says *why*; the levers doc
-> ([`PLANNING_agentic_levers.md`](PLANNING_agentic_levers.md)) says *what to build next*. This says
+> ([`ai-data-quality.md`](ai-data-quality.md)) says *why*; the levers doc
+> ([`agentic-levers.md`](agentic-levers.md)) says *what to build next*. This says
 > *what the whole process **is***: what information flows in, what complete picture we want, and how
 > each transform refines one into the other. It is the frame a complete plan hangs on.
 >
@@ -112,7 +112,7 @@ One source of truth, read by every transform, so prevention and checking never d
      measured values (OS, serial, battery wear). Installed RAM/disk are **slot fill-state (2)**, so they
      are largely *not* a `scope:'instance'` spec — which narrows what the scope field (L7) must carry.
   The ref/instance/assembly split is a first-class axis (see
-  [`docs/plans/instance-flow.md`](plans/instance-flow.md) §17 + the scope decision there).
+  [`docs/plans/instance-flow.md`](instance-flow.md) §17 + the scope decision there).
 - **Standards** — house rules for content shape **+ controlled value vocabularies** (L11). Used twice:
   steer generation (prevent) and audit existing data (grade / escalate).
 - **Reconciliation rules** — installed ↔ capability **plausibility** (installed RAM ≤ capacity, type ∈

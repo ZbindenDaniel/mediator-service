@@ -107,6 +107,25 @@
    - List/detail APIs project placement fields (`LocationId`, `ShelfLabel`, contained box relations for shelf details).
    - Print pipeline validates `labelType` against entity kind and renders/queues label artifact.
 
+## Inventur (periodic box check)
+Shipped slices of [plans/inventory.md](../plans/inventory.md) (storage #1103–1105); the plan keeps the open parts.
+- **Check a box:** Einscannen (`/placement/:id?mode=items`) ends in a checklist of every item recorded *directly*
+  in the box/shelf: scanned or moved-in rows are pre-marked present, open rows are ticked **Vorhanden** or resolved
+  with **Fehlt – Bestand entfernen** (Entnahme reason `lost`, note `Inventur <box>`). The session state lives in
+  `sessionStorage`, so it survives scanner round-trips.
+- **Close:** "Inventur abschliessen" (blocked while rows are open) calls `POST /api/boxes/:id/inventory-complete`,
+  which stamps `boxes."LastInventoryDate"` (own writer `markBoxInventoried`, so a box upsert can't reset it) and
+  logs one `InventoryCompleted` event with the counts. No `inventory_sessions` table: per-item outcomes are events.
+- **Due rule:** `models/inventory.ts` `isInventoryPending` — never checked or older than `INVENTORY_CYCLE_DAYS`
+  (default 180, `0` = always due). Derived on read in `GET /api/boxes` and `GET /api/boxes/:id`, never stored.
+  Empty boxes/shelves are never due.
+- **Work queue:** box list filter **Fällig** (`/boxes?inventur=faellig`, API `?inventoryPending=true`) sorts by
+  "Letzte Inventur", never-checked first.
+- **Passive prompt:** scanning a due `B-`/`S-` code where the scan *opens* the box asks "Inventur fällig — Jetzt
+  prüfen / Später". The data rides on the `/api/qr-scan/log` response (best-effort). "Später" is per box, per
+  device (`localStorage`) until the end of the day. Never shown inside placement/relocate/add-item/search flows.
+- **Not built yet:** `MissingAt` flag + missing-items view, Inventory Day (UC-1), per-location cycles.
+
 ## Logging & error handling
 - Log identifiers/events:
   - Structured action prefixes like `[move-box]`, `[importer]`, `[csv-import]`, `[print-unified]`, `[shelf-create]`.
@@ -124,6 +143,7 @@
 - Required flags:
   - No box-specific env var is required for core create/move/list/detail semantics.
 - Optional flags:
+  - `INVENTORY_CYCLE_DAYS` (default 180, `0` = always due) — when a box counts as "Inventur fällig".
   - Print queue/template behavior follows shared print configuration used by `print-unified`.
 - Defaults/constraints:
   - Identifier formats are contract constraints and not feature-flagged.

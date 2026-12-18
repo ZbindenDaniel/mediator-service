@@ -7,7 +7,7 @@ categories and question sets — no code changes needed for anything in here.
 Related: [spare-parts-catalog.md](spare-parts-catalog.md) (slots, Einzelteile) ·
 [component-lifecycle.md](component-lifecycle.md) (parts without an article number) ·
 [contracts/README.md](../../contracts/README.md) (file reference) ·
-[PLANNING_PARTS_CATALOGUE.md](../PLANNING_PARTS_CATALOGUE.md) (design + open questions)
+[../plans/parts-catalogue.md](../plans/parts-catalogue.md) (design + open questions)
 
 ---
 
@@ -212,3 +212,22 @@ Bump `version` when you change questions — it is stored with each assessment.
 | A part has no questions | Its slot's `targetSubcategory` has no quality file and no group file — add one. |
 | Upload refused | The error names the problem (cycle, unknown target subcategory, duplicate id, value without state …). |
 | `contracts:check` lists "unused in this taxonomy" | Contracts for categories this deployment doesn't have (e.g. refurbishment files in the catalogue) — fine. |
+
+---
+
+## 9. Why the taxonomy is built this way
+
+Design notes kept from the retired taxonomy-externalization plan (shipped in 4 phases, docs-infra changelog).
+- **Runtime + DB, not build-time codegen.** One image ships to every deployment; a taxonomy baked in at build
+  time would mean one image per taxonomy and no edits without a redeploy.
+- **Seed, then the DB rules.** `config/taxonomy.seed.json` (or `TAXONOMY_SEED_FILE`) only fills *empty*
+  taxonomy tables; after that, Admin edits are the source. `scripts/generate-taxonomy-seed.ts` regenerates the
+  default seed from `models/item-categories.ts` and overwrites it.
+- **Two labels.** `labelInternal` is a machine interface (CSV import name-matching, export columns) and changes
+  rarely; `labelExternal` is the display name and can be renamed freely. One label doing both meant a rename
+  silently broke imports.
+- **Codes never change, categories are deactivated, not deleted** (`active: false`), so items keep a valid code.
+- **`categorizerDescription` is optional and short** — the categorizer prompt has hit context limits before.
+- **Two tables over one JSON blob** for per-row edits and integrity with `items.SubCategory`.
+- **Per-tenant taxonomy: deferred.** One taxonomy per deployment; the shared catalogue implies it
+  (see [plans/tenancy.md](../plans/tenancy.md)).

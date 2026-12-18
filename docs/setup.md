@@ -90,7 +90,7 @@ In short:
   docker compose exec -e DB_PATH=/tmp/mediator.sqlite mediator node scripts/migrate-sqlite-to-postgres.js
   ```
   Compare the row-count summary it prints with the source.
-- **Category value normalization**: `scripts/normalize-category-values.js` (see [scripts/](../scripts/README.md)).
+- **Category value normalization**: `npx ts-node --transpile-only scripts/normalize-category-values.ts` (see [scripts/](../scripts/README.md)).
 - **Backup**: Admin page → Backup downloads a ZIP of items, boxes, agentic runs and events that
   `/api/import` can restore. Raw volume copy:
   `sudo cp -r /var/lib/docker/volumes/mediator-data/_data <dest>/`.

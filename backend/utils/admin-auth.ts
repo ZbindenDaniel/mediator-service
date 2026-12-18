@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'http';
 import { ADMIN_SECRET } from '../config';
 import { resolveIdentity } from '../lib/identity';
 
-// Admin access (docs/PLANNING_TENANCY.md §5.5, §7 M1). Two tiers share one check:
+// Admin access (docs/plans/tenancy.md §5.5, §7 M1). Two tiers share one check:
 //   - requireAdminAuth      — the admin panel + operational cards: tenant admin (`super`) or above.
 //   - requireSuperAdminAuth — deployment-wide controls (orgs, taxonomy, feature flags, ERP/Shopware
 //                             wiring, printer config): platform admin only.

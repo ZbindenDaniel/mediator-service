@@ -1,23 +1,23 @@
 # PLANNING — AI Data Quality Lifecycle (the one plan)
 
 > ⚑ **Role: TARGET / north-star, not the working plan.** This describes the destination and its shape.
-> The **working plan is [`PLANNING_agentic_levers.md`](PLANNING_agentic_levers.md)** — small changes to
+> The **working plan is [`agentic-levers.md`](agentic-levers.md)** — small changes to
 > the *existing* pipeline that move toward this target. Use this doc for the *why* and the finished
 > shape; decide what to build next in the levers doc. (Reset after the planning drifted into a
 > from-scratch redesign; see the levers doc's premise.)
 >
 > **For the *what* — the whole process as one story (sources → complete picture → transforms, with the
 > ref/instance split and the prevent-vs-escalate principle) — see
-> [`PLANNING_agentic_information_model.md`](PLANNING_agentic_information_model.md).**
+> [`agentic-information-model.md`](agentic-information-model.md).**
 
 > **Status:** DESIGN / thinking consolidated. This is the single plan that supersedes and folds in
-> [`PLANNING_rework_feature.md`](PLANNING_rework_feature.md) (rework levers) and
-> [`PLANNING_instance_flow.md`](PLANNING_instance_flow.md) (instance flow + reconciliation + KI-Runs).
+> [`ai-data-quality.md`](ai-data-quality.md) (rework levers) and
+> [`instance-flow.md`](instance-flow.md) (instance flow + reconciliation + KI-Runs).
 > Both were earlier approaches to the *same goal*; neither is set in stone. Everything below is
 > anchored on real operator pain, not on any one mechanism.
-> **Ancestor (mostly shipped):** [`PLANNING_ai_runs_optimization.md`](PLANNING_ai_runs_optimization.md)
+> **Ancestor (mostly shipped):** `PLANNING_ai_runs_optimization.md` (removed, see git history)
 > (#916 search sources, #917 grounding, #918 snapshots/diff/restore).
-> **Domain:** [agentic](changelogs/agentic.md) · Runbooks: [item-flow](detailed/item-flow.md), [review-flow](detailed/review-flow.md).
+> **Domain:** [agentic](../changelogs/agentic.md) · Runbooks: [item-flow](../detailed/item-flow.md), [review-flow](../detailed/review-flow.md).
 
 ---
 
@@ -285,8 +285,8 @@ current levers (standards, grade, findings) are already building toward it.
 
 ## 8. Provenance of this plan (what it absorbs)
 
-- `PLANNING_rework_feature.md` → Pillar D (L1–L5) + the contract-smell diagnosis (§2). **Superseded.**
-- `PLANNING_instance_flow.md` → Pillar E (reconciliation), Pillar A (KI-Runs list + run-detail tabs),
+- `ai-data-quality.md` → Pillar D (L1–L5) + the contract-smell diagnosis (§2). **Superseded.**
+- `instance-flow.md` → Pillar E (reconciliation), Pillar A (KI-Runs list + run-detail tabs),
   run-history model, contract §17 findings → Phase 0. **Superseded** (its detail preserved here at a
   higher altitude; consult it for the reconciliation-object field-level schema until that migrates in).
 - `PLANNING_ai_runs_optimization.md` → shipped ancestors (#916/#917/#918) reused across pillars. Kept

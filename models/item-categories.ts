@@ -2,7 +2,7 @@
 // TODO(agent): Provide direct code-to-label accessors for exports that need canonical names.
 // New taxonomy-data-object fields are additive and optional so the existing
 // hardcoded array (and every consumer that reads `.label`) keeps working while
-// the runtime/DB-backed source is built out (see docs/PLANNING_TAXONOMY_EXTERNALIZATION.md).
+// the runtime/DB-backed source is built out (see docs/detailed/taxonomy-and-contracts.md).
 export interface ItemSubcategoryDefinition {
   code: number;
   // Human display name. Retained as the required, canonical compat field; treated

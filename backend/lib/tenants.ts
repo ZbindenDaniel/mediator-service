@@ -3,7 +3,7 @@ import type { TenantAdminRow, TenantSiteRow } from '../db';
 import { setTenantDirectory } from './identity';
 import { shelfLocations } from '../../models/shelf-locations';
 
-// In-memory directory of orgs + sites (docs/PLANNING_TENANCY.md §2a). The DB is authoritative;
+// In-memory directory of orgs + sites (docs/plans/tenancy.md §2a). The DB is authoritative;
 // identity resolution runs per request and synchronously, so it reads this cache, which every admin
 // write refreshes (same pattern as taxonomy's reloadTaxonomyFromDb).
 

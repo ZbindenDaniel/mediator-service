@@ -1,5 +1,9 @@
 # Inventory Feature Planning
 
+> **Partly shipped.** What is built (checklist + `LastInventoryDate`, due rule, Fällig queue, scan prompt) is
+> documented in [detailed/boxes.md § Inventur](../detailed/boxes.md#inventur-periodic-box-check). This plan keeps
+> the design for the open parts: `MissingAt` / missing-items view (Phase 4) and the Inventory Day (UC-1).
+
 ## Overview
 
 This document covers the design for periodic physical inventory verification — checking that items are actually in the boxes they are recorded in, and flagging discrepancies. Two complementary modes are supported: a **passive cycle** (items are checked opportunistically as boxes are scanned) and an **active inventory day** (dedicated process where employees work through all boxes systematically).

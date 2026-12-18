@@ -4,7 +4,7 @@
 > This is the **plain-language introduction**. Once the concepts make sense, use:
 > - [`tenancy.md`](./tenancy.md) — the operator runbook: exact resolution rules, how to test, how to inspect data
 > - [`docs/setup.md`](../setup.md) "Authentik" + "Phase 1b" — the click-by-click wiring
-> - [`docs/PLANNING_TENANCY.md`](../PLANNING_TENANCY.md) — the phase plan
+> - [`docs/plans/tenancy.md`](../plans/tenancy.md) — the phase plan
 
 ## The one-paragraph version
 

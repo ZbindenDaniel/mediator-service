@@ -1,7 +1,7 @@
 # Planning: Multi-Tenancy
 
 **Status:** Phased implementation plan (no code yet)
-**Parent (conceptual design):** [`docs/PLANNING_NEW_USE_CASE.md`](PLANNING_NEW_USE_CASE.md) §10.1 + §12.3
+**Parent (conceptual design):** [`docs/plans/new-use-case.md`](new-use-case.md) §10.1 + §12.3
 **Goal:** Let multiple organisations, each with multiple users, work in one hosted
 deployment — a **shared spare-part catalogue** everyone benefits from, while each
 org's **logistics (warehouse/shelves/stock) stays private**.

@@ -2,7 +2,7 @@ import type { RequestIdentity } from './identity';
 import { configuredTenants } from './identity';
 import { canSeePrivate, currentIdentity, isUnrestricted, ownerOf } from './ownership';
 
-// Tenancy read redaction (docs/PLANNING_TENANCY.md §2a, Phase 3b). Reads stay shared — every org sees
+// Tenancy read redaction (docs/plans/tenancy.md §2a, Phase 3b). Reads stay shared — every org sees
 // every item, which org holds it and how many — but another org's storage location and the people
 // who handled it are hidden. The policy (who sees what) lives in ownership.ts; this file only applies
 // it to row shapes. Redaction is a no-op for unrestricted requests (no login / platform admin / jobs).

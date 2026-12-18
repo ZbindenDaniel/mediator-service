@@ -8,7 +8,7 @@ import { canDeleteReference } from '../lib/ownership';
 // guarded here (operators never reach it). An in-use guard blocks deleting a reference that still
 // has instances, so instances are never orphaned; the operator removes the instances first.
 // Deferred: Shopware product cleanup (shop sync is deployment-wide/feature-flagged; a ref with no
-// instances carries no instance-driven shop presence) — noted in PLANNING_TENANCY.md §7.
+// instances carries no instance-driven shop presence) — noted in docs/plans/tenancy.md §7.
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { 'Content-Type': 'application/json' });

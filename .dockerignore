@@ -8,7 +8,7 @@ coverage
 dist
 
 logs
-ai-flow-service/logs
+data/archive
 
 # Logs and temp files
 npm-debug.log*
