@@ -56,10 +56,12 @@ const action = defineHttpAction({
 
       const destination = await ctx.getBox(toBoxId);
       if (!destination) return sendJson(res, 404, { error: 'Behälter nicht gefunden!' });
-      const locationRaw = destination?.Location;
-      const normalizedLocation = typeof locationRaw === 'string' ? locationRaw.trim() : null;
-      if (!normalizedLocation) {
-        console.warn('[bulk-move-items] Destination box missing Location', { boxId: toBoxId });
+      // Same rule as move-item: the item's Location is its box's shelf. boxes has no "Location" column,
+      // so reading destination.Location (as before) always stored NULL.
+      const locationIdRaw = typeof destination?.LocationId === 'string' ? destination.LocationId.trim() : '';
+      const normalizedLocation = locationIdRaw || null;
+      if (!normalizedLocation && !toBoxId.toUpperCase().startsWith('S-')) {
+        console.warn('[bulk-move-items] Destination box has no shelf', { boxId: toBoxId });
       }
 
       const missing: string[] = [];

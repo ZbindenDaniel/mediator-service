@@ -170,6 +170,10 @@ async function resolveLocationForItem(
   if (directLocation) {
     return buildLocationDisplay(directLocation, directShelfLabel || null, 'item location', resolvedItemId);
   }
+  // The list query already joins the box's shelf label; use it rather than a per-row box fetch that can fail.
+  if (directShelfLabel) {
+    return buildLocationDisplay(null, directShelfLabel, 'item shelf label', resolvedItemId);
+  }
 
   const normalizedBoxId = normalizeTagValue(itemData.BoxID, 'item box id', resolvedItemId);
   if (!normalizedBoxId) {
@@ -191,6 +195,11 @@ async function resolveLocationForItem(
       rawLocation: null,
       status: 'missing'
     };
+  }
+
+  // Item placed directly on a shelf: its "box" is the shelf, which has no LocationId of its own.
+  if (normalizedBoxId.toUpperCase().startsWith('S-')) {
+    return buildLocationDisplay(normalizedBoxId, normalizeTagValue(box.Label, 'shelf label', resolvedItemId) || null, 'direct shelf', resolvedItemId);
   }
 
   const shelfId = normalizeTagValue(box.LocationId, 'box location', resolvedItemId);
@@ -226,6 +235,16 @@ export default function LocationTag({
   showId = false
 }: LocationTagProps) {
   const resolvedItemId = useMemo(() => itemId ?? item?.ItemUUID ?? null, [itemId, item?.ItemUUID]);
+  // Keyed on the fields, not the object: list rows pass a fresh literal each render, which re-ran the lookup every time.
+  const itemUUID = item?.ItemUUID;
+  const itemBoxId = item?.BoxID;
+  const itemLocation = item?.Location;
+  const itemShelfLabel = item?.ShelfLabel;
+  const stableItem = useMemo<ItemLocationSource | null>(
+    () => (item ? { ItemUUID: itemUUID ?? '', BoxID: itemBoxId ?? null, Location: itemLocation ?? null, ShelfLabel: itemShelfLabel ?? null } as ItemLocationSource : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [Boolean(item), itemUUID, itemBoxId, itemLocation, itemShelfLabel]
+  );
   const hasDirectLocation = locationKey !== undefined || labelOverride !== undefined;
   const [resolved, setResolved] = useState<ResolvedLocation>({
     displayLabel: null,
@@ -250,7 +269,7 @@ export default function LocationTag({
         status: 'loading'
       });
 
-      const baseItem = item ?? (resolvedItemId ? await fetchItemById(resolvedItemId, controller.signal) : null);
+      const baseItem = stableItem ?? (resolvedItemId ? await fetchItemById(resolvedItemId, controller.signal) : null);
       if (!isActive) {
         return;
       }
@@ -267,7 +286,7 @@ export default function LocationTag({
       isActive = false;
       controller.abort();
     };
-  }, [hasDirectLocation, item, resolvedItemId]);
+  }, [hasDirectLocation, stableItem, resolvedItemId]);
 
   const directDisplay = useMemo(() => {
     if (!hasDirectLocation) {

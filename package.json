@@ -15,7 +15,9 @@
     "contracts:check": "ts-node --transpile-only backend/cli/check-contracts.ts",
     "quality:recompute": "ts-node --transpile-only backend/cli/recompute-quality-scores.ts",
     "taxonomy:apply": "ts-node --transpile-only backend/cli/apply-taxonomy.ts",
-    "migrate": "node scripts/migrate-sqlite-to-postgres.js"
+    "migrate:sqlite": "node scripts/migrate-sqlite-to-postgres.js",
+    "db:migrate": "ts-node --transpile-only backend/cli/migrate.ts up",
+    "db:status": "ts-node --transpile-only backend/cli/migrate.ts status"
   },
   "dependencies": {
     "@langchain/ollama": "^1.0.0",

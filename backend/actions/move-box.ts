@@ -385,6 +385,15 @@ const action = defineHttpAction({
           Event: 'Moved',
           Meta: JSON.stringify({ locationId: effectiveLoc, notes, label: nextLabel ?? null, photoPath: nextPhotoPath })
         });
+        // items."Location" is a denormalized copy of the box's shelf; without this, items keep the old shelf.
+        // UpdatedAt is left alone on purpose: a box move must not mark every contained item for ERP re-export.
+        if (!id.toUpperCase().startsWith('S-')) {
+          const itemsUpdate = await client.query(
+            `UPDATE items SET "Location"=$1 WHERE "BoxID"=$2`,
+            [effectiveLoc, id]
+          );
+          console.info('[move-box] Synced contained item locations', { boxId: id, locationId: effectiveLoc, count: itemsUpdate?.rowCount ?? null });
+        }
       });
       console.info('[move-box] Processed move update', {
         boxId: id,

@@ -79,10 +79,12 @@ docker compose $F logs -f --tail=100 mediator
   stops the stack when the terminal closes. Rebuild cups explicitly when it changed: `docker compose $F up -d --build cups`.
 - On a printing host, always pass the printing file: without it a recreated `mediator` loses its CUPS
   socket and printer settings.
-- DB migrations run on mediator startup — watch the log for errors before calling it done.
+- DB migrations run on mediator startup — watch the log for `[migrations]` lines and errors before calling it done.
+  Check what is applied with `docker compose $F exec mediator node dist/backend/cli/migrate.js status`.
 
 **Rollback:** set `MEDIATOR_IMAGE` back to the previous version and run `up -d` again. (Schema changes
-are additive, but check the changelog of the version you are leaving.)
+are additive, but check the changelog of the version you are leaving. The older image logs a warning
+about migrations it doesn't know; that is expected and harmless.)
 
 ## 4. Troubleshooting
 

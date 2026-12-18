@@ -4,7 +4,7 @@
 One-off maintenance, migration, and debugging scripts — not part of the production server.
 
 ## Contents
-- `migrate-sqlite-to-postgres.ts` / `.js` — data migration from the legacy SQLite database to Postgres
+- `migrate-sqlite-to-postgres.ts` / `.js` — data migration from the legacy SQLite database to Postgres (`npm run migrate:sqlite`; schema migrations are `backend/migrations/`)
 - `fix-integer-columns.ts` / `.js` — DB column type repair (run after Postgres migration)
 - `normalize-category-values.ts` / `.js` — one-time in-place repair of float-formatted category strings (e.g. `"201.0"` → `"201"`) in the `item_refs` category TEXT columns
 - `media-migration.py` — migrates media files to the new directory layout
