@@ -166,6 +166,19 @@ export function gradeClearsAutoApprove(dataQuality: DataQualityGrade | null, val
   return dataQuality.grade >= floor;
 }
 
+// Validate-only outcome ("promote what is clear, rerun what isn't"):
+//  - `settle`   : clear → hand the assessed result to the gate (auto-approves when clean + grade 5).
+//  - `escalate` : unclear (gap, banned phrase, low grade) → fall through into the full supervised run,
+//                 which can actually change the data.
+//  - `settle` also for any intake_conflict: intake vs. stored data disagree, a person has to choose — a
+//    rerun would only reproduce the conflict and burn a model call.
+// A rerun that ends unclear lands in review as usual; it never re-escalates itself (no loop).
+export function decideValidateOnlyOutcome(findings: Finding[], autoApprovable: boolean): 'settle' | 'escalate' {
+  if (autoApprovable) return 'settle';
+  if (findings.some((finding) => finding.type === 'intake_conflict')) return 'settle';
+  return 'escalate';
+}
+
 function buildSpecContext(
   target: Record<string, unknown>,
   subcategoryCode: number | null,
@@ -563,37 +576,61 @@ export async function runItemFlow(input: RunItemFlowInput, deps: ItemFlowDepende
         getStandardsContract()
       );
       // No supervisor looked at this item — require the TOP data-quality grade to settle it; otherwise it
-      // goes to review. buildSpecContext stamped the current contract version, so freshness is 'current'.
+      // escalates to a full run (or review, on intake conflicts). buildSpecContext stamped the current contract version, so freshness is 'current'.
       const dataQuality = computeReferenceDataQuality({ ...target, Artikel_Nummer: itemId }, findings, specContractVersion);
       const autoApprovable = isAutoApprovable(findings) && gradeClearsAutoApprove(dataQuality, true);
-      const payload = buildCallbackPayload({
-        artikelNummer: itemId,
-        itemData: { ...target, Artikel_Nummer: itemId },
-        searchQuery: searchTerm,
-        status: 'completed',
-        needsReview: false,
-        summary: 'Validate-only: bestehende Daten geprüft (kein KI-Lauf)',
-        reviewDecision: 'approved',
-        reviewNotes: reviewerNotes,
-        reviewedBy: 'triage',
-        error: null,
-        sources: [],
-        autoApprovable,
-        specContractVersion,
-        standardsVersion,
-        findings
-      });
-      await dispatchAgenticResult({
-        artikelNummer: itemId,
-        payload,
-        logger,
-        saveRequestPayload: deps.saveRequestPayload,
-        applyAgenticResult: deps.applyAgenticResult,
-        markNotificationSuccess: deps.markNotificationSuccess,
-        markNotificationFailure: deps.markNotificationFailure,
-        checkCancellation
-      });
-      return payload;
+      const outcome = decideValidateOnlyOutcome(findings, autoApprovable);
+      if (outcome === 'escalate') {
+        // Unclear → the pipeline jumps in: fall through to the full supervised run below instead of parking
+        // the item in review. The full run builds its own findings/gate, so nothing from here is reused.
+        logger.info?.({
+          msg: 'validate-only unclear; escalating to full run',
+          itemId,
+          grade: dataQuality?.grade ?? null,
+          findings: findings.map((f) => `${f.type}:${f.field ?? ''}`)
+        });
+        try {
+          await appendTranscriptSection(
+            transcriptWriter,
+            'validate-only-escalation',
+            { grade: dataQuality?.grade ?? null, findings },
+            'Validate-only unclear — escalated to a full run',
+            logger,
+            itemId
+          );
+        } catch (err) {
+          logger.warn?.({ err, msg: 'failed to append validate-only transcript section', itemId });
+        }
+      } else {
+        const payload = buildCallbackPayload({
+          artikelNummer: itemId,
+          itemData: { ...target, Artikel_Nummer: itemId },
+          searchQuery: searchTerm,
+          status: 'completed',
+          needsReview: false,
+          summary: 'Validate-only: bestehende Daten geprüft (kein KI-Lauf)',
+          reviewDecision: 'approved',
+          reviewNotes: reviewerNotes,
+          reviewedBy: 'triage',
+          error: null,
+          sources: [],
+          autoApprovable,
+          specContractVersion,
+          standardsVersion,
+          findings
+        });
+        await dispatchAgenticResult({
+          artikelNummer: itemId,
+          payload,
+          logger,
+          saveRequestPayload: deps.saveRequestPayload,
+          applyAgenticResult: deps.applyAgenticResult,
+          markNotificationSuccess: deps.markNotificationSuccess,
+          markNotificationFailure: deps.markNotificationFailure,
+          checkCancellation
+        });
+        return payload;
+      }
     }
 
     // Contract-aware missing fields replace the generic null-field scan; fall back to generic scan when no contract
