@@ -9,6 +9,7 @@ import {
   AGENTIC_RUN_STATUSES
 } from '../../../models';
 import { describeQuality, normalizeQuality, QUALITY_LABELS, QUALITY_MIN } from '../../../models/quality';
+import { hasMissingMeasurements } from '../../../models/measurements';
 import { describeAgenticStatus } from '../lib/agenticStatusLabels';
 import {
   clearItemListFilters,
@@ -136,6 +137,8 @@ export interface ItemListComputationOptions {
   shopPublicationFilter: ItemListFilters['shopPublicationFilter'];
   imageFilter: ItemListFilters['imageFilter'];
   priceFilter: ItemListFilters['priceFilter'];
+  // Optional (defaults to 'all') so existing callers/tests that predate it keep compiling.
+  measurementFilter?: ItemListFilters['measurementFilter'];
   sortKey: ItemListSortKey;
   sortDirection: 'asc' | 'desc';
   qualityThreshold: number;
@@ -255,6 +258,7 @@ export function filterAndSortItems(options: ItemListComputationOptions): Grouped
     shopPublicationFilter,
     imageFilter,
     priceFilter,
+    measurementFilter = 'all',
     sortKey,
     sortDirection,
     qualityThreshold,
@@ -324,6 +328,12 @@ export function filterAndSortItems(options: ItemListComputationOptions): Grouped
       : priceFilter === 'noPrice'
         ? resolveGroupPrice(group) === null
         : resolveGroupPrice(group) !== null;
+    // Dimensions/weight live on the ref, so the representative speaks for the whole group.
+    const matchesMeasurementFilter = measurementFilter === 'all'
+      ? true
+      : measurementFilter === 'missing'
+        ? hasMissingMeasurements(representative)
+        : !hasMissingMeasurements(representative);
 
     return matchesSearch
       && matchesSubcategory
@@ -333,7 +343,8 @@ export function filterAndSortItems(options: ItemListComputationOptions): Grouped
       && matchesShopPublication
       && matchesQuality
       && matchesImageFilter
-      && matchesPriceFilter;
+      && matchesPriceFilter
+      && matchesMeasurementFilter;
   });
 
   const sorted = [...searched].sort((a, b) => {
@@ -517,6 +528,7 @@ export default function ItemListPage() {
   const [entityFilter, setEntityFilter] = useState<ItemListFilters['entityFilter']>(ITEM_LIST_DEFAULT_FILTERS.entityFilter);
   const [imageFilter, setImageFilter] = useState<ItemListFilters['imageFilter']>(ITEM_LIST_DEFAULT_FILTERS.imageFilter);
   const [priceFilter, setPriceFilter] = useState<ItemListFilters['priceFilter']>(ITEM_LIST_DEFAULT_FILTERS.priceFilter);
+  const [measurementFilter, setMeasurementFilter] = useState<ItemListFilters['measurementFilter']>(ITEM_LIST_DEFAULT_FILTERS.measurementFilter);
   const [qualityThreshold, setQualityThreshold] = useState(ITEM_LIST_DEFAULT_FILTERS.qualityThreshold);
   const [qualityFilter, setQualityFilter] = useState<ItemListFilters['qualityFilter']>(ITEM_LIST_DEFAULT_FILTERS.qualityFilter);
   const [marksFilter, setMarksFilter] = useState(ITEM_LIST_DEFAULT_FILTERS.marksFilter);
@@ -560,6 +572,7 @@ export default function ItemListPage() {
       setEntityFilter(mergedFilters.entityFilter);
       setImageFilter(mergedFilters.imageFilter);
       setPriceFilter(mergedFilters.priceFilter);
+      setMeasurementFilter(mergedFilters.measurementFilter);
       setQualityThreshold(mergedFilters.qualityThreshold);
       setQualityFilter(mergedFilters.qualityFilter);
       setMarksFilter(mergedFilters.marksFilter);
@@ -603,6 +616,7 @@ export default function ItemListPage() {
       setEntityFilter(ITEM_LIST_DEFAULT_FILTERS.entityFilter);
       setImageFilter(ITEM_LIST_DEFAULT_FILTERS.imageFilter);
       setPriceFilter(ITEM_LIST_DEFAULT_FILTERS.priceFilter);
+      setMeasurementFilter(ITEM_LIST_DEFAULT_FILTERS.measurementFilter);
       setQualityThreshold(ITEM_LIST_DEFAULT_FILTERS.qualityThreshold);
       setQualityFilter(ITEM_LIST_DEFAULT_FILTERS.qualityFilter);
       setMarksFilter(ITEM_LIST_DEFAULT_FILTERS.marksFilter);
@@ -628,6 +642,7 @@ export default function ItemListPage() {
     placementFilter,
     imageFilter,
     priceFilter,
+    measurementFilter,
     entityFilter,
     sortKey,
     sortDirection,
@@ -643,6 +658,7 @@ export default function ItemListPage() {
     placementFilter,
     imageFilter,
     priceFilter,
+    measurementFilter,
     entityFilter,
     sortKey,
     sortDirection,
@@ -891,6 +907,7 @@ export default function ItemListPage() {
       shopPublicationFilter: features.shopware ? shopPublicationFilter : 'all',
       imageFilter,
       priceFilter,
+      measurementFilter,
       sortKey,
       sortDirection,
       qualityThreshold,
@@ -911,6 +928,7 @@ export default function ItemListPage() {
     placementFilter,
     imageFilter,
     priceFilter,
+    measurementFilter,
     sortDirection,
     sortKey,
     stockFilter,
@@ -1093,6 +1111,7 @@ export default function ItemListPage() {
     qualityFilter !== defaults.qualityFilter,
     imageFilter !== defaults.imageFilter,
     priceFilter !== defaults.priceFilter,
+    measurementFilter !== defaults.measurementFilter,
     features.agentic && normalizedAgenticFilter !== null,
     features.shopware && shopPublicationFilter !== defaults.shopPublicationFilter,
     features['item-marks'] && marksFilter !== defaults.marksFilter
@@ -1334,6 +1353,20 @@ export default function ItemListPage() {
                   <option value="all">Alle</option>
                   <option value="noPrice">Ohne Preis</option>
                   <option value="hasPrice">Mit Preis</option>
+                </select>
+              </label>
+            </div>
+            <div className="filter-grid__item">
+              <label className="filter-control">
+                <span>Maße</span>
+                <select
+                  aria-label="Maße und Gewicht filtern"
+                  onChange={(event) => setMeasurementFilter(event.target.value as ItemListFilters['measurementFilter'])}
+                  value={measurementFilter}
+                >
+                  <option value="all">Alle</option>
+                  <option value="missing">Maße/Gewicht fehlen</option>
+                  <option value="complete">Vollständig</option>
                 </select>
               </label>
             </div>

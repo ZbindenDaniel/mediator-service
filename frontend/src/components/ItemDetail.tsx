@@ -335,6 +335,7 @@ export default function ItemDetail({ itemId }: Props) {
           shopPublicationFilter: effectiveFilters.shopPublicationFilter,
           imageFilter: effectiveFilters.imageFilter,
           priceFilter: effectiveFilters.priceFilter,
+          measurementFilter: effectiveFilters.measurementFilter,
           sortKey: effectiveFilters.sortKey,
           sortDirection: effectiveFilters.sortDirection,
           qualityThreshold: effectiveFilters.qualityThreshold,
