@@ -528,8 +528,11 @@ export async function handleAgenticResult(
   const normalizedReviewer = reviewedByInput ? reviewedByInput.toLowerCase() : null;
 
   // TODO: Replace reviewer heuristics with explicit reviewer role metadata once available.
-  const supervisorAttemptedApproval =
-    normalizedDecision === 'approved' && (!normalizedReviewer || normalizedReviewer.includes('supervisor'));
+  // 'triage' (validate-only path) is a machine reviewer too: without it here its 'approved' fell through to
+  // the human-approval branch and every "Prüfen" / enrol-triage item landed in `approved`, bypassing the gate.
+  const machineReviewer =
+    !normalizedReviewer || normalizedReviewer.includes('supervisor') || normalizedReviewer === 'triage';
+  const supervisorAttemptedApproval = normalizedDecision === 'approved' && machineReviewer;
   if (supervisorAttemptedApproval) {
     const autoApprovable = (payload as { autoApprovable?: unknown }).autoApprovable === true;
     if (autoApproveConfig.enabled && autoApprovable) {
