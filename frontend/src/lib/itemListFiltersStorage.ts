@@ -31,17 +31,20 @@ export type ItemListFilters = {
   boxFilter: string;
   // Multi-select: the set of Ki-Status values to show. Empty = show none; all statuses = no filter.
   agenticStatusFilter: AgenticRunStatus[];
-  shopPublicationFilter: 'all' | 'inShop' | 'notPublished' | 'noShopArticle';
+  shopPublicationFilter: 'all' | 'inShop' | 'notPublished' | 'noShopArticle' | 'ordered';
   placementFilter: 'all' | 'unplaced' | 'placed';
   imageFilter: 'all' | 'noImages' | 'hasImages';
   // "Without price" = Verkaufspreis empty or 0 (ERP exports 0 for unpriced refs).
   priceFilter: 'all' | 'noPrice' | 'hasPrice';
+  // "Missing" = any of Länge/Breite/Höhe/Gewicht empty or 0 (models/measurements.ts).
+  measurementFilter: 'all' | 'missing' | 'complete';
   sortKey: ItemListSortKey;
   sortDirection: 'asc' | 'desc';
   entityFilter: 'all' | 'instances' | 'references';
   qualityThreshold: number;
   qualityFilter: 'all' | 'rated' | 'missing';
-  myMarksOnly: boolean;
+  // Marked by anyone (allMarkedUUIDs), not only the current user.
+  marksFilter: 'all' | 'marked' | 'unmarked';
 };
 
 export type ItemListFilterChangeDetail = {
@@ -81,12 +84,13 @@ const DEFAULT_FILTERS: ItemListFilters = {
   placementFilter: 'all',
   imageFilter: 'all',
   priceFilter: 'all',
+  measurementFilter: 'all',
   sortKey: 'artikelbeschreibung',
   sortDirection: 'asc',
   entityFilter: 'instances',
   qualityThreshold: QUALITY_MIN,
   qualityFilter: 'all',
-  myMarksOnly: false
+  marksFilter: 'all'
 };
 
 export function getDefaultItemListFilters(): ItemListFilters {
@@ -119,12 +123,13 @@ export function hasNonDefaultFilters(
     || filters.placementFilter !== defaults.placementFilter
     || filters.imageFilter !== defaults.imageFilter
     || filters.priceFilter !== defaults.priceFilter
+    || filters.measurementFilter !== defaults.measurementFilter
     || filters.sortKey !== defaults.sortKey
     || filters.sortDirection !== defaults.sortDirection
     || filters.entityFilter !== defaults.entityFilter
     || filters.qualityThreshold !== defaults.qualityThreshold
     || filters.qualityFilter !== defaults.qualityFilter
-    || filters.myMarksOnly !== defaults.myMarksOnly
+    || filters.marksFilter !== defaults.marksFilter
   );
 }
 
@@ -155,7 +160,8 @@ export function getActiveFilterDescriptions(
       all: 'Alle Shop-/Publikationsstatus',
       inShop: 'Im Shop',
       notPublished: 'Nicht veröffentlicht',
-      noShopArticle: 'Kein Shopartikel'
+      noShopArticle: 'Kein Shopartikel',
+      ordered: 'Bestellt (bereitstellen)'
     };
     active.push(`Shopstatus: ${filterLabels[filters.shopPublicationFilter]}`);
   }
@@ -195,6 +201,14 @@ export function getActiveFilterDescriptions(
     };
     active.push(`Preis: ${priceFilterLabels[filters.priceFilter]}`);
   }
+  if (filters.measurementFilter !== defaults.measurementFilter) {
+    const measurementFilterLabels: Record<ItemListFilters['measurementFilter'], string> = {
+      all: 'Alle',
+      missing: 'Maße/Gewicht fehlen',
+      complete: 'Vollständig'
+    };
+    active.push(`Maße: ${measurementFilterLabels[filters.measurementFilter]}`);
+  }
   if (filters.entityFilter !== defaults.entityFilter) {
     const filterLabels: Record<ItemListFilters['entityFilter'], string> = {
       all: 'Alle Einträge',
@@ -203,8 +217,8 @@ export function getActiveFilterDescriptions(
     };
     active.push(`Typ: ${filterLabels[filters.entityFilter]}`);
   }
-  if (filters.myMarksOnly) {
-    active.push('Meine Markierungen');
+  if (filters.marksFilter !== defaults.marksFilter) {
+    active.push(filters.marksFilter === 'marked' ? 'Markiert' : 'Nicht markiert');
   }
   if (filters.sortKey !== defaults.sortKey || filters.sortDirection !== defaults.sortDirection) {
     active.push(
@@ -305,6 +319,7 @@ export function loadItemListFilters(
       || parsed.shopPublicationFilter === 'inShop'
       || parsed.shopPublicationFilter === 'notPublished'
       || parsed.shopPublicationFilter === 'noShopArticle'
+      || parsed.shopPublicationFilter === 'ordered'
     ) {
       merged.shopPublicationFilter = parsed.shopPublicationFilter;
     } else if (parsed.shopPublicationFilter !== undefined) {
@@ -334,6 +349,12 @@ export function loadItemListFilters(
       logger.warn?.('Ignoring invalid stored price filter', parsed.priceFilter);
     }
 
+    if (parsed.measurementFilter === 'all' || parsed.measurementFilter === 'missing' || parsed.measurementFilter === 'complete') {
+      merged.measurementFilter = parsed.measurementFilter;
+    } else if (parsed.measurementFilter !== undefined) {
+      logger.warn?.('Ignoring invalid stored measurement filter', parsed.measurementFilter);
+    }
+
     if (typeof parsed.sortKey === 'string' && SORT_KEYS.includes(parsed.sortKey as ItemListSortKey)) {
       merged.sortKey = parsed.sortKey as ItemListSortKey;
     } else if (parsed.sortKey !== undefined) {
@@ -356,8 +377,11 @@ export function loadItemListFilters(
       logger.warn?.('Ignoring invalid stored entity filter', parsed.entityFilter);
     }
 
-    if (typeof parsed.myMarksOnly === 'boolean') {
-      merged.myMarksOnly = parsed.myMarksOnly;
+    if (parsed.marksFilter === 'all' || parsed.marksFilter === 'marked' || parsed.marksFilter === 'unmarked') {
+      merged.marksFilter = parsed.marksFilter;
+    } else if ((parsed as { myMarksOnly?: unknown }).myMarksOnly === true) {
+      // Pre-tri-state storage kept a boolean checkbox; carry an active "Markiert" over instead of dropping it.
+      merged.marksFilter = 'marked';
     }
 
     return merged;

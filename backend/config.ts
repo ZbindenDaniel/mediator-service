@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { DEFAULT_INVENTORY_CYCLE_DAYS } from '../models/inventory';
 
 const ENV_FILE_PATH = path.resolve(process.cwd(), '.env');
 
@@ -61,6 +62,11 @@ if (!envLoaded) {
 // TODO(agent): Capture ERP sync configuration in a typed schema once integration stabilizes.
 
 export const HTTP_PORT = parseInt(process.env.HTTP_PORT || '8080', 10);
+// Days after which a non-empty box is listed as "Inventur fällig"; 0 = always due.
+const rawInventoryCycleDays = parseInt(process.env.INVENTORY_CYCLE_DAYS ?? '', 10);
+export const INVENTORY_CYCLE_DAYS = Number.isFinite(rawInventoryCycleDays) && rawInventoryCycleDays >= 0
+  ? rawInventoryCycleDays
+  : DEFAULT_INVENTORY_CYCLE_DAYS;
 // TODO(database-migration): Remove DB_PATH fallback once all services rely on DATABASE_URL.
 const DEFAULT_DB_PATH = path.join(__dirname, 'data/mediator.sqlite');
 const rawDatabaseUrl = (process.env.DATABASE_URL || '').trim();
@@ -268,6 +274,10 @@ const SHOPWARE_ENABLE_VALUES = new Set(['1', 'true', 'yes', 'on']);
 // SHOPWARE_ENABLED, which gates the read/search path — writing back is a bigger commitment than reading.
 const rawShopwareSyncEnabled = (process.env.SHOPWARE_SYNC_ENABLED || '').trim().toLowerCase();
 export const SHOPWARE_SYNC_ENABLED = SHOPWARE_ENABLE_VALUES.has(rawShopwareSyncEnabled);
+// Reverse sync: poll shop orders and reserve / book out (Entnehmen 'sold') the ordered units. Needs the
+// write path too (reservations change the published stock), so it only runs with SHOPWARE_SYNC_ENABLED.
+const rawShopwareOrderSyncEnabled = (process.env.SHOPWARE_ORDER_SYNC_ENABLED || '').trim().toLowerCase();
+export const SHOPWARE_ORDER_SYNC_ENABLED = SHOPWARE_ENABLE_VALUES.has(rawShopwareOrderSyncEnabled);
 
 function parseBooleanFlag(raw: string | undefined, label: string): boolean | undefined {
   if (typeof raw !== 'string') {

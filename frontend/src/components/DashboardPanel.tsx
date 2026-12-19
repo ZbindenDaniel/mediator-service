@@ -5,6 +5,9 @@ interface OverviewData {
   counts?: { boxes: number; items: number; itemsNoBox: number };
   agentic?: { stateCounts?: Record<string, number>; enrichedItems?: number };
   co2LabelCounts?: Record<string, number>;
+  co2ScoreSums?: Record<string, number>;
+  totalWeightKg?: number;
+  totalPriceValue?: number;
 }
 
 export default function DashboardPanel() {
@@ -50,6 +53,9 @@ export default function DashboardPanel() {
         health={health}
         agentic={overview?.agentic}
         co2LabelCounts={overview?.co2LabelCounts}
+        co2ScoreSums={overview?.co2ScoreSums}
+        totalWeightKg={overview?.totalWeightKg}
+        totalPriceValue={overview?.totalPriceValue}
         className="stats-card"
       />
     </div>

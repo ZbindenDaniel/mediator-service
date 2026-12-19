@@ -8,7 +8,8 @@ Day-to-day tasks are in [`todo.md`](../../todo.md).
 |---|---|
 | [instance-flow.md](instance-flow.md) | Design — reconcile intake evidence on compute devices against their reference, operator-gated (todo 53) |
 | [transport-boxes.md](transport-boxes.md) | Draft, not started — `T-` transports between locations (todo 18) |
-| [inventory.md](inventory.md) | Draft, not started — passive inventory cycle and inventory day (todo 19b) |
+| [statistics.md](statistics.md) | Phases 0–2 shipped (API + `/stats` page), next: more metrics — tenant-scoped stats JSON API (internal + public, shop consumes it) + internal `/stats` page (todo 27b) |
+| [inventory.md](inventory.md) | Partly started — `LastInventoryDate`, Einscannen checklist, "Inventur fällig" list and scan prompt shipped (storage #1103–1105); `MissingAt` / missing-items view open (todo 19b) |
 
 Shipped or folded elsewhere (see git history): instance pricing + Mietware shop tag
 (→ [detailed/items.md](../detailed/items.md), [detailed/shopware.md](../detailed/shopware.md)), AI-runs optimization (remaining phase → todo 0z4),

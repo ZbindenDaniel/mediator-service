@@ -62,6 +62,8 @@ export interface ItemInstance {
   // For Einheit=Stk, each persisted instance uses Auf_Lager=1 and quantity displays should use grouped counts.
   Auf_Lager?: number;
   ShopwareVariantId?: string | null;
+  // Shop order this unit is reserved for (set by the shop-order poller; stays after the sale as the link).
+  ShopOrderNumber?: string | null;
   SerialNumber?: string | null;
   MacAddress?: string | null;
   // Per-instance specs derived from quality review (stored separately from shared reference Langtext).

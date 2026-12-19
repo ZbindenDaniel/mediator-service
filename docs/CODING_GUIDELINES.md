@@ -16,6 +16,7 @@ These guidelines complement the short rules in [`../AGENTS.md`](../AGENTS.md).
 - Treat `models/` contracts as shared API surface.
 - When changing structures, verify frontend/backend compatibility in the same change.
 - Avoid silent schema drift; document any intentional contract changes.
+- DB schema/data changes are new migrations in `backend/migrations/` (see its README); never edit a shipped one.
 
 ## 4) Logging and error handling
 - Add or refine logs at transition points and failure boundaries.

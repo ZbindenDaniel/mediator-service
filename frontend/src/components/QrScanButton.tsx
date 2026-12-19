@@ -4,12 +4,6 @@ import { logError, logger } from '../utils/logger';
 import qrIcon from '../assets/qrIcon.svg';
 import { useFeature } from '../context/FeaturesContext';
 
-// TODO(qr-scan-button): Validate QR icon sizing with the circular button in every card layout.
-// TODO(qr-scan-button): Confirm button contrast when rendered inside text inputs.
-
-// TODO(qr-scan-button): Validate QR icon sizing with the circular button in every card layout.
-// TODO(qr-scan-button): Confirm button contrast when rendered inside text inputs.
-// TODO(qr-scan-button): Validate public asset loading for the QR icon in production builds.
 
 interface QrScanButtonProps {
   returnTo?: string;
@@ -20,6 +14,9 @@ interface QrScanButtonProps {
   onBeforeNavigate?: () => void;
   className?: string;
   label?: string;
+  // Render the label as a plain text pill instead of the round QR icon — for tab-action rows where every
+  // other button is text and a lone icon read as "scan anything" rather than "find this one".
+  textOnly?: boolean;
 }
 
 function QrScanButtonInner({
@@ -30,7 +27,8 @@ function QrScanButtonInner({
   searchLabel,
   onBeforeNavigate,
   className,
-  label = 'QR scannen'
+  label = 'QR scannen',
+  textOnly = false
 }: QrScanButtonProps) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -81,6 +79,14 @@ function QrScanButtonInner({
       logError('Failed to open QR scanner', error, { returnTo: resolvedReturnTo, callback, scanIntent, scanHref });
     }
   }, [callback, navigate, onBeforeNavigate, resolvedReturnTo, scanHref, resolvedIntent, searchTarget, searchLabel]);
+
+  if (textOnly) {
+    return (
+      <button className={['btn', 'mobile-only', className].filter(Boolean).join(' ')} onClick={handleClick} type="button">
+        {label}
+      </button>
+    );
+  }
 
   return (
     <button

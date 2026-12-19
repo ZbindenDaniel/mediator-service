@@ -8,7 +8,7 @@ HTTP action handlers — one file per API endpoint. The action boundary between 
 **Item operations**
 - `add-item.ts`, `save-item.ts`, `edit-item-instance.ts`, `import-item.ts` — create/update items
 - `list-items.ts`, `item-adjacent.ts` — list and navigate items
-- `remove-item.ts`, `delete-entity.ts` — delete items and entities
+- `remove-item.ts`, `delete-entity.ts` — delete items and entities; `remove-item` takes an optional Entnahme `reason`/`note` (`models/removal-reason.ts`), and `reason: wrong-entry` deletes an instance instead of zeroing it
 - `bulk-delete-items.ts`, `bulk-move-items.ts`, `bulk-update-ref-fields.ts` — bulk operations
 - `quality-review.ts` — save quality assessment answers
 - `spec-gap.ts` — identify missing specification fields
@@ -18,6 +18,7 @@ HTTP action handlers — one file per API endpoint. The action boundary between 
 - `create-stub.ts`, `list-stubs.ts` — uncatalogued shelf stubs
 - `move-item.ts` — relocate items between boxes
 - `clear-item-location.ts` — clear an item's box assignment while keeping its stock (inventory scan exit route)
+- `box-inventory-complete.ts` — close an Einscannen check: stamp `LastInventoryDate`, log `InventoryCompleted` with counts
 
 **Agentic pipeline**
 - `agentic-trigger.ts`, `agentic-cancel.ts`, `agentic-restart.ts`, `agentic-delete.ts` — run lifecycle
@@ -52,7 +53,8 @@ HTTP action handlers — one file per API endpoint. The action boundary between 
 - `search.ts`, `material-number.ts` — search endpoints
 - `searchShopware.ts` — Shopware product search proxy
 - `qr-scan.ts` — QR code scan handling
-- `recent-activities.ts`, `overview.ts` — dashboard data; `GET /api/activities` is a filtered cursor feed (`topics`, `levels`, `term`, `boxId`, `actor`, `before` → `{events, nextCursor}`)
+- `stats.ts` (`GET /api/stats`, own org) and `public-stats.ts` (`GET /api/public/stats?tenant=`, no login, opt-in per org) — stats JSON API, see `docs/detailed/stats-api.md`
+- `recent-activities.ts`, `overview.ts` — dashboard data (aggregates scoped to the caller's org); `GET /api/activities` is a filtered cursor feed (`topics`, `levels`, `term`, `boxId`, `actor`, `before` → `{events, nextCursor}`)
 - `user-marks.ts` — per-user item bookmarks
 - `chat.ts` — AI assistant chat
 - `contracts.ts` — serve JSON contracts to frontend

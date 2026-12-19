@@ -4,14 +4,14 @@ import type { Box } from '../../../models/box';
 import { formatDate } from '../lib/format';
 import { logError, logger } from '../utils/logger';
 import LocationTag from './LocationTag';
-import type { BoxTypeFilter } from './boxListUtils';
+import type { BoxInventoryFilter, BoxTypeFilter } from './boxListUtils';
 import { getShelfLocations } from '../data/shelfLocations';
 
 // TODO(agent): Confirm shelf label formatting stays aligned with box list expectations.
 // TODO(agent): Review LocationTag label override coverage if new box metadata fields are added.
 // TODO(agent): Revisit box list ARIA labels if location label formatting changes.
 
-export type BoxSortKey = 'boxId' | 'location' | 'createdAt' | 'updatedAt';
+export type BoxSortKey = 'boxId' | 'location' | 'createdAt' | 'updatedAt' | 'lastInventory';
 
 interface Props {
   boxes: Box[];
@@ -19,10 +19,13 @@ interface Props {
   sortKey: BoxSortKey;
   typeFilter: BoxTypeFilter;
   locationFilter: string;
+  inventoryFilter: BoxInventoryFilter;
+  pendingCount: number;
   onSearchChange: (value: string) => void;
   onSortChange: (value: BoxSortKey) => void;
   onTypeFilterChange: (value: BoxTypeFilter) => void;
   onLocationFilterChange: (value: string) => void;
+  onInventoryFilterChange: (value: BoxInventoryFilter) => void;
   onSelect?: (id: string) => void;
 }
 
@@ -31,6 +34,7 @@ const SORT_LABELS: Record<BoxSortKey, string> = {
   location: 'Standort',
   updatedAt: 'Zuletzt aktualisiert',
   createdAt: 'Erstellt am',
+  lastInventory: 'Letzte Inventur (älteste zuerst)',
 };
 
 // TODO(agent): Revisit shelf label normalization once shelf labels are editable.
@@ -60,7 +64,7 @@ function shouldIgnoreInteractiveTarget(target: EventTarget | null): boolean {
   return Boolean(target.closest(interactiveSelector));
 }
 
-export default function BoxList({ boxes, searchValue, sortKey, typeFilter, locationFilter, onSearchChange, onSortChange, onTypeFilterChange, onLocationFilterChange, onSelect }: Props) {
+export default function BoxList({ boxes, searchValue, sortKey, typeFilter, locationFilter, inventoryFilter, pendingCount, onSearchChange, onSortChange, onTypeFilterChange, onLocationFilterChange, onInventoryFilterChange, onSelect }: Props) {
   logger.info?.('[BoxList] rendering boxes', { count: boxes.length });
 
   const navigate = useNavigate();
@@ -162,6 +166,19 @@ export default function BoxList({ boxes, searchValue, sortKey, typeFilter, locat
               </label>
             </div>
             <div className="filter-grid__item">
+              <label className="filter-control" htmlFor="box-inventory-filter">
+                <span>Inventur</span>
+                <select
+                  id="box-inventory-filter"
+                  value={inventoryFilter}
+                  onChange={(event) => onInventoryFilterChange(event.target.value as BoxInventoryFilter)}
+                >
+                  <option value="all">Alle</option>
+                  <option value="pending">Fällig ({pendingCount})</option>
+                </select>
+              </label>
+            </div>
+            <div className="filter-grid__item">
               <label className="filter-control" htmlFor="box-sort">
                 <span>Sortieren nach</span>
                 <select id="box-sort" value={sortKey} onChange={handleSortChange}>
@@ -185,6 +202,7 @@ export default function BoxList({ boxes, searchValue, sortKey, typeFilter, locat
             <th className="col-box-count">Behälter</th>
             <th className="col-total-weight">Gewicht gesamt (kg)</th>
             <th className="col-updated">Aktualisiert</th>
+            <th className="col-inventory">Inventur</th>
           </tr>
         </thead>
         <tbody>
@@ -245,6 +263,10 @@ export default function BoxList({ boxes, searchValue, sortKey, typeFilter, locat
                     {Number.isFinite(box.TotalWeightKg) ? Number(box.TotalWeightKg).toFixed(3) : '0.000'}
                   </td>
                   <td className="col-updated">{box.UpdatedAt ? formatDate(box.UpdatedAt) : ''}</td>
+                  <td className="col-inventory">
+                    {box.LastInventoryDate ? formatDate(box.LastInventoryDate) : 'nie'}
+                    {box.InventoryPending && <span className="box-list-inventory-due">fällig</span>}
+                  </td>
                 </tr>
               );
             } catch (err) {

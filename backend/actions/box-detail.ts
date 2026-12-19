@@ -1,6 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import { groupItemsForResponse } from '../lib/itemGrouping';
 import { defineHttpAction } from './index';
+import { INVENTORY_CYCLE_DAYS } from '../config';
+import { isInventoryPending } from '../../models/inventory';
 // TODO(agent): Align shelf box detail payload naming with frontend expectations before adding more nested data.
 // TODO(grouped-items): Remove legacy flat items response once frontend consumes groupedItems.
 
@@ -99,7 +101,15 @@ const action = defineHttpAction({
 
       const groupedItems = groupItemsForResponse(items, { logger: console });
 
-      sendJson(res, 200, { box, items, groupedItems, events, containedBoxes });
+      // same rule as the box list; only direct items count (a shelf check covers its own items)
+      const directItemCount = items.filter((i: { BoxID?: string | null }) => i?.BoxID === normalizedId).length;
+      const cycleDays = typeof ctx.inventoryCycleDays === 'number' ? ctx.inventoryCycleDays : INVENTORY_CYCLE_DAYS;
+      const boxWithCycle = {
+        ...box,
+        InventoryPending: isInventoryPending({ LastInventoryDate: box.LastInventoryDate, ItemCount: directItemCount }, cycleDays)
+      };
+
+      sendJson(res, 200, { box: boxWithCycle, items, groupedItems, events, containedBoxes });
     } catch (err) {
       console.error('Box detail failed', err);
       sendJson(res, 500, { error: (err as Error).message });

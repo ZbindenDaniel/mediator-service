@@ -1,5 +1,6 @@
 import { randomBytes } from 'crypto';
-import { query, queryOne, execute, insert, withTransaction, namedQuery, namedQueryOne, namedExecute, getPoolInstance, execBatch } from './db-client';
+import { query, queryOne, execute, insert, withTransaction, namedQuery, namedQueryOne, namedExecute, getPoolInstance } from './db-client';
+import { runMigrations } from './migrations/runner';
 import { SHOPWARE_SYNC_ENABLED } from './config';
 import { describeQuality } from '../models/quality';
 import { buildItemCategoryLookups } from '../models/item-category-lookups';
@@ -188,432 +189,8 @@ CREATE TABLE IF NOT EXISTS items (
 // ---------------------------------------------------------------------------
 
 export async function initDb(): Promise<void> {
-  console.info('[db] Initializing Postgres schema');
-
-  await execBatch(`
-CREATE TABLE IF NOT EXISTS boxes (
-  "BoxID"      TEXT PRIMARY KEY,
-  "LocationId" TEXT,
-  "Label"      TEXT,
-  "CreatedAt"  TEXT,
-  "Notes"      TEXT,
-  "PhotoPath"  TEXT,
-  "PlacedBy"   TEXT,
-  "PlacedAt"   TEXT,
-  "UpdatedAt"  TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS label_queue (
-  "Id"        SERIAL PRIMARY KEY,
-  "ItemUUID"  TEXT NOT NULL,
-  "CreatedAt" TEXT NOT NULL,
-  "Status"    TEXT NOT NULL DEFAULT 'Queued',
-  "Error"     TEXT,
-  "ClaimedAt" TEXT
-);
-ALTER TABLE label_queue ADD COLUMN IF NOT EXISTS "ClaimedAt" TEXT;
-
-CREATE TABLE IF NOT EXISTS events (
-  "Id"         SERIAL PRIMARY KEY,
-  "CreatedAt"  TEXT NOT NULL,
-  "Actor"      TEXT,
-  "EntityType" TEXT NOT NULL,
-  "EntityId"   TEXT NOT NULL,
-  "Event"      TEXT NOT NULL,
-  "Level"      TEXT NOT NULL DEFAULT 'Information',
-  "Meta"       TEXT
-);
-
-CREATE TABLE IF NOT EXISTS shopware_sync_queue (
-  "Id"            SERIAL PRIMARY KEY,
-  "CorrelationId" TEXT NOT NULL,
-  "JobType"       TEXT NOT NULL,
-  "Payload"       TEXT NOT NULL,
-  "Status"        TEXT NOT NULL DEFAULT 'queued',
-  "RetryCount"    INTEGER NOT NULL DEFAULT 0,
-  "LastError"     TEXT,
-  "LastAttemptAt" TEXT,
-  "NextAttemptAt" TEXT,
-  "CreatedAt"     TEXT NOT NULL,
-  "UpdatedAt"     TEXT NOT NULL
-);
-
-CREATE INDEX IF NOT EXISTS idx_shopware_sync_queue_status ON shopware_sync_queue("Status");
-CREATE INDEX IF NOT EXISTS idx_shopware_sync_queue_status_attempt
-  ON shopware_sync_queue ("Status", COALESCE("NextAttemptAt", '1970-01-01'), "Id");
-CREATE INDEX IF NOT EXISTS idx_shopware_sync_queue_correlation
-  ON shopware_sync_queue ("CorrelationId");
-
-CREATE TABLE IF NOT EXISTS item_refs (
-  "Artikel_Nummer"    TEXT PRIMARY KEY,
-  "Suchbegriff"       TEXT,
-  "Grafikname"        TEXT,
-  "ImageNames"        TEXT,
-  "Artikelbeschreibung" TEXT,
-  "Verkaufspreis"     REAL,
-  "Kurzbeschreibung"  TEXT,
-  "Langtext"          TEXT,
-  "Hersteller"        TEXT,
-  "Länge_mm"          INTEGER,
-  "Breite_mm"         INTEGER,
-  "Höhe_mm"           INTEGER,
-  "Gewicht_kg"        REAL,
-  "Hauptkategorien_A" TEXT,
-  "Unterkategorien_A" TEXT,
-  "Hauptkategorien_B" TEXT,
-  "Unterkategorien_B" TEXT,
-  "Veröffentlicht_Status" TEXT,
-  "Quality"           INTEGER DEFAULT NULL,
-  "Shopartikel"       INTEGER,
-  "Artikeltyp"        TEXT,
-  "Einheit"           TEXT,
-  "EntityType"        TEXT,
-  "EAN"               TEXT,
-  "ShopwareProductId" TEXT
-);
-
-CREATE TABLE IF NOT EXISTS items (
-  "ItemUUID"         TEXT PRIMARY KEY,
-  "Artikel_Nummer"   TEXT REFERENCES item_refs("Artikel_Nummer") ON DELETE SET NULL ON UPDATE CASCADE,
-  "BoxID"            TEXT REFERENCES boxes("BoxID") ON DELETE SET NULL ON UPDATE CASCADE,
-  "Location"         TEXT,
-  "UpdatedAt"        TEXT NOT NULL,
-  "Datum_erfasst"    TEXT,
-  "Auf_Lager"        INTEGER,
-  "Quality"          INTEGER DEFAULT NULL,
-  "ShopwareVariantId" TEXT,
-  "SerialNumber"     TEXT,
-  "MacAddress"       TEXT,
-  "QualityId"        INTEGER,
-  "InstanceSpecs"    TEXT
-);
-
-CREATE INDEX IF NOT EXISTS idx_items_mat ON items("Artikel_Nummer");
-CREATE INDEX IF NOT EXISTS idx_items_box ON items("BoxID");
-
-CREATE TABLE IF NOT EXISTS quality_assessments (
-  "id"               SERIAL PRIMARY KEY,
-  "tag"              TEXT NOT NULL CHECK("tag" IN ('Ersatzteil','Upcycling','Ok','Gut','Neuwertig')),
-  "value"            INTEGER NOT NULL CHECK("value" BETWEEN 1 AND 5),
-  "is_complete"      INTEGER,
-  "has_defects"      INTEGER,
-  "is_functional"    INTEGER,
-  "notes"            TEXT,
-  "reviewed_at"      TEXT NOT NULL,
-  "reviewed_by"      TEXT NOT NULL,
-  "responses"        TEXT,
-  "contract_version" TEXT,
-  "derived_specs"    TEXT
-);
-
-CREATE TABLE IF NOT EXISTS box_stubs (
-  "Id"               TEXT PRIMARY KEY,
-  "ShelfId"          TEXT NOT NULL REFERENCES boxes("BoxID"),
-  "Description"      TEXT NOT NULL,
-  "NumberLooseItems" INTEGER NOT NULL DEFAULT 0,
-  "NumberLooseBoxes" INTEGER NOT NULL DEFAULT 0,
-  "CreatedAt"        TEXT NOT NULL,
-  "CreatedBy"        TEXT NOT NULL,
-  "IsActive"         INTEGER NOT NULL DEFAULT 1,
-  "Notes"            TEXT
-);
-
-CREATE INDEX IF NOT EXISTS idx_box_stubs_shelf ON box_stubs("ShelfId");
-CREATE INDEX IF NOT EXISTS idx_box_stubs_active ON box_stubs("IsActive") WHERE "IsActive" = 1;
-
-CREATE TABLE IF NOT EXISTS item_ref_relations (
-  "Id"                   SERIAL PRIMARY KEY,
-  "ParentArtikel_Nummer" TEXT NOT NULL,
-  "ChildArtikel_Nummer"  TEXT NOT NULL,
-  "RelationType"         TEXT NOT NULL DEFAULT 'Zubehör',
-  "Notes"                TEXT,
-  "CreatedAt"            TEXT NOT NULL,
-  UNIQUE ("ParentArtikel_Nummer", "ChildArtikel_Nummer")
-);
-
-CREATE INDEX IF NOT EXISTS idx_item_ref_relations_parent ON item_ref_relations("ParentArtikel_Nummer");
-CREATE INDEX IF NOT EXISTS idx_item_ref_relations_child  ON item_ref_relations("ChildArtikel_Nummer");
-
-CREATE TABLE IF NOT EXISTS item_relations (
-  "Id"             SERIAL PRIMARY KEY,
-  "ParentItemUUID" TEXT NOT NULL,
-  "ChildItemUUID"  TEXT NOT NULL,
-  "RelationType"   TEXT NOT NULL DEFAULT 'Zubehör',
-  "Notes"          TEXT,
-  "CreatedAt"      TEXT NOT NULL,
-  "UpdatedAt"      TEXT NOT NULL,
-  UNIQUE ("ParentItemUUID", "ChildItemUUID")
-);
-
-CREATE INDEX IF NOT EXISTS idx_item_relations_parent ON item_relations("ParentItemUUID");
-CREATE INDEX IF NOT EXISTS idx_item_relations_child  ON item_relations("ChildItemUUID");
-
-CREATE TABLE IF NOT EXISTS item_attachments (
-  "Id"             SERIAL PRIMARY KEY,
-  "ItemUUID"       TEXT NOT NULL,
-  "FileName"       TEXT NOT NULL,
-  "FilePath"       TEXT NOT NULL,
-  "MimeType"       TEXT,
-  "Label"          TEXT,
-  "FileSize"       INTEGER,
-  "CreatedAt"      TEXT NOT NULL,
-  "Scope"          TEXT NOT NULL DEFAULT 'instance',
-  "Artikel_Nummer" TEXT
-);
-
-CREATE INDEX IF NOT EXISTS idx_item_attachments_item ON item_attachments("ItemUUID");
--- NB: the index on "Artikel_Nummer" is created in the additive-migration batch below,
--- after the ALTER that adds that column — creating it here would abort initDb on any
--- pre-existing DB whose item_attachments table predates the column (CREATE TABLE IF NOT
--- EXISTS is a no-op there, so the column would still be missing at this point).
-
-CREATE TABLE IF NOT EXISTS agentic_runs (
-  "Id"                 SERIAL PRIMARY KEY,
-  "Artikel_Nummer"     TEXT NOT NULL UNIQUE REFERENCES item_refs("Artikel_Nummer") ON DELETE CASCADE ON UPDATE CASCADE,
-  "SearchQuery"        TEXT,
-  "LastSearchLinksJson" TEXT,
-  "Status"             TEXT NOT NULL,
-  "LastModified"       TEXT NOT NULL,
-  "ReviewState"        TEXT NOT NULL DEFAULT 'not_required',
-  "ReviewedBy"         TEXT,
-  "LastReviewDecision" TEXT,
-  "LastReviewNotes"    TEXT,
-  "RetryCount"         INTEGER NOT NULL DEFAULT 0,
-  "NextRetryAt"        TEXT,
-  "LastError"          TEXT,
-  "LastAttemptAt"      TEXT
-);
-
-CREATE UNIQUE INDEX IF NOT EXISTS idx_agentic_runs_artikel_nummer ON agentic_runs("Artikel_Nummer");
-
-CREATE TABLE IF NOT EXISTS agentic_request_logs (
-  "UUID"                  TEXT PRIMARY KEY,
-  "Search"                TEXT,
-  "Status"                TEXT,
-  "Error"                 TEXT,
-  "CreatedAt"             TEXT NOT NULL,
-  "UpdatedAt"             TEXT NOT NULL,
-  "NotifiedAt"            TEXT,
-  "LastNotificationError" TEXT,
-  "PayloadJson"           TEXT
-);
-
-CREATE INDEX IF NOT EXISTS idx_agentic_request_logs_status ON agentic_request_logs("Status");
-
-CREATE TABLE IF NOT EXISTS agentic_run_review_history (
-  "Id"             SERIAL PRIMARY KEY,
-  "Artikel_Nummer" TEXT NOT NULL REFERENCES item_refs("Artikel_Nummer") ON DELETE CASCADE ON UPDATE CASCADE,
-  "Status"         TEXT NOT NULL,
-  "ReviewState"    TEXT NOT NULL,
-  "ReviewDecision" TEXT,
-  "ReviewNotes"    TEXT,
-  "ReviewMetadata" TEXT,
-  "ReviewedBy"     TEXT,
-  "RecordedAt"     TEXT NOT NULL
-);
-
-CREATE INDEX IF NOT EXISTS idx_agentic_run_review_history_artikel_nummer_recorded_at
-  ON agentic_run_review_history ("Artikel_Nummer", "RecordedAt", "Id");
-
--- Versioned history of an item's AI-enriched state: one row captured just before a run/rework mutates
--- the item (plus non-destructive restore rows). Powers the KI-tab diff + restore. Retention keeps the
--- last 4 per item plus the most recent approved-state snapshot (see pruneAgenticRunSnapshots).
-CREATE TABLE IF NOT EXISTS agentic_run_snapshots (
-  "Id"                  SERIAL PRIMARY KEY,
-  "Artikel_Nummer"      TEXT NOT NULL REFERENCES item_refs("Artikel_Nummer") ON DELETE CASCADE ON UPDATE CASCADE,
-  "RunId"               INTEGER,
-  "CreatedAt"           TEXT NOT NULL,
-  "Reason"              TEXT NOT NULL,
-  "CapturedReviewState" TEXT,
-  "Actor"               TEXT,
-  "TriggerReason"       TEXT,
-  "SchemaVersion"       INTEGER NOT NULL DEFAULT 1,
-  "FieldsJson"          TEXT NOT NULL
-);
-
-CREATE INDEX IF NOT EXISTS idx_agentic_run_snapshots_artikel_created
-  ON agentic_run_snapshots ("Artikel_Nummer", "CreatedAt", "Id");
-
-CREATE TABLE IF NOT EXISTS user_item_marks (
-  "Username"  TEXT NOT NULL,
-  "ItemUUID"  TEXT NOT NULL,
-  "CreatedAt" TEXT NOT NULL DEFAULT (to_char(NOW() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')),
-  "Note"      TEXT,
-  PRIMARY KEY ("Username", "ItemUUID"),
-  FOREIGN KEY ("ItemUUID") REFERENCES items("ItemUUID") ON DELETE CASCADE
-);
-
-CREATE INDEX IF NOT EXISTS idx_user_item_marks_username ON user_item_marks("Username");
-
-CREATE TABLE IF NOT EXISTS system_settings (
-  "key"   TEXT PRIMARY KEY,
-  "value" TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS printer_queues (
-  name        TEXT PRIMARY KEY,
-  device_uri  TEXT NOT NULL DEFAULT '',
-  ppd_model   TEXT NOT NULL DEFAULT '',
-  media       TEXT NOT NULL DEFAULT '',
-  description TEXT NOT NULL DEFAULT '',
-  enabled     BOOLEAN NOT NULL DEFAULT TRUE,
-  updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
--- Category taxonomy as runtime data (seeded from config/taxonomy.seed.json on first
--- boot; editable thereafter). See docs/PLANNING_TAXONOMY_EXTERNALIZATION.md (Phase 3).
-CREATE TABLE IF NOT EXISTS taxonomy_categories (
-  code           INTEGER PRIMARY KEY,
-  label_internal TEXT NOT NULL,
-  label_external TEXT NOT NULL,
-  sort_order     INTEGER NOT NULL DEFAULT 0,
-  active         BOOLEAN NOT NULL DEFAULT TRUE
-);
-
-CREATE TABLE IF NOT EXISTS taxonomy_subcategories (
-  code                    INTEGER PRIMARY KEY,
-  parent_code             INTEGER NOT NULL REFERENCES taxonomy_categories(code) ON DELETE CASCADE ON UPDATE CASCADE,
-  label_internal          TEXT NOT NULL,
-  label_external          TEXT NOT NULL,
-  sort_order              INTEGER NOT NULL DEFAULT 0,
-  active                  BOOLEAN NOT NULL DEFAULT TRUE,
-  categorizer_description TEXT,
-  intake_enabled          BOOLEAN NOT NULL DEFAULT FALSE,
-  intake_label            TEXT,
-  intake_sort_order       INTEGER,
-  aliases                 TEXT
-);
-CREATE INDEX IF NOT EXISTS idx_taxonomy_subcategories_parent ON taxonomy_subcategories(parent_code);
-`);
-
-  // Additive column migrations — safe no-ops after first run
-  await execBatch(`
-ALTER TABLE item_refs ADD COLUMN IF NOT EXISTS "LastSyncedAt" TEXT;
--- Shelf marker colour (#rrggbb) picked in the shelf notes tab; drives the box-list row accent.
-ALTER TABLE boxes ADD COLUMN IF NOT EXISTS "Color" TEXT;
-ALTER TABLE box_stubs ADD COLUMN IF NOT EXISTS "ClosedAt" TEXT;
-ALTER TABLE box_stubs ADD COLUMN IF NOT EXISTS "ClosedBy" TEXT;
-ALTER TABLE agentic_runs ADD COLUMN IF NOT EXISTS "Confidence" FLOAT;
-ALTER TABLE agentic_runs ADD COLUMN IF NOT EXISTS "SpecContractVersion" INTEGER;
-ALTER TABLE agentic_runs ADD COLUMN IF NOT EXISTS "StandardsVersion" INTEGER;
-ALTER TABLE agentic_runs ADD COLUMN IF NOT EXISTS "FindingsJson" TEXT;
-ALTER TABLE item_attachments ADD COLUMN IF NOT EXISTS "Scope" TEXT NOT NULL DEFAULT 'instance';
-ALTER TABLE item_attachments ADD COLUMN IF NOT EXISTS "Artikel_Nummer" TEXT;
--- Percentage quality range (fractions 0–1) incl. sub-assemblies; NULL = nothing weighted (models/quality-score.ts)
-ALTER TABLE items ADD COLUMN IF NOT EXISTS "QualityScoreMin" REAL;
-ALTER TABLE items ADD COLUMN IF NOT EXISTS "QualityScoreMax" REAL;
--- Grade set by hand (instance edit / "mark as spare"): recompute leaves it alone until the next assessment
-ALTER TABLE items ADD COLUMN IF NOT EXISTS "QualityManual" BOOLEAN NOT NULL DEFAULT FALSE;
--- Fixed price for this unit; NULL = base price × quality-grade factor (models/pricing.ts). Written only by
--- edit-item-instance, never by the generic item upsert, so a caller that doesn't carry it can't wipe it.
-ALTER TABLE items ADD COLUMN IF NOT EXISTS "PreisOverride" REAL;
--- Rental item: published to Shopware as the "rental" product tag (models/shop-tags.ts). Still buyable.
-ALTER TABLE item_refs ADD COLUMN IF NOT EXISTS "Mietware" BOOLEAN NOT NULL DEFAULT FALSE;
-CREATE INDEX IF NOT EXISTS idx_item_attachments_artikel ON item_attachments("Artikel_Nummer");
--- Explicit slot key for assembly relations, so it stops being overloaded onto "Notes"
--- ("Notes" stays for genuine Zubehör relation notes). All slot writes/reads target "SlotKey".
-ALTER TABLE item_relations ADD COLUMN IF NOT EXISTS "SlotKey" TEXT;
--- Raw intake scan payload (JSON), stored when the item is created at intake so the later quality
--- step can auto-resolve scan-answerable questions without the script re-sending the scan.
-ALTER TABLE items ADD COLUMN IF NOT EXISTS "IntakeScan" TEXT;
--- The graduation UUID-swap re-points an in-device component's PK to its I- id. user_item_marks
--- is the only UUID FK without ON UPDATE CASCADE, so add it (drop + re-add by discovered name)
--- to let the swap cascade cleanly instead of stranding or blocking on a mark.
-DO $do$
-DECLARE
-  fk_name text;
-BEGIN
-  SELECT tc.constraint_name INTO fk_name
-    FROM information_schema.table_constraints tc
-    JOIN information_schema.key_column_usage kcu
-      ON tc.constraint_name = kcu.constraint_name
-    WHERE tc.table_name = 'user_item_marks'
-      AND tc.constraint_type = 'FOREIGN KEY'
-      AND kcu.column_name = 'ItemUUID'
-    LIMIT 1;
-  IF fk_name IS NOT NULL THEN
-    EXECUTE format('ALTER TABLE user_item_marks DROP CONSTRAINT %I', fk_name);
-  END IF;
-  ALTER TABLE user_item_marks
-    ADD CONSTRAINT user_item_marks_item_fk
-    FOREIGN KEY ("ItemUUID") REFERENCES items("ItemUUID") ON DELETE CASCADE ON UPDATE CASCADE;
-EXCEPTION WHEN duplicate_object THEN
-  -- Constraint already re-added on a previous boot; nothing to do.
-  NULL;
-END
-$do$;
--- Convert legacy TEXT "Meta" to jsonb exactly once. Guarded so it does not rewrite the
--- table on every boot, and legacy non-JSON rows are coerced to NULL first — otherwise a
--- single malformed value makes the cast (and thus initDb) throw, aborting startup and
--- leaving the container permanently unhealthy on any pre-existing database.
-CREATE OR REPLACE FUNCTION mediator_is_valid_json(txt text) RETURNS boolean AS $fn$
-BEGIN
-  IF txt IS NULL THEN RETURN true; END IF;
-  PERFORM txt::jsonb;
-  RETURN true;
-EXCEPTION WHEN others THEN
-  RETURN false;
-END;
-$fn$ LANGUAGE plpgsql IMMUTABLE;
-
-DO $do$
-DECLARE
-  col_type text;
-BEGIN
-  SELECT data_type INTO col_type
-    FROM information_schema.columns
-    WHERE table_name = 'events' AND column_name = 'Meta';
-  IF col_type IS NOT NULL AND col_type <> 'jsonb' THEN
-    UPDATE events SET "Meta" = NULL
-      WHERE "Meta" IS NOT NULL AND NOT mediator_is_valid_json("Meta");
-    ALTER TABLE events
-      ALTER COLUMN "Meta" TYPE jsonb
-      USING CASE WHEN "Meta" IS NULL THEN NULL ELSE "Meta"::jsonb END;
-  END IF;
-END
-$do$;
-CREATE INDEX IF NOT EXISTS idx_events_meta_gin ON events USING GIN("Meta");
-
--- Multi-tenancy (Phase 2 — docs/PLANNING_TENANCY.md). Additive + behaviour-neutral:
--- a tenant registry + nullable TenantId on the PRIVATE LOGISTICS tables (items/boxes/
--- shelves/stubs/instance-quality/instance-relations/events). The SHARED CATALOGUE
--- (item_refs/item_ref_relations/agentic_runs) stays global; item_refs gets only an
--- optional ContributedByTenant for attribution. Nothing filters on these yet.
-CREATE TABLE IF NOT EXISTS tenants (
-  "Id"        TEXT PRIMARY KEY,
-  "Label"     TEXT,
-  "Active"    BOOLEAN NOT NULL DEFAULT TRUE,
-  "CreatedAt" TEXT
-);
-ALTER TABLE items              ADD COLUMN IF NOT EXISTS "TenantId" TEXT;
-ALTER TABLE boxes              ADD COLUMN IF NOT EXISTS "TenantId" TEXT;
-ALTER TABLE box_stubs          ADD COLUMN IF NOT EXISTS "TenantId" TEXT;
-ALTER TABLE item_relations     ADD COLUMN IF NOT EXISTS "TenantId" TEXT;
-ALTER TABLE quality_assessments ADD COLUMN IF NOT EXISTS "TenantId" TEXT;
-ALTER TABLE events             ADD COLUMN IF NOT EXISTS "TenantId" TEXT;
-ALTER TABLE item_refs          ADD COLUMN IF NOT EXISTS "ContributedByTenant" TEXT;
-CREATE INDEX IF NOT EXISTS idx_items_tenant  ON items("TenantId");
-CREATE INDEX IF NOT EXISTS idx_boxes_tenant  ON boxes("TenantId");
-CREATE INDEX IF NOT EXISTS idx_events_tenant ON events("TenantId");
-
--- Organisations admin (docs/PLANNING_TENANCY.md §2a): the app owns org data; Authentik only users +
--- groups, linked by group name. Sites = an org's warehouse locations (were hardcoded in
--- models/shelf-locations.ts). Site ids are global because they are encoded in shelf ids.
-ALTER TABLE tenants ADD COLUMN IF NOT EXISTS "ContactEmail"        TEXT;
-ALTER TABLE tenants ADD COLUMN IF NOT EXISTS "AuthentikGroup"      TEXT;
-ALTER TABLE tenants ADD COLUMN IF NOT EXISTS "AuthentikSuperGroup" TEXT;
-CREATE UNIQUE INDEX IF NOT EXISTS idx_tenants_authentik_group ON tenants("AuthentikGroup") WHERE "AuthentikGroup" IS NOT NULL;
-CREATE TABLE IF NOT EXISTS tenant_sites (
-  "Id"        TEXT PRIMARY KEY,
-  "TenantId"  TEXT REFERENCES tenants("Id"),
-  "Label"     TEXT NOT NULL,
-  "Floors"    JSONB NOT NULL DEFAULT '[]'::jsonb,
-  "SortOrder" INTEGER NOT NULL DEFAULT 0,
-  "CreatedAt" TEXT
-);
-`);
-
-  console.info('[db] Postgres schema ready');
+  // Schema lives in backend/migrations (ordered, recorded in schema_migrations); see its README.
+  await runMigrations();
 }
 
 // ---------------------------------------------------------------------------
@@ -945,6 +522,7 @@ SELECT
   i."QualityManual" AS "QualityManual",
   i."PreisOverride" AS "PreisOverride",
   i."ShopwareVariantId" AS "ShopwareVariantId",
+  i."ShopOrderNumber" AS "ShopOrderNumber",
   i."SerialNumber" AS "SerialNumber",
   i."MacAddress" AS "MacAddress",
   i."InstanceSpecs" AS "InstanceSpecs",
@@ -1545,6 +1123,12 @@ export async function clearItemLocation(itemUUID: string): Promise<number> {
   );
 }
 
+// Stamps a completed box/shelf inventory check (Einscannen → Abschliessen). Kept off the box
+// upsert so a regular box save can't reset it.
+export async function markBoxInventoried(boxId: string, at: string): Promise<number> {
+  return execute(`UPDATE boxes SET "LastInventoryDate"=$2 WHERE "BoxID"=$1`, [boxId, at]);
+}
+
 export async function deleteItem(itemUUID: string): Promise<number> {
   return execute(`DELETE FROM items WHERE "ItemUUID"=$1`, [itemUUID]);
 }
@@ -1599,7 +1183,11 @@ export async function bulkMoveItems(itemIds: string[], toBoxId: string, actor: s
   });
 }
 
-export async function bulkRemoveItemStock(itemIds: string[], actor: string): Promise<BulkRemoveResult[]> {
+export async function bulkRemoveItemStock(
+  itemIds: string[],
+  actor: string,
+  removalMeta: { reason?: string; note?: string } = {}
+): Promise<BulkRemoveResult[]> {
   if (!Array.isArray(itemIds) || itemIds.length === 0) return [];
   const uniqueIds = Array.from(new Set(itemIds));
 
@@ -1624,11 +1212,11 @@ export async function bulkRemoveItemStock(itemIds: string[], actor: string): Pro
       const afterQty = typeof updated?.Auf_Lager === 'number' ? updated.Auf_Lager : 0;
       const clearedBox = afterQty <= 0;
 
-      await logEvent({ Actor: actor, EntityType: 'Item', EntityId: itemId, Event: 'Removed', Meta: JSON.stringify({ fromBox: current.BoxID ?? null, before: beforeQty, after: afterQty, clearedBox }) });
+      await logEvent({ Actor: actor, EntityType: 'Item', EntityId: itemId, Event: 'Removed', Meta: JSON.stringify({ fromBox: current.BoxID ?? null, before: beforeQty, after: afterQty, clearedBox, ...removalMeta }) });
 
       try {
         const correlationId = generateShopwareCorrelationId('bulkRemoveItemStock', itemId);
-        const p = createShopwareQueuePayload({ actor, before: beforeQty, after: afterQty, clearedBox, itemUUID: itemId, trigger: 'bulk-delete-items' }, 'bulkRemoveItemStock');
+        const p = createShopwareQueuePayload({ actor, before: beforeQty, after: afterQty, clearedBox, itemUUID: itemId, trigger: 'bulk-delete-items', ...removalMeta }, 'bulkRemoveItemStock');
         await enqueueShopwareSyncJob({ CorrelationId: correlationId, JobType: 'stock-decrement', Payload: p });
       } catch (error) {
         console.error('[db] Failed to enqueue Shopware sync job for bulk stock removal', { itemId, error });
@@ -2067,18 +1655,30 @@ export async function countEvents(): Promise<number> {
   return Number(row?.c ?? 0);
 }
 
+// Dashboard aggregates are scoped to the requester's org like the event feeds: without it every org's
+// overview showed deployment-wide totals. Unrestricted requests (no login, platform admin) still see all.
 export async function countBoxes(): Promise<number> {
-  const row = await queryOne<{ c: string }>(`SELECT COUNT(*) as c FROM boxes`);
+  const row = await queryOne<{ c: string }>(
+    `SELECT COUNT(*) as c FROM boxes WHERE $1 OR COALESCE("TenantId", $3) = $2`,
+    writeScopeParams()
+  );
   return Number(row?.c ?? 0);
 }
 
 export async function countItems(): Promise<number> {
-  const row = await queryOne<{ c: string }>(`SELECT COUNT(*) as c FROM items`);
+  const row = await queryOne<{ c: string }>(
+    `SELECT COUNT(*) as c FROM items WHERE $1 OR COALESCE("TenantId", $3) = $2`,
+    writeScopeParams()
+  );
   return Number(row?.c ?? 0);
 }
 
 export async function countItemsNoBox(): Promise<number> {
-  const row = await queryOne<{ c: string }>(`SELECT COUNT(*) as c FROM items WHERE "BoxID" IS NULL OR "BoxID"=''`);
+  const row = await queryOne<{ c: string }>(
+    `SELECT COUNT(*) as c FROM items
+      WHERE ("BoxID" IS NULL OR "BoxID"='') AND ($1 OR COALESCE("TenantId", $3) = $2)`,
+    writeScopeParams()
+  );
   return Number(row?.c ?? 0);
 }
 
@@ -2086,10 +1686,12 @@ export async function listItemsForCo2(): Promise<any[]> {
   return query(
     `SELECT r."Unterkategorien_A", i."Datum_erfasst", i."Quality"
      FROM items i LEFT JOIN item_refs r ON r."Artikel_Nummer"=i."Artikel_Nummer"
-     WHERE r."Unterkategorien_A" IS NOT NULL`
+     WHERE r."Unterkategorien_A" IS NOT NULL AND ($1 OR COALESCE(i."TenantId", $3) = $2)`,
+    writeScopeParams()
   );
 }
 
+// Agentic runs and enriched references belong to the shared catalogue, so these two stay deployment-wide.
 export async function countAgenticRunsByStatus(): Promise<Array<{ status: string; c: string }>> {
   return query(
     `SELECT COALESCE(NULLIF(TRIM("Status"),''),'notStarted') AS status, COUNT(*) as c
@@ -2107,7 +1709,9 @@ export async function countEnrichedItemReferences(): Promise<number> {
 export async function sumInventoryWeightKg(): Promise<number> {
   const row = await queryOne<{ total: string }>(
     `SELECT COALESCE(SUM(COALESCE(i."Auf_Lager",0)*COALESCE(r."Gewicht_kg",0)),0) AS total
-     FROM items i LEFT JOIN item_refs r ON i."Artikel_Nummer"=r."Artikel_Nummer"`
+     FROM items i LEFT JOIN item_refs r ON i."Artikel_Nummer"=r."Artikel_Nummer"
+     WHERE $1 OR COALESCE(i."TenantId", $3) = $2`,
+    writeScopeParams()
   );
   return Number(row?.total ?? 0);
 }
@@ -2120,7 +1724,9 @@ export async function sumInventoryPriceValue(): Promise<number> {
             CAST(COALESCE(r."Quality", i."Quality") AS INTEGER) AS "Quality", i."PreisOverride" AS "PreisOverride"
        FROM items i LEFT JOIN item_refs r ON i."Artikel_Nummer"=r."Artikel_Nummer"
       WHERE COALESCE(i."Auf_Lager",0) > 0
-        AND ((r."Verkaufspreis" IS NOT NULL AND r."Verkaufspreis" > 0) OR i."PreisOverride" > 0)`
+        AND ((r."Verkaufspreis" IS NOT NULL AND r."Verkaufspreis" > 0) OR i."PreisOverride" > 0)
+        AND ($1 OR COALESCE(i."TenantId", $3) = $2)`,
+    writeScopeParams()
   );
   const config = getPricingConfig();
   let total = 0;
@@ -2364,6 +1970,7 @@ export interface TenantAdminRow extends TenantRow {
   ContactEmail: string | null;
   AuthentikGroup: string | null;
   AuthentikSuperGroup: string | null;
+  PublicStats: boolean;
 }
 
 export interface TenantSiteRow {
@@ -2397,13 +2004,26 @@ export async function insertTenant(t: {
 
 export async function updateTenant(id: string, t: {
   label: string; active: boolean; contactEmail: string | null;
-  authentikGroup: string | null; authentikSuperGroup: string | null;
+  authentikGroup: string | null; authentikSuperGroup: string | null; publicStats: boolean;
 }): Promise<number> {
   return execute(
-    `UPDATE tenants SET "Label"=$2, "Active"=$3, "ContactEmail"=$4, "AuthentikGroup"=$5, "AuthentikSuperGroup"=$6
+    `UPDATE tenants SET "Label"=$2, "Active"=$3, "ContactEmail"=$4, "AuthentikGroup"=$5, "AuthentikSuperGroup"=$6,
+            "PublicStats"=$7
      WHERE "Id"=$1`,
-    [id, t.label, t.active, t.contactEmail, t.authentikGroup, t.authentikSuperGroup]
+    [id, t.label, t.active, t.contactEmail, t.authentikGroup, t.authentikSuperGroup, t.publicStats]
   );
+}
+
+/**
+ * True only for an existing, active org that switched public stats on. Read from the DB rather than
+ * the in-memory org directory: another app instance may have changed the switch.
+ */
+export async function isPublicStatsEnabled(id: string): Promise<boolean> {
+  const row = await queryOne<{ ok: boolean }>(
+    `SELECT ("Active" AND "PublicStats") AS ok FROM tenants WHERE "Id" = $1`,
+    [id]
+  );
+  return row?.ok === true;
 }
 
 /**
@@ -3621,7 +3241,8 @@ export async function getShopwareSyncSnapshot(artikelNummer: string): Promise<Sh
             ROUND(NULLIF(r."Hauptkategorien_B", '')::NUMERIC)::INTEGER AS "hauptB",
             ROUND(NULLIF(r."Unterkategorien_B", '')::NUMERIC)::INTEGER AS "unterB",
             r."Mietware" AS "mietware",
-            COALESCE(SUM(COALESCE(i."Auf_Lager",0)),0) AS "stock"
+            -- A unit reserved for a shop order is not for sale again: publish it as 0 (no oversell).
+            COALESCE(SUM(CASE WHEN i."ShopOrderNumber" IS NULL THEN COALESCE(i."Auf_Lager",0) ELSE 0 END),0) AS "stock"
        FROM item_refs r
        LEFT JOIN items i ON i."Artikel_Nummer" = r."Artikel_Nummer"
       WHERE r."Artikel_Nummer" = $1
@@ -3640,7 +3261,10 @@ export async function getShopwareSyncSnapshot(artikelNummer: string): Promise<Sh
   // Variant grouping: itemUUID is always an axis, so each instance is its own variant. Use the variant
   // path when a ref has ≥2 instances; a single-instance ref stays a plain product (no needless parent).
   const instances = await query<{ ItemUUID: string; InstanceSpecs: string | null; Auf_Lager: number | null; Quality: number | null; PreisOverride: number | null }>(
-    `SELECT "ItemUUID", "InstanceSpecs", "Auf_Lager", "Quality", "PreisOverride" FROM items WHERE "Artikel_Nummer" = $1`,
+    `SELECT "ItemUUID", "InstanceSpecs",
+            CASE WHEN "ShopOrderNumber" IS NULL THEN "Auf_Lager" ELSE 0 END AS "Auf_Lager",
+            "Quality", "PreisOverride"
+       FROM items WHERE "Artikel_Nummer" = $1`,
     [artikelNummer]
   );
   const basePrice = row.grossPrice != null ? Number(row.grossPrice) : null;
@@ -3684,6 +3308,58 @@ export async function getShopwareSyncSnapshot(artikelNummer: string): Promise<Sh
 // Persist the resolved Shopware variant (child) id onto every instance in a variant group.
 export async function setItemShopwareVariantId(itemUUID: string, variantId: string): Promise<void> {
   await execute(`UPDATE items SET "ShopwareVariantId"=$2 WHERE "ItemUUID"=$1`, [itemUUID, variantId]);
+}
+
+// ---------------------------------------------------------------------------
+// Shop orders (shopware/orderSync.ts): reservation + book-out state lives in items."ShopOrderNumber"
+// ---------------------------------------------------------------------------
+
+export interface ShopOrderInstance {
+  ItemUUID: string;
+  Artikel_Nummer: string | null;
+  BoxID: string | null;
+  Auf_Lager: number | null;
+  Einheit: string | null;
+  ShopwareVariantId: string | null;
+  ShopwareProductId: string | null;
+  ShopOrderNumber: string | null;
+}
+
+const SHOP_ORDER_INSTANCE_COLUMNS = `i."ItemUUID", i."Artikel_Nummer", i."BoxID", i."Auf_Lager", r."Einheit",
+  i."ShopwareVariantId", r."ShopwareProductId", i."ShopOrderNumber"`;
+
+export async function listShopOrderInstances(orderNumber: string): Promise<ShopOrderInstance[]> {
+  return query<ShopOrderInstance>(
+    `SELECT ${SHOP_ORDER_INSTANCE_COLUMNS}
+       FROM items i LEFT JOIN item_refs r ON r."Artikel_Nummer" = i."Artikel_Nummer"
+      WHERE i."ShopOrderNumber" = $1
+      ORDER BY i."ItemUUID"`,
+    [orderNumber]
+  );
+}
+
+// Unreserved, in-stock units a Shopware line item can be booked to: the variant's own instance first
+// (variant = exactly one instance), else any instance of the ref whose parent product it is (single-
+// instance refs are published as a plain product). Oldest first (FIFO by Datum_erfasst).
+export async function findAvailableShopOrderInstances(productId: string, limit: number): Promise<ShopOrderInstance[]> {
+  return query<ShopOrderInstance>(
+    `SELECT ${SHOP_ORDER_INSTANCE_COLUMNS}
+       FROM items i JOIN item_refs r ON r."Artikel_Nummer" = i."Artikel_Nummer"
+      WHERE i."ShopOrderNumber" IS NULL
+        AND COALESCE(i."Auf_Lager",0) > 0
+        AND (i."ShopwareVariantId" = $1 OR r."ShopwareProductId" = $1)
+      ORDER BY CASE WHEN i."ShopwareVariantId" = $1 THEN 0 ELSE 1 END,
+               i."Datum_erfasst" ASC NULLS LAST, i."ItemUUID"
+      LIMIT $2`,
+    [productId, limit]
+  );
+}
+
+export async function setItemShopOrderNumber(itemUUID: string, orderNumber: string | null): Promise<void> {
+  await execute(
+    `UPDATE items SET "ShopOrderNumber"=$2, "UpdatedAt"=$3 WHERE "ItemUUID"=$1`,
+    [itemUUID, orderNumber, new Date().toISOString()]
+  );
 }
 
 // Resolve a snapshot from a queue job's payload. item-upsert jobs carry artikelNummer directly;

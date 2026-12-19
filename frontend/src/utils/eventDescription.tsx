@@ -1,6 +1,7 @@
 import React from 'react';
 import type { EventLog } from '../../../models';
 import { eventLabel } from '../../../models/event-labels';
+import { removalReasonLabel } from '../../../models/removal-reason';
 
 function safeParseMeta(meta: unknown): Record<string, unknown> {
   if (!meta) return {};
@@ -67,11 +68,27 @@ export function formatEventDescription(event: EventLog): React.ReactNode {
       const fromBox = str(meta.fromBox);
       const before = num(meta.before) ?? num(meta.quantityBefore);
       const after = num(meta.after) ?? num(meta.quantityAfter);
+      const reason = removalReasonLabel(meta.reason);
+      const note = str(meta.note);
+      const suffix = reason || note ? <> — {[reason, note].filter(Boolean).join(': ')}</> : null;
       if (fromBox) {
         if (before !== null && after !== null && before !== after) {
-          return <>Entnommen aus <code>{fromBox}</code> ({before} → {after})</>;
+          return <>Entnommen aus <code>{fromBox}</code> ({before} → {after}){suffix}</>;
         }
-        return <>Entnommen aus <code>{fromBox}</code></>;
+        return <>Entnommen aus <code>{fromBox}</code>{suffix}</>;
+      }
+      if (suffix) {
+        return <>Entnommen{suffix}</>;
+      }
+      break;
+    }
+
+    case 'Deleted': {
+      // Only "Falsch erfasst" removals carry a reason; plain deletes keep the generic label.
+      const reason = removalReasonLabel(meta.reason);
+      const note = str(meta.note);
+      if (reason || note) {
+        return <>Gelöscht — {[reason, note].filter(Boolean).join(': ')}</>;
       }
       break;
     }

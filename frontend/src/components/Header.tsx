@@ -5,7 +5,7 @@ import { getSimpleMode, setSimpleMode } from '../lib/simpleMode';
 import UserSettingsDialog from './UserSettingsDialog';
 import { useIdentity } from '../context/IdentityContext';
 import { Feature } from '../context/FeaturesContext';
-import { GoArchive, GoListUnordered, GoPlus, GoLog, GoSearch, GoGift, GoHash, GoTools, GoQuestion, GoPerson, GoChevronDown, GoHubot } from 'react-icons/go';
+import { GoArchive, GoListUnordered, GoPlus, GoLog, GoSearch, GoGift, GoHash, GoTools, GoQuestion, GoPerson, GoChevronDown, GoHubot, GoGraph } from 'react-icons/go';
 import { logError } from '../utils/logger';
 import { usePanelContext } from '../context/PanelContext';
 import type { Item } from '../../../models';
@@ -196,6 +196,11 @@ export default function Header() {
             <Feature name="agentic">
               <Link to="/ki" className="simple-keep" aria-label="KI-Läufe" title="KI-Läufe" onClick={() => { setNavOpen(false); setMobileShowDetail(false); }}>
                 <GoHubot aria-hidden="true" />
+              </Link>
+            </Feature>
+            <Feature name="statistics">
+              <Link to="/stats" aria-label="Statistiken" title="Statistiken" onClick={() => { setNavOpen(false); setMobileShowDetail(false); }}>
+                <GoGraph aria-hidden="true" />
               </Link>
             </Feature>
             <Feature name="logs">

@@ -834,7 +834,8 @@ export default function BoxDetail({ boxId }: Props) {
             <QrScanButton
               searchTarget={box.BoxID}
               searchLabel={box.Label ?? box.BoxID}
-              label="Finden"
+              label="Suchen"
+              textOnly
             />
             {isShelf && features['qr-scan'] && (
               <button
@@ -916,6 +917,13 @@ export default function BoxDetail({ boxId }: Props) {
                     <tr>
                       <th>Platziert von</th>
                       <td>{box.PlacedBy ?? '—'}</td>
+                    </tr>
+                    <tr>
+                      <th>Letzte Inventur</th>
+                      <td>
+                        {box.LastInventoryDate ? formatDateTime(box.LastInventoryDate) : '—'}
+                        {box.InventoryPending && <span className="box-list-inventory-due">fällig</span>}
+                      </td>
                     </tr>
                   </tbody>
                 </table>

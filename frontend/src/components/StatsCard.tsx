@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import {
   AGENTIC_RUN_STATUS_APPROVED,
   AGENTIC_RUN_STATUS_AUTO_APPROVED,
@@ -13,7 +13,10 @@ import {
 } from '../../../models';
 import type { Co2ImpactLabel } from '../../../models/co2';
 import { CO2_IMPACT_LABEL_DE } from '../../../models/co2';
-import { describeAgenticStatus } from '../lib/agenticStatusLabels';
+import { Link } from 'react-router-dom';
+import { Feature } from '../context/FeaturesContext';
+import SegmentedBar from './stats/SegmentedBar';
+import { aiStatusSegments } from './stats/aiStatusGroups';
 
 interface Counts {
   boxes: number;
@@ -39,33 +42,6 @@ interface Props {
   className?: string;
 }
 
-type PieSegment = { status: AgenticRunStatus; value: number; color: string };
-
-const PIE_STATUS_ORDER: AgenticRunStatus[] = [
-  AGENTIC_RUN_STATUS_RUNNING,
-  AGENTIC_RUN_STATUS_QUEUED,
-  AGENTIC_RUN_STATUS_REVIEW,
-  AGENTIC_RUN_STATUS_APPROVED,
-  AGENTIC_RUN_STATUS_AUTO_APPROVED,
-  AGENTIC_RUN_STATUS_CANCELLED,
-  AGENTIC_RUN_STATUS_REJECTED,
-  AGENTIC_RUN_STATUS_FAILED,
-  AGENTIC_RUN_STATUS_NOT_STARTED
-];
-
-// Same hues as before at reduced chroma to match the muted palette in styles.scss.
-const PIE_COLORS: Record<AgenticRunStatus, string> = {
-  running: '#596199',
-  queued: '#7ca5da',
-  review: '#d9aa73',
-  approved: '#66af8c',
-  auto_approved: '#7dc8a5',
-  rejected: '#ce8f6e',
-  failed: '#bc756f',
-  cancelled: '#6b7280',
-  notStarted: '#babec4'
-};
-
 function safeNumber(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
 }
@@ -79,34 +55,8 @@ function formatWeight(kg: number): string {
 export default function StatsCard({ counts, printerOk, printerReason, health, agentic, totalWeightKg, totalPriceValue, co2LabelCounts, co2ScoreSums, className }: Props) {
   const classes = ['card', className].filter(Boolean).join(' ');
 
-  const pieSegments = useMemo<PieSegment[]>(() => {
-    try {
-      const stateCounts = agentic?.stateCounts ?? {};
-      return PIE_STATUS_ORDER.map((status) => ({ status, value: safeNumber(stateCounts[status]), color: PIE_COLORS[status] }))
-        .filter((segment) => segment.value > 0);
-    } catch (error) {
-      console.warn('Failed to normalize agentic state counts for statistics chart', error);
-      return [];
-    }
-  }, [agentic?.stateCounts]);
-
-  const pieChartStyle = useMemo(() => {
-    const total = pieSegments.reduce((sum, segment) => sum + segment.value, 0);
-    if (total <= 0) {
-      return { background: 'var(--surface-2)' };
-    }
-
-    let current = 0;
-    const stops = pieSegments.map((segment) => {
-      const start = current;
-      current += (segment.value / total) * 360;
-      return `${segment.color} ${start.toFixed(2)}deg ${current.toFixed(2)}deg`;
-    });
-
-    return { background: `conic-gradient(${stops.join(', ')})` };
-  }, [pieSegments]);
-
-  const totalAgentic = pieSegments.reduce((sum, segment) => sum + segment.value, 0);
+  const aiSegments = aiStatusSegments(agentic?.stateCounts as Record<string, number> | undefined);
+  const totalAgentic = aiSegments.reduce((sum, segment) => sum + safeNumber(segment.value), 0);
   const enrichedItems = safeNumber(agentic?.enrichedItems);
 
   const approvedRuns = safeNumber(agentic?.stateCounts?.['approved' as AgenticRunStatus]);
@@ -194,29 +144,18 @@ export default function StatsCard({ counts, printerOk, printerReason, health, ag
         </div>
 
         <div className="stats-card-right">
-          <div className="agentic-stats-chart">
-            <div className="agentic-pie" style={pieChartStyle} role="img" aria-label="Verteilung der KI-Status"></div>
-            <div className="agentic-stats-summary">
-              <div>Enriched <b>{enrichedItems}</b></div>
-              <div>Ki-Läufe <b>{totalAgentic}</b></div>
-            </div>
+          {/* Was a conic-gradient pie (todo 27): close statuses were unreadable and two of its colours
+              were indistinguishable under protanopia. Same segmented bar as the stats page. */}
+          <div className="agentic-stats-summary">
+            <div>Enriched <b>{enrichedItems}</b></div>
+            <div>Ki-Läufe <b>{totalAgentic}</b></div>
           </div>
-
-          {/* TODO(agentic-overview-legend): Revisit non-hover value disclosure for touch-first devices if operators request it. */}
-          <div className="agentic-pie-legend">
-            {pieSegments.length ? pieSegments.map((segment) => {
-              const label = describeAgenticStatus(segment.status);
-              return (
-                <span
-                  key={segment.status}
-                  className="agentic-pie-legend-dot"
-                  style={{ background: segment.color }}
-                  title={`${label}: ${segment.value}`}
-                  aria-label={`${label}: ${segment.value}`}
-                ></span>
-              );
-            }) : <div className="muted">Noch keine Ki-Statusdaten</div>}
-          </div>
+          {totalAgentic > 0
+            ? <SegmentedBar segments={aiSegments} ariaLabel="KI-Läufe nach Status" />
+            : <div className="muted">Noch keine Ki-Statusdaten</div>}
+          <Feature name="statistics">
+            <Link to="/stats" className="stats-card__more">Alle Statistiken →</Link>
+          </Feature>
         </div>
       </div>
 

@@ -9,6 +9,7 @@ import {
   AGENTIC_RUN_STATUSES
 } from '../../../models';
 import { describeQuality, normalizeQuality, QUALITY_LABELS, QUALITY_MIN } from '../../../models/quality';
+import { hasMissingMeasurements } from '../../../models/measurements';
 import { describeAgenticStatus } from '../lib/agenticStatusLabels';
 import {
   clearItemListFilters,
@@ -136,6 +137,8 @@ export interface ItemListComputationOptions {
   shopPublicationFilter: ItemListFilters['shopPublicationFilter'];
   imageFilter: ItemListFilters['imageFilter'];
   priceFilter: ItemListFilters['priceFilter'];
+  // Optional (defaults to 'all') so existing callers/tests that predate it keep compiling.
+  measurementFilter?: ItemListFilters['measurementFilter'];
   sortKey: ItemListSortKey;
   sortDirection: 'asc' | 'desc';
   qualityThreshold: number;
@@ -204,6 +207,10 @@ function matchesShopPublicationFilter(
   if (filter === 'all') {
     return true;
   }
+  if (filter === 'ordered') {
+    // Picking list: units the shop-order poller reserved (still in stock, waiting to ship).
+    return group.items.some((it) => Boolean(it.ShopOrderNumber));
+  }
   const representative = group.representative;
   const itemId = group.summary.representativeItemId ?? representative?.ItemUUID ?? null;
   const shopartikelFlag = resolveBinaryFlag(representative?.Shopartikel, {
@@ -251,6 +258,7 @@ export function filterAndSortItems(options: ItemListComputationOptions): Grouped
     shopPublicationFilter,
     imageFilter,
     priceFilter,
+    measurementFilter = 'all',
     sortKey,
     sortDirection,
     qualityThreshold,
@@ -260,11 +268,15 @@ export function filterAndSortItems(options: ItemListComputationOptions): Grouped
   const searchTokens = tokenizeSearch(normalizedSearch);
   const normalizedSubcategoryName = normalizeSearchText(normalizedSubcategoryFilter);
 
-  const baseItems = placementFilter === 'unplaced'
+  const placedItems = placementFilter === 'unplaced'
     ? items.filter((it) => !it.BoxID)
     : placementFilter === 'placed'
       ? items.filter((it) => Boolean(it.BoxID))
       : items;
+  // Per unit, before grouping: a ref's group mixes ordered and free units, the picking list wants only the ordered.
+  const baseItems = shopPublicationFilter === 'ordered'
+    ? placedItems.filter((it) => Boolean(it.ShopOrderNumber))
+    : placedItems;
   const groupedItems = groupItemsForDisplay(baseItems, { logContext: 'item-list-grouping' });
   const searched = groupedItems.filter((group) => {
     const representative = group.representative;
@@ -316,6 +328,12 @@ export function filterAndSortItems(options: ItemListComputationOptions): Grouped
       : priceFilter === 'noPrice'
         ? resolveGroupPrice(group) === null
         : resolveGroupPrice(group) !== null;
+    // Dimensions/weight live on the ref, so the representative speaks for the whole group.
+    const matchesMeasurementFilter = measurementFilter === 'all'
+      ? true
+      : measurementFilter === 'missing'
+        ? hasMissingMeasurements(representative)
+        : !hasMissingMeasurements(representative);
 
     return matchesSearch
       && matchesSubcategory
@@ -325,7 +343,8 @@ export function filterAndSortItems(options: ItemListComputationOptions): Grouped
       && matchesShopPublication
       && matchesQuality
       && matchesImageFilter
-      && matchesPriceFilter;
+      && matchesPriceFilter
+      && matchesMeasurementFilter;
   });
 
   const sorted = [...searched].sort((a, b) => {
@@ -509,9 +528,10 @@ export default function ItemListPage() {
   const [entityFilter, setEntityFilter] = useState<ItemListFilters['entityFilter']>(ITEM_LIST_DEFAULT_FILTERS.entityFilter);
   const [imageFilter, setImageFilter] = useState<ItemListFilters['imageFilter']>(ITEM_LIST_DEFAULT_FILTERS.imageFilter);
   const [priceFilter, setPriceFilter] = useState<ItemListFilters['priceFilter']>(ITEM_LIST_DEFAULT_FILTERS.priceFilter);
+  const [measurementFilter, setMeasurementFilter] = useState<ItemListFilters['measurementFilter']>(ITEM_LIST_DEFAULT_FILTERS.measurementFilter);
   const [qualityThreshold, setQualityThreshold] = useState(ITEM_LIST_DEFAULT_FILTERS.qualityThreshold);
   const [qualityFilter, setQualityFilter] = useState<ItemListFilters['qualityFilter']>(ITEM_LIST_DEFAULT_FILTERS.qualityFilter);
-  const [myMarksOnly, setMyMarksOnly] = useState(ITEM_LIST_DEFAULT_FILTERS.myMarksOnly);
+  const [marksFilter, setMarksFilter] = useState(ITEM_LIST_DEFAULT_FILTERS.marksFilter);
   const { allMarkedUUIDs } = useUserMarks();
   const { categories } = useTaxonomy();
   const [filtersReady, setFiltersReady] = useState(false);
@@ -552,9 +572,10 @@ export default function ItemListPage() {
       setEntityFilter(mergedFilters.entityFilter);
       setImageFilter(mergedFilters.imageFilter);
       setPriceFilter(mergedFilters.priceFilter);
+      setMeasurementFilter(mergedFilters.measurementFilter);
       setQualityThreshold(mergedFilters.qualityThreshold);
       setQualityFilter(mergedFilters.qualityFilter);
-      setMyMarksOnly(mergedFilters.myMarksOnly);
+      setMarksFilter(mergedFilters.marksFilter);
       setIsDeepLinkFilterSession(hasUrlFilterParams);
 
       if (storedFilters) {
@@ -595,9 +616,10 @@ export default function ItemListPage() {
       setEntityFilter(ITEM_LIST_DEFAULT_FILTERS.entityFilter);
       setImageFilter(ITEM_LIST_DEFAULT_FILTERS.imageFilter);
       setPriceFilter(ITEM_LIST_DEFAULT_FILTERS.priceFilter);
+      setMeasurementFilter(ITEM_LIST_DEFAULT_FILTERS.measurementFilter);
       setQualityThreshold(ITEM_LIST_DEFAULT_FILTERS.qualityThreshold);
       setQualityFilter(ITEM_LIST_DEFAULT_FILTERS.qualityFilter);
-      setMyMarksOnly(ITEM_LIST_DEFAULT_FILTERS.myMarksOnly);
+      setMarksFilter(ITEM_LIST_DEFAULT_FILTERS.marksFilter);
       clearItemListFilters();
       setSelectedIds(new Set());
       console.info('Item list filters reset to defaults via header');
@@ -620,12 +642,13 @@ export default function ItemListPage() {
     placementFilter,
     imageFilter,
     priceFilter,
+    measurementFilter,
     entityFilter,
     sortKey,
     sortDirection,
     qualityThreshold,
     qualityFilter,
-    myMarksOnly
+    marksFilter
   }), [
     searchTerm,
     subcategoryFilter,
@@ -635,12 +658,13 @@ export default function ItemListPage() {
     placementFilter,
     imageFilter,
     priceFilter,
+    measurementFilter,
     entityFilter,
     sortKey,
     sortDirection,
     qualityThreshold,
     qualityFilter,
-    myMarksOnly
+    marksFilter
   ]);
 
   useEffect(() => {
@@ -883,15 +907,17 @@ export default function ItemListPage() {
       shopPublicationFilter: features.shopware ? shopPublicationFilter : 'all',
       imageFilter,
       priceFilter,
+      measurementFilter,
       sortKey,
       sortDirection,
       qualityThreshold,
       qualityFilter,
       subcategoryNames
     });
-    if (!myMarksOnly || !features['item-marks']) return sorted;
+    if (marksFilter === 'all' || !features['item-marks']) return sorted;
+    const wantMarked = marksFilter === 'marked';
     return sorted.filter((group) =>
-      group.items.some((item) => item.ItemUUID && allMarkedUUIDs.has(item.ItemUUID))
+      group.items.some((item) => Boolean(item.ItemUUID && allMarkedUUIDs.has(item.ItemUUID))) === wantMarked
     );
   }, [
     items,
@@ -902,6 +928,7 @@ export default function ItemListPage() {
     placementFilter,
     imageFilter,
     priceFilter,
+    measurementFilter,
     sortDirection,
     sortKey,
     stockFilter,
@@ -912,7 +939,7 @@ export default function ItemListPage() {
     features.agentic,
     features.shopware,
     features['item-marks'],
-    myMarksOnly,
+    marksFilter,
     allMarkedUUIDs
   ]);
 
@@ -1084,9 +1111,10 @@ export default function ItemListPage() {
     qualityFilter !== defaults.qualityFilter,
     imageFilter !== defaults.imageFilter,
     priceFilter !== defaults.priceFilter,
+    measurementFilter !== defaults.measurementFilter,
     features.agentic && normalizedAgenticFilter !== null,
     features.shopware && shopPublicationFilter !== defaults.shopPublicationFilter,
-    features['item-marks'] && myMarksOnly
+    features['item-marks'] && marksFilter !== defaults.marksFilter
   ].filter(Boolean).length;
 
   // Open "Weitere Filter" when restored filters include one of them — once, so it never snaps shut while editing.
@@ -1328,6 +1356,20 @@ export default function ItemListPage() {
                 </select>
               </label>
             </div>
+            <div className="filter-grid__item">
+              <label className="filter-control">
+                <span>Maße</span>
+                <select
+                  aria-label="Maße und Gewicht filtern"
+                  onChange={(event) => setMeasurementFilter(event.target.value as ItemListFilters['measurementFilter'])}
+                  value={measurementFilter}
+                >
+                  <option value="all">Alle</option>
+                  <option value="missing">Maße/Gewicht fehlen</option>
+                  <option value="complete">Vollständig</option>
+                </select>
+              </label>
+            </div>
             {features.agentic && (
             <div className="filter-grid__item">
               <div className="filter-control">
@@ -1367,20 +1409,24 @@ export default function ItemListPage() {
                   <option value="inShop">im Shop</option>
                   <option value="notPublished">nicht veröffentlicht</option>
                   <option value="noShopArticle">kein Shopartikel</option>
+                  <option value="ordered">bestellt (bereitstellen)</option>
                 </select>
               </label>
             </div>
             )}
             {features['item-marks'] && (
             <div className="filter-grid__item">
-              <label className="filter-control--checkbox">
-                <input
-                  type="checkbox"
-                  aria-label="Nur markierte Artikel anzeigen"
-                  checked={myMarksOnly}
-                  onChange={(e) => setMyMarksOnly(e.target.checked)}
-                />
-                <span>Markiert</span>
+              <label className="filter-control">
+                <span>Markierung</span>
+                <select
+                  aria-label="Markierung filtern"
+                  onChange={(event) => setMarksFilter(event.target.value as ItemListFilters['marksFilter'])}
+                  value={marksFilter}
+                >
+                  <option value="all">Alle</option>
+                  <option value="marked">markiert</option>
+                  <option value="unmarked">nicht markiert</option>
+                </select>
               </label>
             </div>
             )}

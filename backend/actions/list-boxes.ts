@@ -1,6 +1,8 @@
 // TODO(agent): add action tests.
 import type { IncomingMessage, ServerResponse } from 'http';
 import { defineHttpAction } from './index';
+import { INVENTORY_CYCLE_DAYS } from '../config';
+import { isInventoryPending } from '../../models/inventory';
 
 // TODO(agent): Consider pagination or response limiting for filtered list box queries.
 // TODO(agent): Remove `category` query param mentions from external docs after API cleanup.
@@ -38,14 +40,26 @@ const action = defineHttpAction({
         return sendJson(res, 500, { error: 'filtered list boxes unavailable' });
       }
 
-      let boxes = normalizedType ? await queryHelper.byType(normalizedType) : await queryHelper.all();
+      const rows = normalizedType ? await queryHelper.byType(normalizedType) : await queryHelper.all();
+      const now = new Date();
+      // ctx override keeps the cycle testable without touching process env
+      const cycleDays = typeof ctx.inventoryCycleDays === 'number' ? ctx.inventoryCycleDays : INVENTORY_CYCLE_DAYS;
+      let boxes = (Array.isArray(rows) ? rows : []).map((box: any) => ({
+        ...box,
+        InventoryPending: isInventoryPending(box, cycleDays, now),
+      }));
+      const pendingOnly = (url.searchParams.get('inventoryPending') ?? '').toLowerCase() === 'true';
+      if (pendingOnly) {
+        boxes = boxes.filter((box: any) => box.InventoryPending);
+      }
 
       console.log('list-boxes', {
         count: boxes.length,
         filtered: Boolean(normalizedType),
         type: normalizedType || undefined,
+        pendingOnly,
       });
-      sendJson(res, 200, { boxes });
+      sendJson(res, 200, { boxes, inventoryCycleDays: cycleDays });
     } catch (err) {
       console.error('List boxes failed', err);
       sendJson(res, 500, { error: (err as Error).message });

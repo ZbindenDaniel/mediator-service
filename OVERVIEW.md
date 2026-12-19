@@ -4,7 +4,7 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 
 ## Current focus
 - Agentic quality: AI-runs optimization phase 2 and the operator-gated instance flow — see [docs/plans/](docs/plans/README.md).
-- Shopware follow-ups: reverse stock sync from orders, backfill of pre-existing products.
+- Shopware follow-ups: live-verify the shop-order sync (#1102), backfill of pre-existing products.
 
 ## System map
 
@@ -37,13 +37,13 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 
 ## Recent changes (last 10)
 
-1092. ✅ Validate-only escalates: clear items settle, unclear ones (gap, banned phrase, grade < 5) fall through into a full run; intake conflicts stay in review → [agentic]
-1091. ✅ Fix validate-only ("Prüfen" bulk / enrol triage) landing in human `approved`: `triage` now passes the auto-approve gate → [agentic]
-1090. ✅ Made the user-settings certificate download a compact text link matching the admin page → [printing]
-1089. ✅ Added the configured print-proxy CA download to user settings beside the colour-scheme selector → [printing]
-1088. ✅ Browser printing verified end-to-end on the Raspi; nginx reference now routes every queue via `^/printers/[A-Za-z0-9_.-]+$` → [printing]
-1087. ✅ Print proxy CA downloadable: paste `ca.crt` in Drucker-Einstellungen → `GET /api/print/proxy-ca.crt`, link on "Druckserver nicht erreichbar" → [printing]
-1086. ✅ Browser print proxy basic auth (`printer.browser_user`/`_password`, write-only in admin UI) + nginx reference updated for TLS, origin map, htpasswd → [printing]
-1085. ✅ Fix label PDF rendering as www-data (Chromium `render_exit_1`: no writable HOME) + bare `host:port` proxy URL gets `http://` → [printing]
-1084. ✅ Browser print mode: backend renders the PDF, the browser sends the IPP job to an nginx CORS proxy in front of the LAN CUPS (cloud backend can't reach printers) → [printing]
-1083. ✅ Keep-busy auto-feeder only enrols/promotes refs that have an instance; ref-only refs are manual-only (KI tab, bulk queue, restart) → [agentic]
+1110. ✅ Validate-only escalates: clear items settle, unclear ones (gap, banned phrase, grade < 5) fall through into a full run; intake conflicts stay in review → [agentic]
+1109. ✅ Fix validate-only ("Prüfen" bulk / enrol triage) landing in human `approved`: `triage` now passes the auto-approve gate → [agentic]
+1108. ✅ Item list "Maße" filter (Maße/Gewicht fehlen · Vollständig) + shared `models/measurements.ts` rule; export the list to send colleagues measuring → [item-lifecycle]
+1107. ✅ Schema migrations: ordered `backend/migrations/` + `schema_migrations` table + advisory lock; `initDb()` frozen as baseline, Location backfill as 0002 → [docs-infra]
+1106. ✅ Item list no longer shows "(nicht gesetzt)" for placed items; bulk move / box move keep items' Location in sync → [storage]
+1105. ✅ Scanning a due box prompts "Inventur fällig — Jetzt prüfen / Später" (Später = quiet for that box until tomorrow) → [storage]
+1104. ✅ Box list "Inventur fällig" filter + oldest-check sort, rule from `INVENTORY_CYCLE_DAYS` (default 180) → [storage]
+1103. ✅ Einscannen: typed Artikelnummer fallback in the scanner + closing checklist (vorhanden/offen/fehlt) that stamps `LastInventoryDate` → [storage]
+1102. ✅ Shop orders sync back: placed → unit reserved (`ShopOrderNumber`, shop stock 0), shipped/completed → Entnehmen *Verkauft*, cancelled → released; "bestellt" list filter → [erp-sync]
+1101. ✅ Stats split removals by Entnahme reason (`flow.removalReasons` + per-bucket `removedByReason`), new "Ausgänge nach Grund" chart → [ui]

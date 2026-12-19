@@ -28,6 +28,30 @@ type QrScanIntent = 'add-item' | 'relocate-box' | 'shelf-add-box' | 'placement-s
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+type ScanLogInfo = { inventoryPending?: boolean; lastInventoryDate?: string | null; itemCount?: number };
+type DuePrompt = { target: QrTarget; lastInventoryDate: string | null; itemCount: number };
+
+// "Später" silences the due prompt for that box on this device until the day ends, so a box
+// that is opened many times a day doesn't nag on every scan.
+const deferKey = (boxId: string) => `inventory:deferred:${boxId}`;
+const todayStamp = () => new Date().toISOString().slice(0, 10);
+
+function isDeferredToday(boxId: string): boolean {
+  try {
+    return localStorage.getItem(deferKey(boxId)) === todayStamp();
+  } catch {
+    return false;
+  }
+}
+
+function deferToday(boxId: string): void {
+  try {
+    localStorage.setItem(deferKey(boxId), todayStamp());
+  } catch {
+    /* storage unavailable → the prompt simply shows again next time */
+  }
+}
+
 function triggerSuccessFeedback() {
   try { navigator.vibrate?.([200]); } catch { /* vibration unsupported */ }
   try {
@@ -78,6 +102,10 @@ export default function QrScannerPage() {
   const flashTimerRef = useRef<number | null>(null);
   // Blocks the detection interval for 1.5 s after a mismatch so the same wrong code isn't re-triggered while still in frame.
   const skipDetectionRef = useRef(false);
+  // Fallback when a label is damaged or the camera can't read it: type a code or an Artikelnummer.
+  const [manualValue, setManualValue] = useState('');
+  const [manualError, setManualError] = useState<string | null>(null);
+  const [duePrompt, setDuePrompt] = useState<DuePrompt | null>(null);
   const navigate = useNavigate();
 
   const showFlash = useCallback((kind: 'success' | 'error') => {
@@ -215,7 +243,7 @@ export default function QrScannerPage() {
 
   useEffect(() => () => { stopCamera(); }, [stopCamera]);
 
-  const logScan = useCallback(async (qrPayload: BoxQrPayload) => {
+  const logScan = useCallback(async (qrPayload: BoxQrPayload): Promise<ScanLogInfo | null> => {
     try {
       const res = await fetch('/api/qr-scan/log', {
         method: 'POST',
@@ -230,9 +258,11 @@ export default function QrScannerPage() {
         throw new Error(text || `HTTP ${res.status}`);
       }
       setLogErrorMessage(null);
+      return await res.json().catch(() => null) as ScanLogInfo | null;
     } catch (err) {
       logError('Failed to log QR scan', err);
       setLogErrorMessage('Scan konnte nicht protokolliert werden. Bitte später erneut versuchen.');
+      return null;
     }
   }, []);
 
@@ -255,6 +285,23 @@ export default function QrScannerPage() {
       setMessage('Navigation fehlgeschlagen. Bitte Seite manuell öffnen.');
     }
   }, [navigate]);
+
+  // Opening a box by scan: if it's due for inventory, ask first (plan Flow A) instead of navigating.
+  const openScannedEntity = useCallback(async (nextTarget: QrTarget, info: ScanLogInfo | null) => {
+    const isBox = /^[BS]-/i.test(nextTarget.id);
+    if (isBox && info?.inventoryPending && !isDeferredToday(nextTarget.id)) {
+      logger.info?.('Inventory due prompt shown', { boxId: nextTarget.id });
+      setDuePrompt({
+        target: nextTarget,
+        lastInventoryDate: info.lastInventoryDate ?? null,
+        itemCount: typeof info.itemCount === 'number' ? info.itemCount : 0,
+      });
+      setMessage('Inventur fällig');
+      return;
+    }
+    await delay(280);
+    navigateToTarget(nextTarget);
+  }, [navigateToTarget]);
 
   const navigateToReturn = useCallback((path: string, payloadData: { id: string; rawPayload: string; intent?: QrScanIntent }) => {
     try {
@@ -324,9 +371,7 @@ export default function QrScannerPage() {
           setTarget(nextTarget);
           setMessage(`${nextTarget.label} erkannt. Weiterleitung läuft…`);
           logger.info?.('QR scan resolved via callback navigation', { id, callback, path: nextTarget.path, returnTo, intent, prefix: id.slice(0, 2).toUpperCase() });
-          await logScan(normalized);
-          await delay(280);
-          navigateToTarget(nextTarget);
+          await openScannedEntity(nextTarget, await logScan(normalized));
           return;
         }
         setTarget(null);
@@ -341,9 +386,7 @@ export default function QrScannerPage() {
       setTarget(nextTarget);
       setMessage(`${nextTarget.label} erkannt. Weiterleitung läuft…`);
       logger.info?.('QR scan resolved', { id, path: nextTarget.path, intent, prefix: id.slice(0, 2).toUpperCase() });
-      await logScan(normalized);
-      await delay(280);
-      navigateToTarget(nextTarget);
+      await openScannedEntity(nextTarget, await logScan(normalized));
     } catch (err) {
       logError('QR payload validation failed', err);
       signalMismatch();
@@ -352,7 +395,7 @@ export default function QrScannerPage() {
       setStatus('error');
       setMessage(err instanceof Error ? err.message : 'Unbekannter Fehler beim Lesen des QR-Codes.');
     }
-  }, [callback, intent, logScan, navigateToReturn, navigateToTarget, resolveTarget, returnTo, searchTarget, signalSuccess, signalMismatch, stopCamera]);
+  }, [callback, intent, logScan, navigateToReturn, navigateToTarget, openScannedEntity, resolveTarget, returnTo, searchTarget, signalSuccess, signalMismatch, stopCamera]);
 
   const startScanner = useCallback(async () => {
     stopCamera();
@@ -448,6 +491,42 @@ export default function QrScannerPage() {
     navigate(-1);
   }, [intent, returnTo, navigate, stopCamera]);
 
+  const handleManualSubmit = useCallback(async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const value = manualValue.trim();
+    if (!value) return;
+    setManualError(null);
+    // Typed QR ids go through the exact same path as a camera scan (logging, search match, return).
+    if (/^[IBS]-/i.test(value)) {
+      skipDetectionRef.current = false;
+      setManualValue('');
+      await handleDecoded(JSON.stringify({ id: value }));
+      return;
+    }
+    // Anything else is an Artikelnummer. Only the item placement loop can resolve one to an instance;
+    // flows that expect a box/shelf would misread it, so they get a clear hint instead.
+    if (searchTarget || (returnTo && intent !== 'placement-scan')) {
+      setManualError('Hier bitte den Code eingeben (beginnt mit B-, S- oder I-).');
+      return;
+    }
+    stopCamera();
+    setManualValue('');
+    logger.info?.('Manual Artikelnummer entry', { artikelNummer: value, returnTo, intent });
+    if (returnTo) {
+      // nonce: typing the same Artikelnummer twice (two instances in the box) must not be deduped
+      navigate(returnTo, {
+        state: { qrReturn: { id: value, artikelNummer: value, rawPayload: '', intent, nonce: Date.now() } }
+      });
+      return;
+    }
+    navigateToTarget({ id: value, label: 'Artikel', path: `/items/${encodeURIComponent(value)}` });
+  }, [handleDecoded, intent, manualValue, navigate, navigateToTarget, returnTo, searchTarget, stopCamera]);
+
+  const notice = (() => {
+    const raw = (location.state as { notice?: unknown } | null)?.notice;
+    return typeof raw === 'string' && raw.trim() ? raw.trim() : null;
+  })();
+
   const handleNavigate = useCallback(() => {
     if (!target) {
       return;
@@ -483,12 +562,61 @@ export default function QrScannerPage() {
             </div>
           )}
         </div>
+        {notice && <p className="status success qr-scanner__notice">{notice}</p>}
         <p className={`status ${status}`}>{message}</p>
+        {!duePrompt && (
+        <form className="qr-scanner__manual" onSubmit={(e) => void handleManualSubmit(e)}>
+          <label htmlFor="qr-manual-input">Code lässt sich nicht scannen?</label>
+          <div className="qr-scanner__manual-row">
+            <input
+              id="qr-manual-input"
+              type="text"
+              inputMode="text"
+              autoComplete="off"
+              placeholder={intent === 'placement-scan' || !returnTo ? 'Artikelnummer oder Code' : 'Code (B-, S-, I-)'}
+              value={manualValue}
+              onChange={(e) => { setManualValue(e.target.value); setManualError(null); }}
+            />
+            <button type="submit" className="btn" disabled={!manualValue.trim()}>Übernehmen</button>
+          </div>
+          {manualError && <p className="error">{manualError}</p>}
+        </form>
+        )}
         {mismatchToast && (
           <p className="status scanning search-mismatch">Nicht dieser — weiter scannen</p>
         )}
         {logErrorMessage && <p className="error">{logErrorMessage}</p>}
-        {payload ? (
+        {duePrompt && (
+          <div className="qr-scanner__due" role="alertdialog" aria-labelledby="qr-due-title">
+            <h2 id="qr-due-title">Inventur fällig: {duePrompt.target.id}</h2>
+            <p>
+              {duePrompt.lastInventoryDate
+                ? `Zuletzt geprüft am ${new Date(duePrompt.lastInventoryDate).toLocaleDateString('de-CH')}.`
+                : 'Noch nie geprüft.'}{' '}
+              {duePrompt.itemCount} Artikel erfasst.
+            </p>
+            <div className="actions">
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() => navigate(`/placement/${encodeURIComponent(duePrompt.target.id)}?mode=items`)}
+              >
+                Jetzt prüfen
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  deferToday(duePrompt.target.id);
+                  navigateToTarget(duePrompt.target);
+                }}
+              >
+                Später
+              </button>
+            </div>
+          </div>
+        )}
+        {duePrompt ? null : payload ? (
           <div className="result">
             <h2>{target?.label ?? 'Scan'} {payload.id}</h2>
             <p className="result-meta">

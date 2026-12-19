@@ -2,8 +2,6 @@ import React, { useMemo, useRef, useState } from 'react';
 import { GoChecklist, GoCpu, GoDownload, GoMoveToEnd, GoPackageDependents, GoSync, GoTag, GoTrash, GoXCircle } from 'react-icons/go';
 import type { Item } from '../../../models';
 import {
-  AGENTIC_RUN_STATUS_QUEUED,
-  AGENTIC_RUN_STATUS_RUNNING,
   describeQuality,
   getCategoryLabelFromCode,
   getSubcategoryLabelFromCode
@@ -16,6 +14,8 @@ import { logger } from '../utils/logger';
 import { useIdentity } from '../context/IdentityContext';
 import { useFeatures } from '../context/FeaturesContext';
 import { readAdminToken, requestShopSync } from '../lib/shopSync';
+import { defaultKiBulkAction, groupItemsForKi, type KiBulkAction, type KiBulkGroups } from '../utils/kiBulkSelection';
+import RemovalReasonForm, { type RemovalChoice } from './item-tabs/RemovalReasonForm';
 
 // TODO(agentic): Introduce bulk agentic trigger entry point alongside relocation actions.
 // TODO(agent): Fold ERP sync UX into shared bulk action helpers once backend status polling exists.
@@ -129,61 +129,63 @@ async function readErrorMessage(response: Response): Promise<string> {
 
 type MoveContext = 'existing' | 'created';
 
-type KiAction = 'start' | 'stop';
+type KiAction = KiBulkAction;
 
 interface KiActionFormProps {
-  selectedItems: Item[];
+  groups: KiBulkGroups;
+  initialAction: KiAction;
   onChange: (action: KiAction) => void;
   onSkipSearchChange: (skipSearch: boolean) => void;
 }
 
-function KiActionForm({ selectedItems, onChange, onSkipSearchChange }: KiActionFormProps) {
-  const [action, setAction] = useState<KiAction>('start');
+// "Starten" and "Wiederholen" are separate on purpose: repeating re-runs items that may already be
+// approved, so it must be an explicit choice rather than a side effect of "start".
+export function KiActionForm({ groups, initialAction, onChange, onSkipSearchChange }: KiActionFormProps) {
+  const [action, setAction] = useState<KiAction>(initialAction);
   const [skipSearch, setSkipSearch] = useState<boolean>(false);
-
-  const startableCount = selectedItems.filter((item) =>
-    item.AgenticStatus !== AGENTIC_RUN_STATUS_RUNNING
-    && item.AgenticStatus !== AGENTIC_RUN_STATUS_QUEUED
-  ).length;
-  const stoppableCount = selectedItems.filter((item) =>
-    item.AgenticStatus === AGENTIC_RUN_STATUS_RUNNING
-    || item.AgenticStatus === AGENTIC_RUN_STATUS_QUEUED
-  ).length;
 
   function select(a: KiAction) {
     setAction(a);
     onChange(a);
   }
 
+  const options: Array<{ value: KiAction; label: string; count: number; detail: string }> = [
+    { value: 'start', label: 'Starten', count: groups.start.length, detail: `${groups.start.length} noch nie gelaufene Artikel starten` },
+    {
+      value: 'repeat',
+      label: 'Wiederholen',
+      count: groups.repeat.length,
+      detail: `${groups.repeat.length} Artikel erneut laufen lassen`
+        // Verified in result-handler: a finished re-run writes ReviewState pending (or auto_approved), and a
+        // failed one not_required — either way the ERP/shop approval gate closes until it is approved again.
+        + (groups.approvedInRepeat
+          ? ` — davon ${groups.approvedInRepeat} bereits freigegeben: verlieren die Freigabe bis zur erneuten Prüfung`
+          : '')
+    },
+    { value: 'stop', label: 'Stoppen', count: groups.stop.length, detail: `${groups.stop.length} laufende/wartende Artikel stoppen` }
+  ];
+
   return (
     <div className="ki-action-form">
-      <label className={`ki-action-form__option${action === 'start' ? ' ki-action-form__option--selected' : ''}`}>
-        <input
-          type="radio"
-          name="ki-action"
-          checked={action === 'start'}
-          onChange={() => { select('start'); }}
-        />
-        <span className="ki-action-form__option-body">
-          <span className="ki-action-form__label">Starten</span>
-          <span className="ki-action-form__count">{startableCount} Artikel starten</span>
-        </span>
-      </label>
-      {stoppableCount > 0 ? (
-        <label className={`ki-action-form__option${action === 'stop' ? ' ki-action-form__option--selected' : ''}`}>
+      {options.map((option) => (
+        <label
+          key={option.value}
+          className={`ki-action-form__option${action === option.value ? ' ki-action-form__option--selected' : ''}${option.count === 0 ? ' ki-action-form__option--disabled' : ''}`}
+        >
           <input
             type="radio"
             name="ki-action"
-            checked={action === 'stop'}
-            onChange={() => { select('stop'); }}
+            checked={action === option.value}
+            disabled={option.count === 0}
+            onChange={() => { select(option.value); }}
           />
           <span className="ki-action-form__option-body">
-            <span className="ki-action-form__label">Stoppen</span>
-            <span className="ki-action-form__count">{stoppableCount} laufende/wartende Artikel stoppen</span>
+            <span className="ki-action-form__label">{option.label}</span>
+            <span className="ki-action-form__count">{option.detail}</span>
           </span>
         </label>
-      ) : null}
-      {action === 'start' ? (
+      ))}
+      {action !== 'stop' ? (
         <label className="ki-action-form__skip-search">
           <input
             type="checkbox"
@@ -667,16 +669,10 @@ export default function BulkItemActionBar({
     }
 
     setFeedback(null);
-    kiActionRef.current = 'start';
+    const groups = groupItemsForKi(selectedItems);
+    const initialAction = defaultKiBulkAction(groups);
+    kiActionRef.current = initialAction;
     kiSkipSearchRef.current = false;
-
-    // TODO(agentic-bulk): Ensure bulk agentic triggers only use Artikel_Nummer once list payloads always include it.
-    const itemMap = new Map<string, Item>();
-    selectedItems.forEach((item) => {
-      if (item?.ItemUUID) {
-        itemMap.set(item.ItemUUID, item);
-      }
-    });
 
     let confirmed = false;
     try {
@@ -684,7 +680,8 @@ export default function BulkItemActionBar({
         title: 'KI',
         message: (
           <KiActionForm
-            selectedItems={selectedItems}
+            groups={groups}
+            initialAction={initialAction}
             onChange={(action) => { kiActionRef.current = action; }}
             onSkipSearchChange={(skip) => { kiSkipSearchRef.current = skip; }}
           />
@@ -707,145 +704,81 @@ export default function BulkItemActionBar({
       return;
     }
 
-    if ((kiActionRef.current as KiAction) === 'stop') {
-      // Stop: cancel running and queued (waiting) runs.
-      const actor = await ensureActorOrAlert({
-        context: 'bulk agentic stop',
-        resolveActor: effectiveResolveActor
-      });
-      if (!actor) {
-        setFeedback({ type: 'error', message: 'Aktion abgebrochen: Es wurde kein Benutzername angegeben.' });
-        return;
-      }
+    const action = kiActionRef.current;
+    const targets = action === 'start' ? groups.start : action === 'repeat' ? groups.repeat : groups.stop;
+    if (targets.length === 0) {
+      const emptyMessages: Record<KiAction, string> = {
+        start: 'Keine noch nie gelaufenen Artikel in der Auswahl.',
+        repeat: 'Keine abgeschlossenen KI-Läufe in der Auswahl.',
+        stop: 'Keine laufenden oder wartenden Artikel in der Auswahl.'
+      };
+      setFeedback({ type: 'info', message: emptyMessages[action] });
+      return;
+    }
 
-      const runningItems = selectedItems.filter(
-        (item) => item.AgenticStatus === AGENTIC_RUN_STATUS_RUNNING
-          || item.AgenticStatus === AGENTIC_RUN_STATUS_QUEUED
-      );
+    // Every path needs an actor except the plain start, which never needed one; asking once keeps it simple.
+    const actor = await ensureActorOrAlert({ context: `bulk agentic ${action}`, resolveActor: effectiveResolveActor });
+    if (!actor) {
+      setFeedback({ type: 'error', message: 'Aktion abgebrochen: Es wurde kein Benutzername angegeben.' });
+      return;
+    }
 
-      if (runningItems.length === 0) {
-        setFeedback({ type: 'info', message: 'Keine laufenden oder wartenden Artikel in der Auswahl.' });
-        return;
-      }
+    setIsProcessing(true);
+    const failures: string[] = [];
+    let successCount = 0;
+    const skipSearch = kiSkipSearchRef.current;
 
-      setIsProcessing(true);
-      const failures: string[] = [];
-      let successCount = 0;
-
-      try {
-        for (const item of runningItems) {
-          const artikelNummer = item.Artikel_Nummer?.trim();
-          if (!artikelNummer) {
-            failures.push(`${item.ItemUUID}: fehlende Artikel_Nummer`);
-            continue;
-          }
-          try {
-            const response = await fetch(`/api/item-refs/${encodeURIComponent(artikelNummer)}/agentic/cancel`, {
+    try {
+      for (const item of targets) {
+        const artikelNummer = (item.Artikel_Nummer ?? '').trim();
+        const artikelbeschreibung = item.Artikelbeschreibung?.trim() || artikelNummer;
+        try {
+          let response: Response;
+          if (action === 'stop') {
+            response = await fetch(`/api/item-refs/${encodeURIComponent(artikelNummer)}/agentic/cancel`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ actor, reason: 'bulk-stop' })
             });
-            if (!response.ok) {
-              const message = await readErrorMessage(response);
-              console.error('Bulk agentic stop failed', { artikelNummer, status: response.status, message });
-              failures.push(`${artikelNummer}: ${message}`);
-              continue;
+          } else if (action === 'start') {
+            response = await fetch('/api/agentic/run', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                context: 'item-list-bulk',
+                payload: { artikelNummer, artikelbeschreibung, skipSearch }
+              })
+            });
+          } else {
+            // /api/agentic/run leaves a settled run untouched (and still answers 200), so repeats need restart.
+            const restartUrl = `/api/item-refs/${encodeURIComponent(artikelNummer)}/agentic/restart`;
+            const restart = (search?: string) => fetch(restartUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ actor, skipSearch, source: 'item-list-bulk', ...(search ? { search } : {}) })
+            });
+            // Prefer the run's stored search query; only fall back to the description when none is stored,
+            // so a hand-tuned query is never overwritten by a bulk repeat.
+            response = await restart();
+            if (response.status === 400) {
+              const body = await response.clone().json().catch(() => null) as { reason?: string } | null;
+              if (body?.reason === 'missing-search-query') {
+                response = await restart(artikelbeschreibung);
+              }
             }
-            successCount += 1;
-            console.info('Bulk agentic stop dispatched', { artikelNummer });
-          } catch (requestError) {
-            console.error('Bulk agentic stop request failed', { artikelNummer, requestError });
-            failures.push(`${artikelNummer}: ${(requestError as Error).message || 'Request fehlgeschlagen'}`);
           }
-        }
-
-        if (successCount) {
-          try {
-            onClearSelection();
-            if (onActionComplete) {
-              await onActionComplete();
-            }
-          } catch (afterSuccessError) {
-            console.error('Bulk agentic stop post-success handler failed', afterSuccessError);
-          }
-        }
-
-        if (failures.length && successCount) {
-          setFeedback({
-            type: 'error',
-            message: `${successCount} Läufe gestoppt, ${failures.length} fehlgeschlagen: ${failures.slice(0, 3).join('; ')}`
-          });
-          return;
-        }
-        if (failures.length) {
-          setFeedback({ type: 'error', message: `Ki-Stop fehlgeschlagen: ${failures.slice(0, 3).join('; ')}` });
-          return;
-        }
-        setFeedback({ type: 'info', message: `${successCount} KI-Läufe gestoppt.` });
-      } finally {
-        setIsProcessing(false);
-      }
-      return;
-    }
-
-    // Start: queue new runs or re-queue finished/failed runs; already-active runs are ignored by the API.
-    setIsProcessing(true);
-    const failures: string[] = [];
-    let successCount = 0;
-
-    try {
-      for (const itemId of selectedIds) {
-        const detail = itemMap.get(itemId);
-        const artikelbeschreibung = detail?.Artikelbeschreibung?.trim()
-          || detail?.Artikel_Nummer?.trim()
-          || itemId;
-
-        if (!artikelbeschreibung) {
-          failures.push(`${itemId}: fehlende Artikelbeschreibung`);
-          continue;
-        }
-
-        let artikelNummer: string | null = null;
-        try {
-          if (typeof detail?.Artikel_Nummer === 'string') {
-            const trimmedArtikelNummer = detail.Artikel_Nummer.trim();
-            artikelNummer = trimmedArtikelNummer ? trimmedArtikelNummer : null;
-          }
-        } catch (normalizationError) {
-          logger.warn?.('Bulk agentic Artikel_Nummer normalization failed', {
-            itemId,
-            error: normalizationError
-          });
-        }
-
-        if (!artikelNummer) {
-          logger.warn?.('Bulk agentic skipped: Artikel_Nummer missing', { itemId });
-          failures.push(`${itemId}: fehlende Artikel_Nummer`);
-          continue;
-        }
-
-        try {
-          const response = await fetch('/api/agentic/run', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              context: 'item-list-bulk',
-              payload: { artikelNummer, artikelbeschreibung, skipSearch: kiSkipSearchRef.current }
-            })
-          });
 
           if (!response.ok) {
             const message = await readErrorMessage(response);
-            console.error('Bulk agentic start failed', { itemId, status: response.status, message });
-            failures.push(`${itemId}: ${message}`);
+            console.error('Bulk agentic action failed', { action, artikelNummer, status: response.status, message });
+            failures.push(`${artikelNummer}: ${message}`);
             continue;
           }
-
           successCount += 1;
-          console.info('Bulk agentic start dispatched', { itemId, artikelbeschreibung });
+          console.info('Bulk agentic action dispatched', { action, artikelNummer });
         } catch (requestError) {
-          console.error('Bulk agentic start request failed', { itemId, requestError });
-          failures.push(`${itemId}: ${(requestError as Error).message || 'Request fehlgeschlagen'}`);
+          console.error('Bulk agentic action request failed', { action, artikelNummer, requestError });
+          failures.push(`${artikelNummer}: ${(requestError as Error).message || 'Request fehlgeschlagen'}`);
         }
       }
 
@@ -860,18 +793,22 @@ export default function BulkItemActionBar({
         }
       }
 
+      const verb: Record<KiAction, string> = { start: 'gestartet', repeat: 'wiederholt', stop: 'gestoppt' };
       if (failures.length && successCount) {
         setFeedback({
           type: 'error',
-          message: `${successCount} Läufe gestartet, ${failures.length} fehlgeschlagen: ${failures.slice(0, 3).join('; ')}`
+          message: `${successCount} Läufe ${verb[action]}, ${failures.length} fehlgeschlagen: ${failures.slice(0, 3).join('; ')}`
         });
         return;
       }
       if (failures.length) {
-        setFeedback({ type: 'error', message: `Ki-Start fehlgeschlagen: ${failures.slice(0, 3).join('; ')}` });
+        setFeedback({ type: 'error', message: `KI-Aktion fehlgeschlagen: ${failures.slice(0, 3).join('; ')}` });
         return;
       }
-      setFeedback({ type: 'info', message: `Ki-Läufe für ${successCount} Artikel in die Warteschlange gestellt.` });
+      const missingNote = groups.missingArtikelNummer.length
+        ? ` (${groups.missingArtikelNummer.length} ohne Artikelnummer übersprungen)`
+        : '';
+      setFeedback({ type: 'info', message: `${successCount} KI-Läufe ${verb[action]}.${missingNote}` });
     } finally {
       setIsProcessing(false);
     }
@@ -879,7 +816,7 @@ export default function BulkItemActionBar({
 
   // Bulk "Prüfen": force the validate-only re-check on the selection, regardless of staleness —
   // re-assesses the existing data (findings + data-quality); the gate settles the sure ones and unclear
-  // ones escalate to a full run (agentic #1092). For when the self-heal sweep is correctly inert (nothing stale) but the
+  // ones escalate to a full run (agentic #1110). For when the self-heal sweep is correctly inert (nothing stale) but the
   // operator wants to run checks now.
   async function handleBulkCheck(): Promise<void> {
     if (!hasSelection) {
@@ -1123,13 +1060,19 @@ export default function BulkItemActionBar({
 
     setFeedback(null);
 
+    let removalChoice: RemovalChoice = { reason: null, note: '' };
     let confirmed = false;
     try {
       confirmed = await dialogService.confirm({
         title: 'Bestand entfernen',
         message: (
           <div className="bulk-item-action-bar__confirm-content">
-            <p>Soll der Bestand entfernt werden?</p>
+            {/* Bulk delete removes instances outright, so "Falsch erfasst" changes only the logged event. */}
+            <RemovalReasonForm
+              prompt="Soll der Bestand entfernt werden?"
+              deletesOnWrongEntry={false}
+              onChange={(choice) => { removalChoice = choice; }}
+            />
             <p>{selectionLabel}</p>
           </div>
         ),
@@ -1179,7 +1122,9 @@ export default function BulkItemActionBar({
         body: JSON.stringify({
           itemIds: selectedIds,
           actor,
-          confirm: true
+          confirm: true,
+          reason: removalChoice.reason,
+          note: removalChoice.note
         })
       });
       if (!response.ok) {
