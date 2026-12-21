@@ -15,6 +15,7 @@
     "contracts:check": "ts-node --transpile-only backend/cli/check-contracts.ts",
     "quality:recompute": "ts-node --transpile-only backend/cli/recompute-quality-scores.ts",
     "taxonomy:apply": "ts-node --transpile-only backend/cli/apply-taxonomy.ts",
+    "artikelnummer:reconcile": "ts-node --transpile-only backend/cli/reconcile-artikelnummern.ts",
     "migrate:sqlite": "node scripts/migrate-sqlite-to-postgres.js",
     "db:migrate": "ts-node --transpile-only backend/cli/migrate.ts up",
     "db:status": "ts-node --transpile-only backend/cli/migrate.ts status"
