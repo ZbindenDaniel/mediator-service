@@ -814,9 +814,9 @@ export default function BulkItemActionBar({
     }
   }
 
-  // Bulk "Prüfen": force the cheap validate-only re-check (no LLM) on the selection, regardless of
-  // staleness — re-assesses the existing data (findings + data-quality) and lets the auto-approve gate
-  // settle the sure ones. For when the self-heal sweep is correctly inert (nothing stale) but the
+  // Bulk "Prüfen": force the validate-only re-check on the selection, regardless of staleness —
+  // re-assesses the existing data (findings + data-quality); the gate settles the sure ones and unclear
+  // ones escalate to a full run (agentic #1110). For when the self-heal sweep is correctly inert (nothing stale) but the
   // operator wants to run checks now.
   async function handleBulkCheck(): Promise<void> {
     if (!hasSelection) {
@@ -831,10 +831,11 @@ export default function BulkItemActionBar({
         title: 'KI-Prüfung',
         message: (
           <div className="bulk-item-action-bar__confirm-content">
-            <p>Ausgewählte Artikel jetzt prüfen — ohne Suche/Extraktion (kein KI-Lauf)?</p>
+            <p>Ausgewählte Artikel jetzt prüfen?</p>
             <p className="muted">
-              Bewertet die vorhandenen Daten neu (fehlende Pflichtfelder, Datenqualität) und gibt eindeutig
-              gute Artikel frei. Unvollständige bleiben im Review.
+              Bewertet die vorhandenen Daten neu (fehlende Pflichtfelder, Datenqualität). Eindeutig gute
+              Artikel werden freigegeben, unklare bekommen einen KI-Lauf. Artikel mit Erfassungskonflikten
+              bleiben im Review.
             </p>
             <p>{selectionLabel}</p>
           </div>
