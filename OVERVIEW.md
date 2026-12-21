@@ -37,6 +37,7 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 
 ## Recent changes (last 10)
 
+1109. ✅ Design: per-subcategory price contracts + pricing-only re-run (dry-run, peer check, proposals) in `docs/plans/agentic-pricing.md` → [agentic]
 1108. ✅ Item list "Maße" filter (Maße/Gewicht fehlen · Vollständig) + shared `models/measurements.ts` rule; export the list to send colleagues measuring → [item-lifecycle]
 1107. ✅ Schema migrations: ordered `backend/migrations/` + `schema_migrations` table + advisory lock; `initDb()` frozen as baseline, Location backfill as 0002 → [docs-infra]
 1106. ✅ Item list no longer shows "(nicht gesetzt)" for placed items; bulk move / box move keep items' Location in sync → [storage]
@@ -46,4 +47,3 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 1102. ✅ Shop orders sync back: placed → unit reserved (`ShopOrderNumber`, shop stock 0), shipped/completed → Entnehmen *Verkauft*, cancelled → released; "bestellt" list filter → [erp-sync]
 1101. ✅ Stats split removals by Entnahme reason (`flow.removalReasons` + per-bucket `removedByReason`), new "Ausgänge nach Grund" chart → [ui]
 1100. ✅ `/stats` page: KPI tiles + Chart.js charts (stock, quality, flow, CO₂/weight, AI status), validated palette; dashboard pie → segmented bar → [ui]
-1099. ✅ Stats JSON API: `/api/stats` (own org) + `/api/public/stats?tenant=` (no login, opt-in per org); dashboard aggregates now tenant-scoped → [ui]

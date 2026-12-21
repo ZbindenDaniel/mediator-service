@@ -6,6 +6,7 @@ Day-to-day tasks are in [`todo.md`](../../todo.md).
 
 | Plan | Status |
 |---|---|
+| [agentic-pricing.md](agentic-pricing.md) | Design for discussion — price contracts per subcategory + pricing-only re-run with dry-run, peer check and proposals (todo 0z5) |
 | [instance-flow.md](instance-flow.md) | Design — reconcile intake evidence on compute devices against their reference, operator-gated (todo 53) |
 | [transport-boxes.md](transport-boxes.md) | Draft, not started — `T-` transports between locations (todo 18) |
 | [statistics.md](statistics.md) | Phases 0–2 shipped (API + `/stats` page), next: more metrics — tenant-scoped stats JSON API (internal + public, shop consumes it) + internal `/stats` page (todo 27b) |

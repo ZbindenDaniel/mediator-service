@@ -65,6 +65,7 @@
   invisible because both contract loaders swallow parse errors and return `null`. A cheap `node -e JSON.parse`
   (or `jq empty`) sweep over `contracts/**/*.json` in CI would catch the next one at commit time.
 
+0z5. **Pricing re-run for approved refs without a price** — design in [docs/plans/agentic-pricing.md](docs/plans/agentic-pricing.md) (price contracts per subcategory, pure evaluator with trace, dry-run + peer-median threshold in the KI cockpit). Blocked on the plan's open questions; then Phase 1 = evaluator + 2 seed contracts. Also folds in 59(d) (pricing targets the like-new base price).
 0z4. **AI runs: failure-aware queue** (last open phase of the AI-runs optimization; phases 1a/1b/3/4 shipped as agentic #915–918).
   Goal: when runs start failing, the queue slows down and re-queues instead of failing terminally; unchanged while healthy.
   Draft mechanism: classify failures (`infra`/`transient`/`permanent`), a DB-computed health window, a CLOSED/HALF-OPEN/OPEN
