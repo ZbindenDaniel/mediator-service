@@ -11,7 +11,7 @@ import QualityBadge from './QualityBadge';
 import ShopBadge from './ShopBadge';
 import ZubehoerBadge from './ZubehoerBadge';
 import { describeAgenticStatus } from '../lib/agenticStatusLabels';
-import { resolveGroupPrice, resolveGroupUpdatedAt, type GroupedItemDisplay } from '../lib/itemGrouping';
+import { resolveGroupPriceRange, resolveGroupUpdatedAt, type GroupedItemDisplay } from '../lib/itemGrouping';
 import type { ItemListSortKey } from '../lib/itemListFiltersStorage';
 import { logError, logger } from '../utils/logger';
 import { useFeatures } from '../context/FeaturesContext';
@@ -377,7 +377,7 @@ const isSelected = groupItemIds.length > 0 && groupItemIds.every((itemId) => sel
             const zubehoerMode = (representative as any)?.ZubehoerMode ?? null;
             const parentItemUUID = (representative as any)?.ParentItemUUID ?? null;
 
-            const price = resolveGroupPrice(group);
+            const price = resolveGroupPriceRange(group);
             const locationTag = <LocationTag item={locationItem} itemId={representativeItemId} />;
             // Another org's item: the "location" is its owner's name, not a shelf to open.
             const openLocation = representative?.LocationRedacted
@@ -388,7 +388,7 @@ const isSelected = groupItemIds.length > 0 && groupItemIds.every((itemId) => sel
                   ? () => setEntity('box', shelfId)
                   : null;
             const cells: Record<ItemListColumnKey, React.ReactNode> = {
-              price: price !== null ? price.toFixed(2) : '—',
+              price: price ? `${price.max > price.min ? 'ab ' : ''}${price.min.toFixed(2)}` : '—',
               image: (representative?.ImageNames || representative?.Grafikname) ? '✓' : '—',
               box: boxId ? (
                 <button type="button" className="link-btn" onClick={(e) => { e.stopPropagation(); setEntity('box', boxId); }}>

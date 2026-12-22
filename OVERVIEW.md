@@ -37,6 +37,7 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 
 ## Recent changes (last 10)
 
+1115. ✅ Item list shows the unit's price by condition, same as the detail page (was the as-new price); "ab" when units differ → [item-lifecycle]
 1114. ✅ Read-only customer login: Authentik group `mediator-viewer` sees only item list + detail of items in stock → [ui]
 1113. ✅ Customer logo in the header per deployment: `HEADER_LOGO=zuerich-repair` (unset = revamp wordmark), follows light/dark → [ui]
 1112. ✅ Feature-flag audit for zuerich.repair: new `inventory` flag, shop switches/Mietware follow `shopware`, public-stats switch follows `statistics` → [docs-infra]
@@ -46,4 +47,3 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 1108. ✅ Item list "Maße" filter (Maße/Gewicht fehlen · Vollständig) + shared `models/measurements.ts` rule; export the list to send colleagues measuring → [item-lifecycle]
 1107. ✅ Schema migrations: ordered `backend/migrations/` + `schema_migrations` table + advisory lock; `initDb()` frozen as baseline, Location backfill as 0002 → [docs-infra]
 1106. ✅ Item list no longer shows "(nicht gesetzt)" for placed items; bulk move / box move keep items' Location in sync → [storage]
-1105. ✅ Scanning a due box prompts "Inventur fällig — Jetzt prüfen / Später" (Später = quiet for that box until tomorrow) → [storage]

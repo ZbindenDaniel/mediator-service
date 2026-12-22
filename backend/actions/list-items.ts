@@ -4,6 +4,7 @@ import { AGENTIC_RUN_STATUSES, type AgenticRunStatus } from '../../models/agenti
 import { groupItemsForResponse } from '../lib/itemGrouping';
 import { currentIdentity } from '../lib/ownership';
 import { isViewer } from '../lib/viewer-access';
+import { getPricingConfig, instancePriceFields } from '../lib/pricing';
 import { defineHttpAction } from './index';
 
 // TODO(agent): Confirm zero-stock list filter logging remains aligned with DB query filtering.
@@ -111,8 +112,11 @@ const action = defineHttpAction({
         unplacedOnly: filters.showUnplaced ? 1 : 0
       };
 
-      const instanceItems =
+      const instanceRows =
         filters.entityFilter === 'references' ? [] : await ctx.listItemsWithFilters(bindings);
+      // The price of this unit (by condition), same as on the detail page; not the as-new base price.
+      const pricing = getPricingConfig();
+      const instanceItems = instanceRows.map((row: Record<string, unknown>) => ({ ...row, ...instancePriceFields(row, pricing) }));
       const referenceItems =
         filters.entityFilter === 'instances' ? [] : await ctx.listItemReferencesWithFilters(bindings);
       const items = [...instanceItems, ...referenceItems];
