@@ -34,6 +34,7 @@ import { query as dbQuery, withTransaction } from '../db-client';
 import { guardWrite } from '../utils/write-guard';
 import { redactItemRows, redactPeople } from '../lib/redaction';
 import { canDeleteReference, canEditReference, canWrite, currentIdentity, isUnrestricted } from '../lib/ownership';
+import { isViewer } from '../lib/viewer-access';
 import { getRowOwner } from '../db';
 import { instancePriceFields } from '../lib/pricing';
 
@@ -1094,6 +1095,8 @@ const action = defineHttpAction({
           permissions: ItemDetailResponse['permissions'];
         };
         const permissions = await resolveItemPermissions(item.TenantId, item.Artikel_Nummer);
+        // Internal history and AI review notes are not for customers; the UI hides their tabs too.
+        const internal = !isViewer(currentIdentity());
         try {
           const responseItem =
             normalisedGrafikname && normalisedGrafikname !== sanitizedItem.Grafikname
@@ -1103,9 +1106,9 @@ const action = defineHttpAction({
             item: responseItem,
             reference,
             box,
-            events,
-            agentic,
-            agenticReviewAutomation,
+            events: internal ? events : [],
+            agentic: internal ? agentic : null,
+            agenticReviewAutomation: internal ? agenticReviewAutomation : null,
             media,
             instances,
             connectedAccessories: redactItemRows(connectedAccessories as Record<string, any>[]),

@@ -68,6 +68,8 @@ export function validateTenantInput(
   if (authentikGroup && authentikGroup === authentikSuperGroup) return { error: 'Benutzer- und Admin-Gruppe müssen verschieden sein.' };
   for (const g of [authentikGroup, authentikSuperGroup]) {
     if (!g) continue;
+    // A viewer group always wins in resolveIdentity, so linking it would lock that org's staff out.
+    if (g === loadConfigTenantGroupMap().viewerGroup) return { error: `"${g}" ist die Kundengruppe (nur lesen) und kann keiner Organisation gehören.` };
     if (g === platformAdminGroup) return { error: `"${g}" ist die Plattform-Admin-Gruppe und kann keiner Organisation gehören.` };
     // A group must point at exactly one org, or a login couldn't be resolved unambiguously.
     const clash = others.find((o) => o.Id !== selfId && (o.AuthentikGroup === g || o.AuthentikSuperGroup === g));

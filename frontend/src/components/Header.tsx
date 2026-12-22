@@ -161,7 +161,7 @@ export default function Header() {
     <header className="header">
       <div className="left">
         <h1><a id="homelink" href="/"><HeaderLogo /></a></h1>
-        <nav className="header-nav" aria-label="Hauptnavigation" ref={navRef}>
+        {!identity.isViewer && <nav className="header-nav" aria-label="Hauptnavigation" ref={navRef}>
           {/* Hamburger toggle — visible only on mobile */}
           <button
             type="button"
@@ -284,7 +284,7 @@ export default function Header() {
               </div>
             )}
           </form>
-        </nav>
+        </nav>}
       </div>
       <div className="right">
         {/* A real button on single click: the double-click <div> was invisible as a control and

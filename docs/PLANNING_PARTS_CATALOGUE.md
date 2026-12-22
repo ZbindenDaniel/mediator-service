@@ -647,3 +647,66 @@ unchanged), **B** = 6d (creation — testers feel it at once), **C** = 6e–6f (
 | F1 | Work steps for 201 and 2101 (draft from 6f to rework) |
 | F2 | `refinedBy` mapping and the device-question weights next to the slot weights (part of C1) |
 | F3 | Picture per work step (SVG/photo keyed by slot keys) — later, once the steps are stable |
+
+---
+
+## 12. Part identity: manufacturer + external part number (proposed 2026-12-22, not decided, not built)
+
+### 12.1 Problem
+
+Three things get mixed up:
+
+| | Question | Where it lives | Relation |
+|---|---|---|---|
+| **Piece** | Which physical fan is this? | `items`, `C-<device article>-<subcategory>-<####>` | one device it came from |
+| **Part type** | What kind of fan is it? | `item_refs`, Artikelnummer | many pieces |
+| **Fit** | Which models does it fit? | `item_ref_relations` `Ersatzteil` | many-to-many, exists already |
+
+- **The ID looks like a type but is only an origin.** `C-104523-2132-0003` says where the piece came from. The same
+  fan out of another model gets another stem. That is fine for a label, useless for recognising the part.
+- **An article is created without a lookup.** `remove-from-device` (preset "Neuer Artikel") and `…/spare-parts/new-ref`
+  always mint a new Artikelnummer, named after the device ("Lüfter · ThinkPad T480"). The same fan from a T480 and a
+  T490 becomes two articles with separate stock, each fitting one model. The many-to-many table is there but only
+  gets used if the operator thinks of searching for the existing article.
+- **The mistake sticks.** A piece's article is write-once and articles cannot be merged.
+- **The one thing that identifies the type is not used.** The FRU is an answer in the piece's assessment and free text
+  in the new article's Langtext. Not normalised, not unique, never looked up.
+- `SparepartSlotPopup` presets Hersteller with the *device's* manufacturer.
+
+### 12.2 Proposal
+
+**Manufacturer + external part number is the lookup key for the part type. It is not the ID.**
+
+1. **On the piece:** two fields on `items`, *Hersteller* and *Externe Teilenummer*, entered on the part in Einzelteile.
+   They replace the `part_fru` question, so there is one place to enter the number.
+2. **On the article:** table `part_numbers` (`Artikel_Nummer`, `Hersteller`, `Number`, normalised copies of both),
+   unique on normalised manufacturer + number. One article can have several numbers.
+3. **Lookup on entry:** known number → "Bekannt: Artikel 000815 · Lüfter · passt in T480, T490 · 3 an Lager", and
+   Entnehmen presets that article. Unknown → new article with this number registered, named after the part
+   ("Lüfter Lenovo 01YR564"), not after the device.
+4. **Fit collects itself:** each removal adds the `Ersatzteil` link device article ↔ part article (already does).
+   Fan from T480, then from T490 → one article, two models, one stock.
+5. **Without a number:** suggest articles of the same subcategory already linked to this device model, then "neu".
+   Never matched automatically.
+
+Unchanged: part IDs (E7, E8), "article only when it leaves the device", write-once, contracts, scoring.
+
+**Why not the FRU as unique ID:** it is often missing or unreadable; one part can carry several numbers (FRU, P/N,
+supplier number), and one spare part can have several FRUs over time; it identifies a type, so two equal fans would
+collide; a typo would be baked into labels and relations; a number is only unique per manufacturer.
+
+### 12.3 Steps
+
+| Step | Content |
+|---|---|
+| 12a | Fields, `part_numbers`, normalisation (upper case, no spaces/dashes), backfill from `part_fru` answers and `Langtext.FRU`; collisions are listed, not merged |
+| 12b | Einzelteile: both fields, lookup, preset in Entnehmen; same lookup in `new-ref` (409 with the existing article instead of a second one) |
+| 12c | Review list of duplicate articles with a merge (moves pieces, numbers and fits). Needed because of write-once; the one deliberate exception |
+
+### 12.4 To decide
+
+| # | Question | Recommendation |
+|---|---|---|
+| P1 | Hersteller = brand that issued the number (Lenovo) or maker of the part (Delta)? | Whoever is printed next to the number; a second number can be added |
+| P2 | Same number, visibly different part? | Operator can still pick "neuer Artikel"; the number stays with the first one |
+| P3 | Build 12c now or only once duplicates hurt? | After 12b, depending on how many collisions the backfill lists |

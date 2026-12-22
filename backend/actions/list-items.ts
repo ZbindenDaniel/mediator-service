@@ -2,6 +2,8 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import { AGENTIC_RUN_STATUSES, type AgenticRunStatus } from '../../models/agentic-statuses';
 import { groupItemsForResponse } from '../lib/itemGrouping';
+import { currentIdentity } from '../lib/ownership';
+import { isViewer } from '../lib/viewer-access';
 import { defineHttpAction } from './index';
 
 // TODO(agent): Confirm zero-stock list filter logging remains aligned with DB query filtering.
@@ -94,6 +96,8 @@ const action = defineHttpAction({
         console.warn('Failed to log list-items zero-stock filter status', logError);
       }
       const filters = parseItemListFilters(_req);
+      // References have no stock; customers only see what is there. (Instances are in-stock only anyway.)
+      if (isViewer(currentIdentity())) filters.entityFilter = 'instances';
       const searchTerm = filters.searchTerm ? `%${filters.searchTerm.toLowerCase()}%` : null;
       const subcategoryFilter = filters.subcategoryFilter
         ? `%${filters.subcategoryFilter.toLowerCase()}%`

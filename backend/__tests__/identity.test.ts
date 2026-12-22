@@ -35,6 +35,14 @@ describe('resolveIdentity', () => {
     expect(id.role).toBe('platform-admin');
   });
 
+  it('makes a member of the viewer group a read-only customer without a tenant', () => {
+    const viewerMap = { ...MAP, viewerGroup: 'mediator-viewer' };
+    for (const groups of ['mediator-viewer', 'mediator-viewer|tenant-revamp', 'mediator-admin|mediator-viewer']) {
+      const id = resolveIdentity(req({ 'x-authentik-username': 'customer', 'x-authentik-groups': groups }), viewerMap);
+      expect(id).toMatchObject({ authenticated: true, tenant: null, role: 'viewer' });
+    }
+  });
+
   it('parses groups separated by | or ,', () => {
     const pipe = resolveIdentity(req({ 'x-authentik-username': 'u', 'x-authentik-groups': 'a|tenant-acme|b' }), MAP);
     const comma = resolveIdentity(req({ 'x-authentik-username': 'u', 'x-authentik-groups': 'a, tenant-acme, b' }), MAP);
@@ -60,6 +68,7 @@ describe('loadTenantGroupMap (env)', () => {
     resetTenantGroupMapCache();
     const m = loadTenantGroupMap();
     expect(m.platformAdminGroup).toBe('mediator-admin');
+    expect(m.viewerGroup).toBe('mediator-viewer');
     expect(m.tenants).toEqual([]);
     expect(m.defaultTenant).toBeNull();
   });

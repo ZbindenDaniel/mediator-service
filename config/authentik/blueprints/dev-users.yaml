@@ -5,6 +5,7 @@
 # The password is re-applied on every blueprint run, so a password changed in the UI is reset.
 #   dev-admin   platform admin + tenant revamp (sees Administration)
 #   dev-worker  ordinary worker of tenant revamp
+#   dev-customer  read-only customer (item list + detail)
 # Password: AUTHENTIK_DEV_PASSWORD, falling back to AUTHENTIK_BOOTSTRAP_PASSWORD (docker-compose.authentik.yml).
 version: 1
 metadata:
@@ -36,3 +37,13 @@ entries:
       password: !Env AUTHENTIK_DEV_PASSWORD
       groups:
         - !Find [authentik_core.group, [name, tenant-revamp]]
+
+  - model: authentik_core.user
+    identifiers:
+      username: dev-customer
+    attrs:
+      name: Dev Customer
+      email: dev-customer@localhost
+      password: !Env AUTHENTIK_DEV_PASSWORD
+      groups:
+        - !Find [authentik_core.group, [name, mediator-viewer]]

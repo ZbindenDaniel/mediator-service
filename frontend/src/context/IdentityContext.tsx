@@ -1,12 +1,14 @@
 import React, { createContext, PropsWithChildren, useContext, useEffect, useState } from 'react';
 import { setLoginUser } from '../lib/user';
+import { FeaturesContext, useFeatures } from './FeaturesContext';
+import { viewerFeatures } from '../lib/viewer';
 
 // Who is logged in, fetched once at boot from GET /api/whoami (Authentik forward-auth identity).
 // When authenticated, the login name replaces the free-text username everywhere (getUser()), and
 // admin UI is shown by role instead of by the ADMIN_SECRET password. Without a login (Basic Auth
 // deployments, local dev) everything behaves as before.
 
-export type Role = 'platform-admin' | 'super' | 'normal';
+export type Role = 'platform-admin' | 'super' | 'normal' | 'viewer';
 
 export interface Identity {
   authenticated: boolean;
@@ -19,6 +21,8 @@ export interface Identity {
 
 export interface IdentityContextValue extends Identity {
   isPlatformAdmin: boolean;
+  /** Read-only customer login: item list + detail only. The backend enforces it (lib/viewer-access.ts). */
+  isViewer: boolean;
 }
 
 const ANONYMOUS: IdentityContextValue = {
@@ -28,7 +32,8 @@ const ANONYMOUS: IdentityContextValue = {
   tenant: null,
   tenantLabel: null,
   role: null,
-  isPlatformAdmin: false
+  isPlatformAdmin: false,
+  isViewer: false
 };
 
 // Default = anonymous so components rendered without a provider (isolated tests) keep the
@@ -37,6 +42,7 @@ const ANONYMOUS: IdentityContextValue = {
 export const IdentityContext = createContext<IdentityContextValue>(ANONYMOUS);
 
 export function IdentityProvider({ children }: PropsWithChildren) {
+  const features = useFeatures();
   const [value, setValue] = useState<IdentityContextValue | null>(null);
 
   useEffect(() => {
@@ -54,7 +60,8 @@ export function IdentityProvider({ children }: PropsWithChildren) {
           tenant: id.tenant ?? null,
           tenantLabel: data.tenantLabel ?? null,
           role: id.role ?? null,
-          isPlatformAdmin: authenticated && id.role === 'platform-admin'
+          isPlatformAdmin: authenticated && id.role === 'platform-admin',
+          isViewer: authenticated && id.role === 'viewer'
         };
         setLoginUser(next.username ?? '');
         setValue(next);
@@ -72,7 +79,15 @@ export function IdentityProvider({ children }: PropsWithChildren) {
   // Hold rendering until known: the app reads getUser() on mount (start redirect, marks), and must
   // see the login name rather than briefly falling back to the free-text one.
   if (!value) return null;
-  return <IdentityContext.Provider value={value}>{children}</IdentityContext.Provider>;
+  // Customers get the staff features switched off, so tabs, columns and filters hide through the
+  // existing feature gates instead of a second set of role checks.
+  return (
+    <IdentityContext.Provider value={value}>
+      {value.isViewer
+        ? <FeaturesContext.Provider value={viewerFeatures(features)}>{children}</FeaturesContext.Provider>
+        : children}
+    </IdentityContext.Provider>
+  );
 }
 
 export function useIdentity(): IdentityContextValue {

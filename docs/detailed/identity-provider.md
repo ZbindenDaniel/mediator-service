@@ -67,6 +67,7 @@ name**:
 | `tenant-revamp` | tenant `revamp`, role **normal** (an ordinary worker) |
 | `tenant-revamp-admin` (the tenant's `superGroup`) | tenant `revamp`, role **super** (the tenant's admin) |
 | `mediator-admin` (the `platformAdminGroup`) | role **platform-admin** (looks after every tenant) |
+| `mediator-viewer` (the `viewerGroup`) | role **viewer**: a customer who only sees the item list and details of items in stock. Wins over every other group |
 | none of the above | the `defaultTenant` from the map, if one is set |
 
 **To add an organisation:**
@@ -77,6 +78,15 @@ name**:
    locations with floors).
 
 It's live immediately, with no restart. The org's users get their org on their next request.
+
+**To add the shared customer login:**
+
+1. In Authentik, create the user (e.g. `kunde`) and put it in the group `mediator-viewer` **only**
+   (create the group if it isn't there yet).
+2. Log in as that user in a private window: only the item list, no navigation.
+
+A user in *no* group is not a customer: with a `defaultTenant` set, they are a full operator.
+Since the login is shared, block changing its password in Authentik.
 
 **What lives where:**
 

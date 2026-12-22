@@ -50,6 +50,11 @@ entries:
     id: group-tenant-revamp-admin
     identifiers:
       name: tenant-revamp-admin
+  # Read-only customers (role viewer): item list + detail only.
+  - model: authentik_core.group
+    id: group-mediator-viewer
+    identifiers:
+      name: mediator-viewer
 
   # "Abmelden" (outpost sign_out) runs the provider's invalidation flow. The default one is empty and
   # strands the user on Authentik's own pages, still logged in there, so "Anmelden" skipped the password

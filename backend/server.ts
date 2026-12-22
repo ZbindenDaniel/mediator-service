@@ -124,6 +124,7 @@ import { createShopOrderSyncDeps } from './workers/processShopOrders';
 import { AgenticModelInvoker } from './agentic/invoker';
 import { loadTaxonomy, initTaxonomy } from './lib/taxonomy';
 import { resolveIdentity, loadConfigTenantGroupMap } from './lib/identity';
+import { isViewer, refuseViewerRequest } from './lib/viewer-access';
 import { reloadTenantsFromDb, getTenantRows, getSites } from './lib/tenants';
 import { shelfLocations } from '../models/shelf-locations';
 import { loadFeatures, isFeatureEnabled, FEATURE_KEYS } from './lib/features';
@@ -793,6 +794,15 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     if (!isRequestAllowed(req, url.pathname)) {
       sendJson(res, 401, { error: 'Unauthorized' });
       return;
+    }
+    // Customers (role viewer) are held to an allowlist here, ahead of every route, not only the actions.
+    if (isViewer(resolveIdentity(req))) {
+      const viewerAction = actions.find((a) => a.matches?.(url.pathname, req.method || 'GET'));
+      const refused = await refuseViewerRequest(req.method || 'GET', url.pathname, viewerAction?.key ?? null);
+      if (refused) {
+        sendJson(res, refused, { error: refused === 404 ? 'Not found' : 'Forbidden' });
+        return;
+      }
     }
     if (url.pathname === '/' && req.method === 'GET') {
       const p = path.join(PUBLIC_DIR, 'index.html');
