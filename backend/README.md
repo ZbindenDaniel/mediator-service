@@ -9,7 +9,7 @@ Node `http` server (no framework) — action handlers, database access, agentic 
 - `db-client.ts` — Postgres connection pool, `query`/`queryOne`/`execute`/`withTransaction`
 - `db.ts` — higher-level DB helpers and item persistence functions
 - `migrations/` — ordered schema/data migrations, applied on startup (see its README)
-- `cli/` — operator commands (`db:migrate`, `quality:recompute`, `taxonomy:apply`, …)
+- `cli/` — operator commands (`db:migrate`, `quality:recompute`, `taxonomy:apply`, `artikelnummer:reconcile`, …)
 - `importer.ts` — CSV ingestion coordinator
 - `labelpdf.ts` — PDF label rendering
 - `print.ts` — print job dispatch

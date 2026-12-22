@@ -3,6 +3,7 @@ import { query, queryOne, execute, insert, withTransaction, namedQuery, namedQue
 import { runMigrations } from './migrations/runner';
 import { SHOPWARE_SYNC_ENABLED } from './config';
 import { describeQuality } from '../models/quality';
+import { normalizeArtikelNummer } from '../models/artikel-nummer';
 import { buildItemCategoryLookups } from '../models/item-category-lookups';
 import { getFilterableSpecKeys } from './contracts/registry';
 import { getPricingConfig, instancePriceFor } from './lib/pricing';
@@ -361,7 +362,8 @@ type ItemRefRow = {
 };
 
 function prepareInstanceRow(instance: ItemInstance): ItemInstanceRow {
-  const artikelNummer = asNullableTrimmedString(instance.Artikel_Nummer);
+  // Canonical (zero-padded) form at the single write choke point, so no caller can recreate "14002" next to "014002".
+  const artikelNummer = normalizeArtikelNummer(asNullableTrimmedString(instance.Artikel_Nummer)) ?? null;
   const resolvedQuality = resolveQualityValue((instance as ItemInstance & { Quality?: unknown }).Quality, 'prepareInstanceRow');
   return {
     ItemUUID: instance.ItemUUID,
@@ -380,7 +382,7 @@ function prepareInstanceRow(instance: ItemInstance): ItemInstanceRow {
 }
 
 function prepareRefRow(ref: ItemRef): ItemRefRow {
-  const artikelNummer = asNullableTrimmedString(ref.Artikel_Nummer);
+  const artikelNummer = normalizeArtikelNummer(asNullableTrimmedString(ref.Artikel_Nummer)) || null;
   if (!artikelNummer) {
     throw new Error('Artikel_Nummer is required for item reference persistence');
   }
@@ -904,7 +906,7 @@ export async function getItemReference(artikelNummer: string): Promise<any> {
             "Veröffentlicht_Status","Quality","Shopartikel","Artikeltyp","Einheit","EntityType","ShopwareProductId",
             "Mietware"
      FROM item_refs WHERE "Artikel_Nummer" = $1`,
-    [artikelNummer]
+    [normalizeArtikelNummer(artikelNummer)]
   );
   if (!row) return null;
   return parseLangtextForRow(row as Record<string, unknown>, 'db:getItemReference');
@@ -920,7 +922,7 @@ export async function findByMaterial(artikelNummer: string): Promise<any[]> {
      LEFT JOIN agentic_runs ar ON ar."Artikel_Nummer" = NULLIF(i."Artikel_Nummer", '')
      WHERE i."Artikel_Nummer" = $1 AND COALESCE(i."Auf_Lager", 0) > 0
      ORDER BY i."UpdatedAt" DESC`,
-    [artikelNummer]
+    [normalizeArtikelNummer(artikelNummer)]
   );
   return redactItemRows(parseLangtextRows(rows as Record<string, unknown>[], 'db:findByMaterial'));
 }
@@ -1369,7 +1371,7 @@ export async function getMaxArtikelNummer(): Promise<string | null> {
 }
 
 export async function hasItemReferenceByArtikelNummer(artikelNummer: string): Promise<boolean> {
-  const normalizedArtikelNummer = typeof artikelNummer === 'string' ? artikelNummer.trim() : '';
+  const normalizedArtikelNummer = typeof artikelNummer === 'string' ? normalizeArtikelNummer(artikelNummer) : '';
   if (!normalizedArtikelNummer) return false;
   try {
     const row = await queryOne<{ ExistsFlag: number }>(

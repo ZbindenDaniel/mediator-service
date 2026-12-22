@@ -36,6 +36,7 @@ import { Op } from './ops/types';
 import { resolveStandortLabel, normalizeStandortCode } from './standort-label';
 import { formatItemIdDateSegment } from './lib/itemIds';
 import { parseLangtext } from './lib/langtext';
+import { ARTIKEL_NUMMER_WIDTH, normalizeArtikelNummer } from '../models/artikel-nummer';
 import {
   resolveCategoryLabelToCode,
   resolveSubcategoryLabelToCodeWithParent,
@@ -47,7 +48,6 @@ const DEFAULT_EINHEIT: ItemEinheit = ItemEinheit.Stk;
 // TODO(agent): Seed Artikelnummer-based ItemUUID sequences from the database for high-concurrency imports.
 const ITEM_ID_PREFIX = 'I-';
 const ID_SEQUENCE_WIDTH = 4;
-const ARTIKEL_NUMMER_WIDTH = 6;
 
 // TODO(agent): Revisit shelf BoxID validation if location normalization rules evolve.
 // TODO(agent): Expand quantity field resolution when additional column spellings surface.
@@ -845,7 +845,12 @@ function normalizeArtikelNummerValue(rawValue: unknown, rowNumber: number): Arti
     });
     return { value: compacted, mintableValue: null, status: 'invalid' };
   }
-  return { value: compacted, mintableValue: compacted, status: 'ok' };
+  // CSVs that passed through Excel lose leading zeros ("014002" → "14002"); pad back to the canonical form.
+  const canonical = normalizeArtikelNummer(compacted);
+  if (canonical !== compacted) {
+    console.info('[importer] Zero-padded Artikel_Nummer to canonical form', { rowNumber, original: compacted, normalized: canonical });
+  }
+  return { value: canonical, mintableValue: canonical, status: 'ok' };
 }
 
 // TODO(agent): Replace sequential Artikel_Nummer minting with DB-backed counters when ingestion concurrency grows.

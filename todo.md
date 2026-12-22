@@ -20,6 +20,7 @@
 
 0w. **Auto "Prüfen" for the review backlog (follow-up to agentic #1110).** Validate-only now settles clear items and escalates unclear ones, but only when someone clicks "Prüfen". Letting the self-heal sweep (`AUTO_REVIEW`) do this for non-stale review items needs a **persisted** per-item attempt counter (e.g. `AutoFixAttempts`, max 1–2), since the in-memory cooldown resets on restart and an item whose sources lack the data would loop. Items at the cap = "really needs a person" and could be listed separately in the review UI.
 
+0w. **Run the Artikelnummer reconcile in prod (item-lifecycle #1117).** After deploying, run `npm run artikelnummer:reconcile` (dry run; in the container `node dist/backend/cli/reconcile-artikelnummern.js`), check the ⚠ lines (field conflicts, a KI run kept from the unpadded ref, orphaned Shopware products), then `-- --apply`. Afterwards delete the reported orphaned Shopware products in the shop and re-check the flagged refs. Until it has run, editing a still-unpadded ref saves it under the padded number as a new ref, so don't wait long.
 0v. **Clean up items wrongly approved by validate-only (agentic #1109).** Before the fix, "Prüfen" and the enrol triage set `approved` regardless of findings. Find them with `SELECT "Artikel_Nummer" FROM agentic_runs WHERE "Status"='approved' AND "ReviewedBy"='triage'` and run "Prüfen" again on them (after deploy) so the gate re-decides `auto_approved` vs `review`.
 
 - **Cockpit counts include ref-only runs (agentic #1083 follow-up).** The feeder no longer auto-runs refs without an instance, but the cockpit's notStarted/waiting tiles still count them, and runs already `queued` before #1081 must be demoted once by SQL (`queued` + no `items` row → `notStarted`). Consider an "ohne Instanz" split in the cockpit so the backlog shows real work.
@@ -98,7 +99,7 @@
   - Categorizer `__locked` field behavior (`item-flow.md`: "Locked fields are preserved and not overwritten") is asserted nowhere in the test suite; only appears as fixture setup data.
   - `backend/actions/agentic-delete.ts` HTTP handler still has no direct test; the underlying `deleteAgenticRun` service is now covered by `test/agentic-delete-reset.test.ts` (reset clears SearchQuery; not-started decline).
 
-0q. **Ladder pricing follow-ups (agentic #1111).** (a) Watch the first weeks: how often runs end `no_ladder` (subcategory has < 3 confirmed price levels) and how often operators override the suggestion (`PriceSuggestionAccepted` meta `overridden`). (b) PR 2: auto-apply a suggestion when the trust rule holds (equal item or tight neighbours, low override rate). (c) Optional second placement call with a shuffled ladder to catch position bias. (d) `item-flow.test.ts` integration suite is fully commented out, so `loadPriceLadder` wiring in `runItemFlow` is only covered by type-checking plus the stage unit tests. (e) The bulk "Preis vorschlagen" queue is in-process; a restart drops queued suggestions (just click again).
+0q. **Ladder pricing follow-ups (agentic #1116).** (a) Watch the first weeks: how often runs end `no_ladder` (subcategory has < 3 confirmed price levels) and how often operators override the suggestion (`PriceSuggestionAccepted` meta `overridden`). (b) PR 2: auto-apply a suggestion when the trust rule holds (equal item or tight neighbours, low override rate). (c) Optional second placement call with a shuffled ladder to catch position bias. (d) `item-flow.test.ts` integration suite is fully commented out, so `loadPriceLadder` wiring in `runItemFlow` is only covered by type-checking plus the stage unit tests. (e) The bulk "Preis vorschlagen" queue is in-process; a restart drops queued suggestions (just click again).
 
 0j. **Set PRINTER_QUEUE_MARKETING env var for A4 marketing sheets.** Without it, marketing sheet print jobs fall back to `PRINTER_QUEUE`. Operators should configure this to target the A4 printer.
 
@@ -437,7 +438,7 @@
 
 ## Open Questions
 
-- **Ladder pricing size and trust (2026-12-22, agentic #1111):** ladder is capped at 10 items (one per price level). Is 10 enough for wide subcategories, and when may a suggestion be applied without a click? Decide after watching the override rate.
+- **Ladder pricing size and trust (2026-12-22, agentic #1116):** ladder is capped at 10 items (one per price level). Is 10 enough for wide subcategories, and when may a suggestion be applied without a click? Decide after watching the override rate.
 
 - **Statistics (27b):** CO₂ is a lookup-based *potential*: consumers (shop, website) must keep that wording (API ships a `method` field). If `events` pruning is ever added, it needs the `stats_monthly` rollup first (see plan).
 

@@ -17,6 +17,7 @@ export * from './agentic-orchestrator';
 export * from './box-colors';
 export * from './inventory';
 export * from './measurements';
+export * from './artikel-nummer';
 export * from './item-categories';
 export * from './default-shelf-locations';
 export * from './shelf-locations';

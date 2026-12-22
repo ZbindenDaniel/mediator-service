@@ -19,6 +19,7 @@ Shared TypeScript type definitions — the single source of truth for data shape
 - `quality.ts` / `quality-contract.ts` / `spec-contract.ts` — quality assessment and spec contract shapes
 - `quality-score.ts` — percentage quality range (weights, uncertainty, roll-up of part ranges); shared by backend store and frontend preview
 - `pricing.ts` — instance price (base price × quality-grade factor, or the instance override); config from `pricing` in `contracts/quality/general.json`
+- `artikel-nummer.ts` — canonical Artikelnummer form (`normalizeArtikelNummer`: numeric numbers zero-padded to 6 digits); applied on every ref/instance write and lookup in `backend/db.ts` and by the CSV importer
 - `measurements.ts` — measurement completeness rule (`getMissingMeasurements`: Länge/Breite/Höhe/Gewicht empty or 0); drives the item list "Maße" filter
 - `shop-tags.ts` — rules deriving the Shopware tags the mediator manages (`Mietware` → `rental`)
 - `assembly-contract.ts` — assembly (Zerlegen) contract shape + canonical slot presence values
