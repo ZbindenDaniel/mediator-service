@@ -7,6 +7,7 @@ AI enrichment pipeline — queues, orchestrates, and supervises LLM-driven metad
 - `index.ts` — public API: `beginRun`, `cancelRun`, `deleteRun`, `restartRun`, `dispatchQueuedAgenticRuns`, `resumeStaleAgenticRuns`
 - `invoker.ts` — spawns individual run execution; wires together flow stages
 - `result-handler.ts` — persists LLM results (specs, pricing, shop fields) back to item/run records
+- `provider-health.ts` — in-process flag for LLM provider auth failures (expired/invalid API key), set/cleared by `invoker.ts`, exposed on `/api/agentic/health` for the admin banner
 - `review-automation-signals.ts` — derives auto-approve/reject signals from reviewer answers
 - `config.ts` — concurrency limits, timeout thresholds, model config
 - `example-selector.ts` — selects relevant few-shot examples to inject into prompts

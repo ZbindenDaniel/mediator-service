@@ -89,7 +89,8 @@ describe('agentic health action', () => {
         queuedRuns: 2,
         runningRuns: 1,
         lastUpdatedAt: '2024-01-03T12:34:56.000Z'
-      }
+      },
+      providerAuthError: null
     });
   });
 });

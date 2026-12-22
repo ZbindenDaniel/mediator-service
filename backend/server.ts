@@ -34,7 +34,8 @@ import {
   ALT_DOC_DIRS,
   ERP_SYNC_ENABLED,
   ERP_NIGHTLY_SYNC_ENABLED,
-  ERP_NIGHTLY_SYNC_HOUR
+  ERP_NIGHTLY_SYNC_HOUR,
+  LANDING_PAGE
 } from './config';
 import type { ShopwareConfig } from './config';
 import { ingestAgenticRunsCsv, ingestCsvFile, type IngestCsvFileOptions } from './importer';
@@ -221,6 +222,10 @@ try {
     previewDir: PREVIEW_DIR,
     source: PREVIEW_DIR_SOURCE
   });
+  // Warn at startup, not on the first visitor: a mistyped LANDING_PAGE would otherwise only show as a 404.
+  if (!fs.existsSync(path.join(PUBLIC_DIR, 'landing', `${LANDING_PAGE}.html`))) {
+    console.warn(`[server] Landing page "${LANDING_PAGE}" not found in ${path.join(PUBLIC_DIR, 'landing')} (LANDING_PAGE)`);
+  }
 } catch (err) {
   console.error('Failed to initialise directories', err);
 }
@@ -796,6 +801,20 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
       } catch (err) {
         console.error('Failed to serve index.html', err);
         res.writeHead(500); return res.end('Internal error');
+      }
+    }
+
+    // Public landing page for visitors who aren't logged in: the proxy shows it in place of any page
+    // URL that fails forward-auth. Static, no data, so it stays outside PROTECTED_PREFIXES. no-store
+    // (no ETag): it is also served under other URLs' 401s, where conditional caching makes no sense.
+    if (url.pathname === '/landing' && req.method === 'GET') {
+      try {
+        const data = fs.readFileSync(path.join(PUBLIC_DIR, 'landing', `${LANDING_PAGE}.html`));
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+        return res.end(data);
+      } catch (err) {
+        console.error(`Failed to serve landing page "${LANDING_PAGE}" (LANDING_PAGE)`, err);
+        res.writeHead(404); return res.end('Not found');
       }
     }
 

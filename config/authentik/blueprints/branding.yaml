@@ -1,0 +1,97 @@
+# yaml-language-server: $schema=https://goauthentik.io/blueprints/schema.json
+#
+# Login landing page: the Authentik login is the first thing anyone sees, so it carries the brand
+# (logo, favicon, tab title, welcome title, background). Configuration only: no new public route
+# in front of the app, so the forward-auth trust model stays untouched.
+#
+# Standalone on purpose (does NOT depend on mediator.yaml): production configures the provider by
+# hand and mounts only this file. Safe to mount on every host.
+#
+# Assets live in config/authentik/branding/, mounted read-only at /media/public/branding (served by
+# Authentik at /media/public/branding/...). Swap a file in place to change the look; no re-apply needed.
+#
+# Env (authentik containers):
+#   MEDIATOR_BRAND_TITLE   shown in the tab title and the welcome line (default "revamp-IT")
+#
+# Targets Authentik 2024.12 (brand + flow fields verified against version/2024.12.3).
+version: 1
+metadata:
+  name: Mediator - login branding
+  labels:
+    blueprints.goauthentik.io/description: Branded login page (brand, login flow, background)
+entries:
+  # The default stages we reuse must exist before our flow binds them.
+  - model: authentik_blueprints.metaapplyblueprint
+    attrs:
+      identifiers:
+        name: Default - Authentication flow
+      required: true
+  - model: authentik_blueprints.metaapplyblueprint
+    attrs:
+      identifiers:
+        name: Default - Brand
+      required: true
+
+  # Own login flow instead of retitling default-authentication-flow: Authentik re-applies its default
+  # blueprints on upgrade, which would silently reset the title. The stages are the default ones
+  # (shared), so password/MFA settings and future upgrades to them still apply here.
+  - model: authentik_flows.flow
+    id: mediator-login
+    identifiers:
+      slug: mediator-login
+    attrs:
+      name: Mediator - Anmeldung
+      title: !Format ["Willkommen bei %s", !Env [MEDIATOR_BRAND_TITLE, "revamp-IT"]]
+      designation: authentication
+      authentication: none
+      layout: stacked
+      # Relative storage name → /media/public/branding/background.svg, same as an uploaded background.
+      background: branding/background.svg
+
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      order: 10
+      target: !KeyOf mediator-login
+      stage: !Find [authentik_stages_identification.identificationstage, [name, default-authentication-identification]]
+  - model: authentik_flows.flowstagebinding
+    id: mediator-login-password-binding
+    identifiers:
+      order: 20
+      target: !KeyOf mediator-login
+      stage: !Find [authentik_stages_password.passwordstage, [name, default-authentication-password]]
+    attrs:
+      re_evaluate_policies: true
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      order: 30
+      target: !KeyOf mediator-login
+      stage: !Find [authentik_stages_authenticator_validate.authenticatorvalidatestage, [name, default-authentication-mfa-validation]]
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      order: 100
+      target: !KeyOf mediator-login
+      stage: !Find [authentik_stages_user_login.userloginstage, [name, default-authentication-login]]
+  # Same "skip password if already verified" policy the default flow binds, so behaviour matches it.
+  - model: authentik_policies.policybinding
+    identifiers:
+      order: 10
+      target: !KeyOf mediator-login-password-binding
+      policy: !Find [authentik_policies_expression.expressionpolicy, [name, default-authentication-flow-password-stage]]
+    attrs:
+      failure_result: true
+
+  # The default brand serves every domain without a brand of its own (app + login domain here).
+  # Only branding fields and the login flow are set; invalidation/user-settings flows keep their values.
+  - model: authentik_brands.brand
+    identifiers:
+      domain: authentik-default
+      default: true
+    attrs:
+      branding_title: !Env [MEDIATOR_BRAND_TITLE, "revamp-IT"]
+      branding_logo: /media/public/branding/logo.svg
+      branding_favicon: /media/public/branding/favicon.svg
+      flow_authentication: !KeyOf mediator-login
+      # Replaces the whole attributes dict; German default because the app is German (users can override).
+      attributes:
+        settings:
+          locale: de

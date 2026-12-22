@@ -146,6 +146,22 @@ const ERP_MEDIA_MIRROR_SUBDIR = 'shopbilder-import';
 export const LOCAL_MEDIA_DIR = path.resolve(process.cwd(), 'dist/backend/media');
 export const MEDIA_STAGING_DIR = LOCAL_MEDIA_DIR;
 
+// Public landing page shown before login: frontend/public/landing/<name>.html, one per installation.
+// A name rather than a path: the pages ship in the image, so a host with a hand-made compose file
+// (et.zuerich.repair) only sets one value and text changes arrive with the next deploy.
+export const DEFAULT_LANDING_PAGE = 'revamp';
+export function resolveLandingPage(raw: string | undefined): string {
+  const name = (raw || '').trim().toLowerCase();
+  if (!name) return DEFAULT_LANDING_PAGE;
+  // Only a bare slug: the value becomes part of a file path.
+  if (!/^[a-z0-9-]+$/.test(name)) {
+    console.warn(`[config] LANDING_PAGE "${raw}" is not a page name (a-z, 0-9, -); using "${DEFAULT_LANDING_PAGE}"`);
+    return DEFAULT_LANDING_PAGE;
+  }
+  return name;
+}
+export const LANDING_PAGE = resolveLandingPage(process.env.LANDING_PAGE);
+
 // TODO(print-queues): Confirm per-label printer queue overrides once label routing settles for all templates.
 const resolvedQueue = (process.env.PRINTER_QUEUE || process.env.PRINTER_HOST || '').trim();
 export const PRINTER_QUEUE = resolvedQueue;
