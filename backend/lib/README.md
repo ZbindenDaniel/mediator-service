@@ -13,7 +13,6 @@ Domain service utilities — the shared logic layer between action handlers and 
 - `labelHtml.ts` / `labelTemplateLoader.ts` — label HTML generation and template resolution
 - `co2Calculator.ts` — CO₂ recovery potential scoring; `getCo2ContractInfo()` for the methodology text
 - `stats/` — stats API: `metrics.ts` (tenant-scoped aggregate queries, explicit `StatsScope`), `range.ts` (from/to/bucket), `index.ts` (metric selection by audience, `computeStats`, public response cache)
-- `priceLookup.ts` — market price lookup helpers
 - `itemGrouping.ts` — groups items for agentic response batching
 - `itemIds.ts` — item ID parsing and normalization (`I-`, `R-` prefixes)
 - `categoryLabelLookup.ts` — maps subcategory numbers to display labels

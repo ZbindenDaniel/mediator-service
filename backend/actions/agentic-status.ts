@@ -2,106 +2,19 @@ import type { IncomingMessage, ServerResponse } from 'http';
 import { defineHttpAction } from './index';
 import { AGENTIC_RUN_STATUS_APPROVED, AGENTIC_RUN_STATUS_REJECTED, type ItemRef } from '../../models';
 import { getAgenticStatus, normalizeAgenticStatusUpdate } from '../agentic';
-import { resolvePriceByCategoryAndType } from '../lib/priceLookup';
 import { resolveActor } from '../utils/actor';
+import { setAgenticRunPriceState } from '../db';
 
 // TODO(agentic-ui): Consolidate agentic status shaping once a shared typed client is available.
-// TODO(agent): Extract review-time side effects (like price defaults) into a dedicated helper to simplify reuse.
 // TODO(agentic-review-close): Add focused tests for the manual agentic review close endpoint.
 // TODO(agentic-close-not-started): Validate close flow for not-started runs after import/export restores.
 
-// TODO(agentic-review-ref): Confirm reference-only price fallback once review flows stop expecting instance payloads.
 // TODO(agentic-review-action): Revisit whether checklist-only reviews should trigger downstream automation hooks.
 // TODO(agentic-review-transitions): Keep close/final-decision transition logging aligned with review lifecycle metrics.
 // TODO(agentic-review-history-source): Add explicit source column if review history needs first-class path attribution.
 // TODO(agentic-review-noop): Consider storing an explicit review-update reason when state remains unchanged.
 // TODO(agentic-review-decision-threshold): Revisit implicit reject/approve checklist thresholding if operators request weighted scoring.
 // TODO(agentic-review-manual-updates): Revisit whether manual review should persist shop/price updates when decision is rejected.
-export async function applyPriceFallbackAfterReview(
-  artikelNummer: string,
-  ctx: {
-    getItemReference: (id: string) => Promise<ItemRef | undefined>;
-    persistItemReference?: (ref: ItemRef) => Promise<void> | void;
-  },
-  logger: Pick<Console, 'debug' | 'error' | 'info' | 'warn'> = console
-): Promise<void> {
-  const trimmedArtikelNummer = typeof artikelNummer === 'string' ? artikelNummer.trim() : '';
-  if (!trimmedArtikelNummer) {
-    logger.warn?.('[agentic-review] Missing Artikelnummer for price fallback');
-    return;
-  }
-
-  let reference: ItemRef | undefined;
-  try {
-    reference = await ctx.getItemReference(trimmedArtikelNummer);
-  } catch (error) {
-    logger.error?.('[agentic-review] Failed to load reference for Artikelnummer price lookup', {
-      artikelNummer: trimmedArtikelNummer,
-      error
-    });
-    return;
-  }
-
-  if (!reference) {
-    logger.warn?.('[agentic-review] Artikelnummer reference not found for price fallback', {
-      artikelNummer: trimmedArtikelNummer
-    });
-    return;
-  }
-
-  if (typeof reference.Verkaufspreis === 'number' && Number.isFinite(reference.Verkaufspreis)) {
-    logger.debug?.('[agentic-review] Skipping price fallback because Artikelnummer already has a price', {
-      artikelNummer: reference.Artikel_Nummer ?? trimmedArtikelNummer,
-      verkaufspreis: reference.Verkaufspreis
-    });
-    return;
-  }
-
-  const fallbackPrice = resolvePriceByCategoryAndType(
-    {
-      hauptkategorien: [reference.Hauptkategorien_A, reference.Hauptkategorien_B],
-      unterkategorien: [reference.Unterkategorien_A, reference.Unterkategorien_B],
-      artikeltyp: reference.Artikeltyp
-    },
-    logger
-  );
-
-  if (fallbackPrice === null) {
-    logger.info?.('[agentic-review] No fallback price resolved during Artikelnummer review completion', {
-      artikelNummer: reference.Artikel_Nummer ?? trimmedArtikelNummer,
-      hauptkategorien: [reference.Hauptkategorien_A, reference.Hauptkategorien_B],
-      unterkategorien: [reference.Unterkategorien_A, reference.Unterkategorien_B],
-      artikeltyp: reference.Artikeltyp ?? null
-    });
-    return;
-  }
-
-  if (typeof ctx.persistItemReference !== 'function') {
-    logger.error?.('[agentic-review] Persistence helper unavailable; cannot apply fallback price', {
-      artikelNummer: reference.Artikel_Nummer ?? trimmedArtikelNummer
-    });
-    return;
-  }
-
-  try {
-    const updatedReference: ItemRef = {
-      ...reference,
-      Verkaufspreis: fallbackPrice
-    };
-    await ctx.persistItemReference(updatedReference);
-    logger.info?.('[agentic-review] Applied fallback sale price after Artikelnummer review', {
-      artikelNummer: reference.Artikel_Nummer ?? trimmedArtikelNummer,
-      appliedPrice: fallbackPrice
-    });
-  } catch (error) {
-    logger.error?.('[agentic-review] Failed to persist fallback sale price after review', {
-      artikelNummer: reference.Artikel_Nummer ?? trimmedArtikelNummer,
-      error
-    });
-  }
-}
-
-// TODO(agentic-review-prune): Extend spec pruning beyond Langtext once additional structured specification fields are introduced.
 export async function pruneUnneededSpecsAfterReview(
   artikelNummer: string,
   unneededSpec: string[],
@@ -986,13 +899,16 @@ const action = defineHttpAction({
         console.error('Failed to apply manual review reference updates for Artikelnummer', err);
       }
 
-      if (decision === 'approved') {
+      // Ladder pricing: a price set in the review wizard (pre-filled with the suggestion) confirms it.
+      if (hasManualPriceFeedback && decision === 'approved') {
         try {
-          await applyPriceFallbackAfterReview(artikelNummer, ctx, console);
+          await setAgenticRunPriceState(artikelNummer, 'confirmed');
         } catch (err) {
-          console.error('Failed to apply fallback sale price after review for Artikelnummer', err);
+          console.error('Failed to mark price suggestion confirmed after review for Artikelnummer', err);
         }
+      }
 
+      if (decision === 'approved') {
         if (Object.keys(specValues).length > 0) {
           try {
             await applySpecValuesAfterReview(artikelNummer, specValues, ctx, console);

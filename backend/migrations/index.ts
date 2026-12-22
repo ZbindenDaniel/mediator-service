@@ -3,8 +3,10 @@
 import type { Migration } from './types';
 import baseline from './0001_baseline';
 import backfillItemLocation from './0002_backfill_item_location';
+import agenticRunPriceSuggestion from './0003_agentic_run_price_suggestion';
 
 export const migrations: Migration[] = [
   baseline,
   backfillItemLocation,
+  agenticRunPriceSuggestion,
 ];

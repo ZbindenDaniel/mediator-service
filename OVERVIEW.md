@@ -37,6 +37,7 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 
 ## Recent changes (last 10)
 
+1116. ✅ Ladder pricing: AI places the item among confirmed-price items of its subcategory, suggestion lives on the run and is confirmed in review / KI tab / bulk "Preis"; parts price fallback removed → [agentic]
 1115. ✅ Item list shows the unit's price by condition, same as the detail page (was the as-new price); "ab" when units differ → [item-lifecycle]
 1114. ✅ Read-only customer login: Authentik group `mediator-viewer` sees only item list + detail of items in stock → [ui]
 1113. ✅ Customer logo in the header per deployment: `HEADER_LOGO=zuerich-repair` (unset = revamp wordmark), follows light/dark → [ui]
@@ -46,4 +47,3 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 1109. ✅ Fix validate-only ("Prüfen" bulk / enrol triage) landing in human `approved`: `triage` now passes the auto-approve gate → [agentic]
 1108. ✅ Item list "Maße" filter (Maße/Gewicht fehlen · Vollständig) + shared `models/measurements.ts` rule; export the list to send colleagues measuring → [item-lifecycle]
 1107. ✅ Schema migrations: ordered `backend/migrations/` + `schema_migrations` table + advisory lock; `initDb()` frozen as baseline, Location backfill as 0002 → [docs-infra]
-1106. ✅ Item list no longer shows "(nicht gesetzt)" for placed items; bulk move / box move keep items' Location in sync → [storage]

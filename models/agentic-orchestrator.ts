@@ -1,5 +1,6 @@
 import type { AgenticRun } from './agentic-run';
 import type { Finding } from './agentic-findings';
+import type { PriceState, PriceTrace } from './price-suggestion';
 
 // TODO(agent): Monitor requestId propagation for model invocations to ensure downstream logging stays consistent.
 
@@ -172,4 +173,10 @@ export interface AgenticResultPayload extends Record<string, unknown> {
   standardsVersion?: number | null;
   /** Deterministic review findings for this run (review-by-exception); persisted as FindingsJson. */
   findings?: Finding[];
+  /** Ladder-pricing outcome; stored on the run (PriceSuggestion/PriceState/PriceTraceJson), never on the ref. */
+  priceSuggestion?: {
+    state: PriceState;
+    price: number | null;
+    trace: PriceTrace;
+  } | null;
 }

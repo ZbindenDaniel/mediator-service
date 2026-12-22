@@ -1,230 +1,118 @@
-import { resolvePricingDecision, runPricingStage } from '../flow/item-flow-pricing';
+import { parsePlacement, runPricingStage, selectPriceLadder, type PriceLadderCandidate } from '../flow/item-flow-pricing';
+import { describePriceTrace, resolvePlacementPrice, roundSuggestedPrice } from '../../../models/price-suggestion';
 
-describe('pricing decision tree', () => {
-  // TODO(agentic-pricing-contract): Add transcript-level assertions once pricing stage fixtures are introduced.
-  it('returns null when no usable prices are present', () => {
-    const result = resolvePricingDecision({
-      Verkaufspreis: null,
-      confidence: 0.95,
-      evidenceCount: 3
-    });
+function candidate(id: string, price: number, name = id): PriceLadderCandidate {
+  return { Artikel_Nummer: id, Artikelbeschreibung: name, Hersteller: 'Acme', Kurzbeschreibung: '', Langtext: {}, Verkaufspreis: price };
+}
 
-    expect(result.normalizedPrice).toBeNull();
-    expect(result.selectedSource).toBe('none');
+const logger = { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() };
+
+describe('selectPriceLadder', () => {
+  it('keeps one item per price level (the first seen = most recently reviewed), cheapest first', () => {
+    const ladder = selectPriceLadder([candidate('new-30', 30), candidate('a', 10), candidate('old-30', 30), candidate('b', 60)]);
+    expect(ladder.map((c) => c.Artikel_Nummer)).toEqual(['a', 'new-30', 'b']);
   });
 
-  it('prefers direct listing price over contradictory historical/explicit values', () => {
-    const result = resolvePricingDecision({
-      directListingPrice: '129,90 €',
-      trustedHistoricalPrice: 89,
-      Verkaufspreis: 72,
-      confidence: 0.9,
-      evidenceCount: 3
-    });
-
-    expect(result.normalizedPrice).toBeCloseTo(129.9);
-    expect(result.selectedSource).toBe('directListingPrice');
+  it('spreads over the whole range and always keeps cheapest and most expensive', () => {
+    const many = Array.from({ length: 25 }, (_, i) => candidate(`c${i}`, (i + 1) * 10));
+    const ladder = selectPriceLadder(many, 10);
+    expect(ladder).toHaveLength(10);
+    expect(ladder[0].Verkaufspreis).toBe(10);
+    expect(ladder[9].Verkaufspreis).toBe(250);
+    const prices = ladder.map((c) => c.Verkaufspreis);
+    expect([...prices].sort((a, b) => a - b)).toEqual(prices);
   });
 
-  it('treats malformed currency text as missing', () => {
-    const result = resolvePricingDecision({
-      directListingPrice: 'EUR --',
-      trustedHistoricalPrice: null,
-      confidence: 1,
-      evidenceCount: 4
-    });
-
-    expect(result.normalizedPrice).toBeNull();
-    expect(result.selectedSource).toBe('none');
-  });
-
-  it('suppresses non-null output when evidence/confidence thresholds are not met', () => {
-    const result = resolvePricingDecision({
-      trustedHistoricalPrice: 49.99,
-      confidence: 0.4,
-      evidenceCount: 1
-    });
-
-    expect(result.normalizedPrice).toBeNull();
-    expect(result.selectedSource).toBe('trustedHistoricalPrice');
-  });
-
-  it('rejects zero unless explicitly marked as valid source value', () => {
-    const withoutZeroFlag = resolvePricingDecision({
-      directListingPrice: 0,
-      confidence: 0.9,
-      evidenceCount: 4
-    });
-
-    const withZeroFlag = resolvePricingDecision({
-      directListingPrice: 0,
-      zeroIsValid: true,
-      confidence: 0.9,
-      evidenceCount: 4
-    });
-
-    expect(withoutZeroFlag.normalizedPrice).toBeNull();
-    expect(withZeroFlag.normalizedPrice).toBe(0);
-    expect(withZeroFlag.selectedSource).toBe('directListingPrice');
+  it('ignores items without a usable price', () => {
+    const ladder = selectPriceLadder([candidate('zero', 0), candidate('ok', 20), { ...candidate('nan', 5), Verkaufspreis: Number.NaN }]);
+    expect(ladder.map((c) => c.Artikel_Nummer)).toEqual(['ok']);
   });
 });
 
-describe('pricing stage json repair', () => {
-  it('repairs non-json pricing output and returns normalized Verkaufspreis', async () => {
-    const invoke = jest
-      .fn()
-      .mockResolvedValueOnce({
-        content:
-          'The **Compaq PRESARIO CDS 524** was classified as an all-in-one computer and can not be priced confidently.'
-      })
-      .mockResolvedValueOnce({
-        content: JSON.stringify({
-          directListingPrice: '129,90 €',
-          confidence: 0.92,
-          evidenceCount: 3,
-          parseStatus: 'repaired'
-        })
-      });
+describe('resolvePlacementPrice', () => {
+  const ladder = [
+    { pos: 1, Artikel_Nummer: 'a', Artikelbeschreibung: 'A', price: 15 },
+    { pos: 2, Artikel_Nummer: 'b', Artikelbeschreibung: 'B', price: 30 },
+    { pos: 3, Artikel_Nummer: 'c', Artikelbeschreibung: 'C', price: 60 }
+  ];
 
-    const result = await runPricingStage({
-      llm: { invoke },
-      itemId: '019172',
-      pricingPrompt: 'Return JSON only',
-      candidate: {
-        Artikel_Nummer: '019172',
-        Artikelbeschreibung: '',
-        Verkaufspreis: null,
-        Kurzbeschreibung: '',
-        Langtext: '',
-        Hersteller: '',
-        Länge_mm: null,
-        Breite_mm: null,
-        Höhe_mm: null,
-        Gewicht_kg: null,
-        Zustand: '',
-        trustedHistoricalPrice: null,
-        directListingPrice: null,
-        confidence: 1,
-        evidenceCount: 1
-      }
-    });
-
-    expect(result).toEqual({ Verkaufspreis: 129.9 });
-    expect(invoke).toHaveBeenCalledTimes(2);
+  it('takes the midpoint between neighbours, rounded to CHF 5', () => {
+    expect(resolvePlacementPrice(ladder, { below: 1, above: 2, sameAs: null })).toMatchObject({ price: 25, rule: 'Mitte 15–30 → 25' });
+    expect(roundSuggestedPrice(22.5)).toBe(25);
   });
 
-  it('returns null when repair output is still invalid json', async () => {
-    const invoke = jest
-      .fn()
-      .mockResolvedValueOnce({ content: 'Not JSON at all' })
-      .mockResolvedValueOnce({ content: 'Still not JSON' });
-
-    const result = await runPricingStage({
-      llm: { invoke },
-      itemId: '019172',
-      pricingPrompt: 'Return JSON only',
-      candidate: {
-        Artikel_Nummer: '019172',
-        Artikelbeschreibung: '',
-        Verkaufspreis: null,
-        Kurzbeschreibung: '',
-        Langtext: '',
-        Hersteller: '',
-        Länge_mm: null,
-        Breite_mm: null,
-        Höhe_mm: null,
-        Gewicht_kg: null,
-        Zustand: '',
-        trustedHistoricalPrice: null,
-        directListingPrice: null,
-        confidence: 1,
-        evidenceCount: 1
-      }
-    });
-
-    expect(result).toBeNull();
-    expect(invoke).toHaveBeenCalledTimes(2);
+  it('uses the price of an equal item', () => {
+    expect(resolvePlacementPrice(ladder, { below: null, above: null, sameAs: 3 }).price).toBe(60);
   });
 
-  // Mirrors the categorizer's "assigned_categories" failure mode: valid JSON using an
-  // unrecognized key shape used to satisfy the permissive passthrough schema and silently
-  // resolve to "no usable price", indistinguishable from genuinely having no pricing evidence.
-  it('retries via repair when the response is valid JSON but uses an unrecognized key shape', async () => {
-    const invoke = jest
-      .fn()
-      .mockResolvedValueOnce({
-        content: JSON.stringify({ price: { amount: '129,90 €', confidenceScore: 0.92, sources: 3 } })
-      })
-      .mockResolvedValueOnce({
-        content: JSON.stringify({
-          directListingPrice: '129,90 €',
-          confidence: 0.92,
-          evidenceCount: 3,
-          parseStatus: 'repaired'
-        })
-      });
-
-    const result = await runPricingStage({
-      llm: { invoke },
-      itemId: '019173',
-      pricingPrompt: 'Return JSON only',
-      candidate: {
-        Artikel_Nummer: '019173',
-        Artikelbeschreibung: '',
-        Verkaufspreis: null,
-        Kurzbeschreibung: '',
-        Langtext: '',
-        Hersteller: '',
-        Länge_mm: null,
-        Breite_mm: null,
-        Höhe_mm: null,
-        Gewicht_kg: null,
-        Zustand: '',
-        trustedHistoricalPrice: null,
-        directListingPrice: null,
-        confidence: 1,
-        evidenceCount: 1
-      }
-    });
-
-    expect(result).toEqual({ Verkaufspreis: 129.9 });
-    expect(invoke).toHaveBeenCalledTimes(2);
+  it('gives no price outside the ladder, so a person decides', () => {
+    const above = resolvePlacementPrice(ladder, { below: 3, above: null, sameAs: null });
+    expect(above.price).toBeNull();
+    expect(above.note).toContain('teurer');
+    expect(resolvePlacementPrice(ladder, { below: null, above: 1, sameAs: null }).price).toBeNull();
   });
 
-  it('returns null when the unrecognized shape cannot be repaired either', async () => {
-    const invoke = jest
-      .fn()
-      .mockResolvedValueOnce({
-        content: JSON.stringify({ price: { amount: 129.9 } })
-      })
-      .mockResolvedValueOnce({
-        content: JSON.stringify({ price: { amount: 129.9 } })
-      });
-
-    const result = await runPricingStage({
-      llm: { invoke },
-      itemId: '019174',
-      pricingPrompt: 'Return JSON only',
-      candidate: {
-        Artikel_Nummer: '019174',
-        Artikelbeschreibung: '',
-        Verkaufspreis: null,
-        Kurzbeschreibung: '',
-        Langtext: '',
-        Hersteller: '',
-        Länge_mm: null,
-        Breite_mm: null,
-        Höhe_mm: null,
-        Gewicht_kg: null,
-        Zustand: '',
-        trustedHistoricalPrice: null,
-        directListingPrice: null,
-        confidence: 1,
-        evidenceCount: 1
-      }
+  it('describes the placement for operators', () => {
+    const text = describePriceTrace({
+      ladder,
+      placement: { below: 1, above: 2, sameAs: null },
+      reason: null,
+      rule: null,
+      note: null,
+      promptVersion: 1,
+      at: ''
     });
+    expect(text).toBe('zwischen A (15) und B (30)');
+  });
+});
 
-    expect(result).toBeNull();
-    expect(invoke).toHaveBeenCalledTimes(2);
+describe('parsePlacement', () => {
+  it('rejects positions outside the ladder and empty answers', () => {
+    expect(parsePlacement({ below: 9, above: null, sameAs: null }, 3)).toBeNull();
+    expect(parsePlacement({ reason: 'x' }, 3)).toBeNull();
+    expect(parsePlacement({ below: '2', above: 3, reason: ' r ' }, 3)).toEqual({
+      placement: { below: 2, above: 3, sameAs: null },
+      reason: 'r'
+    });
+  });
+});
+
+describe('runPricingStage', () => {
+  const ladderCandidates = [candidate('a', 10, 'Small'), candidate('b', 30, 'Mid'), candidate('c', 60, 'Large')];
+  const item = { Artikelbeschreibung: 'Target', Hersteller: 'Acme', Kurzbeschreibung: '', Langtext: { Speicher: '1 TB' } };
+
+  it('skips the AI call when the ladder is too small', async () => {
+    const llm = { invoke: jest.fn() };
+    const result = await runPricingStage({
+      llm, logger, itemId: 'x', pricingPrompt: 'p', candidate: item, ladderCandidates: ladderCandidates.slice(0, 2)
+    });
+    expect(llm.invoke).not.toHaveBeenCalled();
+    expect(result.state).toBe('no_ladder');
+    expect(result.price).toBeNull();
+  });
+
+  it('sends the ladder without prices and turns the placement into a price', async () => {
+    const llm = { invoke: jest.fn(async () => ({ content: '{"below": 2, "above": 3, "sameAs": null, "reason": "bigger than Mid"}' })) };
+    const result = await runPricingStage({ llm, logger, itemId: 'x', pricingPrompt: 'p', candidate: item, ladderCandidates });
+    const userMessage = (llm.invoke.mock.calls[0] as unknown as [Array<{ content: string }>])[0][1].content;
+    expect(userMessage).not.toContain('Verkaufspreis');
+    expect(userMessage).toContain('"pos": 3');
+    expect(result).toMatchObject({ state: 'suggested', price: 45 });
+    expect(result.trace.reason).toBe('bigger than Mid');
+    expect(result.trace.ladder.map((e) => e.price)).toEqual([10, 30, 60]);
+  });
+
+  it('never puts the item itself on its own ladder', async () => {
+    const llm = { invoke: jest.fn(async () => ({ content: '{"sameAs": 1}' })) };
+    const result = await runPricingStage({
+      llm, logger, itemId: 'a', pricingPrompt: 'p', candidate: item, ladderCandidates: [...ladderCandidates, candidate('d', 90)]
+    });
+    expect(result.trace.ladder.map((e) => e.Artikel_Nummer)).toEqual(['b', 'c', 'd']);
+  });
+
+  it('marks unusable answers as failed without a price', async () => {
+    const llm = { invoke: jest.fn(async () => ({ content: 'I think about 40 CHF' })) };
+    const result = await runPricingStage({ llm, logger, itemId: 'x', pricingPrompt: 'p', candidate: item, ladderCandidates });
+    expect(result).toMatchObject({ state: 'failed', price: null });
   });
 });

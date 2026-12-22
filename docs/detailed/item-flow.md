@@ -46,10 +46,11 @@
    - Enriches category codes (A/B main/sub categories) with taxonomy reference.
    - Locked fields (`__locked`) are preserved and not overwritten.
    - Invalid JSON/schema from categorizer throws explicit `FlowError` (`CATEGORIZER_INVALID_JSON`, `CATEGORIZER_SCHEMA_FAILED`).
-6. **Pricing stage (`runPricingStage`)**
-   - Requests pricing decision payload and applies confidence/evidence thresholds.
-   - If initial pricing JSON is malformed, executes bounded JSON repair pass before giving up.
-   - Returns partial patch `{ Verkaufspreis }` only when price is usable and policy thresholds pass.
+6. **Pricing stage (`runPricingStage`, ladder pricing)**
+   - Runs once after extraction/wording (in `runItemFlow`, not per extraction attempt), only when the ref has no price; skipped in rework mode.
+   - Loads a ladder (`listPriceLadderCandidates`): same subcategory, price > 0, run `approved` by a person or price `confirmed`. One item per price level, max 10, spread over the range (`selectPriceLadder`). Fewer than 3 levels → `no_ladder`, no LLM call.
+   - The model gets the item + ladder **without prices** and answers only a placement (`below`/`above`/`sameAs` positions + reason). Code turns it into a price: midpoint of the neighbours / equal item's price, rounded to CHF 5 (`resolvePlacementPrice`). Outside the ladder → no price.
+   - Result `{ state, price, trace }` goes on the payload as `priceSuggestion` and is stored on the run (`PriceSuggestion`/`PriceState`/`PriceTraceJson`), never on the ref. `finalData.Verkaufspreis` is forced back to the stored value, and the result handler skips `Verkaufspreis` from any AI payload.
 7. **Supervisor outcome + final payload assembly**
    - Extraction loop returns `success`, `data`, `supervisor`, `sources`.
    - Orchestrator merges target + stage outputs and builds callback payload:
@@ -58,7 +59,7 @@
 8. **Dispatch + review handoff (`dispatchAgenticResult`)**
    - Persist request payload -> apply result handler -> mark notification success.
    - Any dispatch failure marks notification failure and surfaces error.
-   - Downstream manual review endpoint (`agentic-status`) decides approve/reject/close and may update fallback price/spec fields.
+   - Downstream manual review endpoint (`agentic-status`) decides approve/reject/close and may update price/spec fields.
 
 
 ## Trigger-to-prompt injection matrix
@@ -106,11 +107,9 @@
 - **Categorizer validity gate**:
   - Must parse and validate categorizer payload contract.
   - Fallback: explicit failure (`FlowError`) escalates to orchestrator-level failure path.
-- **Pricing acceptance gate**:
-  - Requires parseable+validated pricing payload and `confidence >= 0.6` + `evidenceCount >= 2` for a usable non-zero price.
-  - Fallbacks:
-    - malformed JSON -> repair attempt.
-    - repair fails or low-confidence/low-evidence/no-usable-price -> stage returns `null` patch (no price mutation).
+- **Pricing gate (ladder pricing)**:
+  - Needs ≥ 3 price levels and a parseable placement that points at ladder positions.
+  - Fallbacks: too few levels -> `no_ladder`; timeout (30 s), invalid JSON or unusable placement -> `failed`. Neither writes a price; a person prices the item or requests a new suggestion.
 - **Dispatch gate**:
   - Requires `applyAgenticResult` handler.
   - Fallback: mark notification failure with error text, then rethrow.
@@ -130,8 +129,7 @@
   - Owns category code patching: `Hauptkategorien_A/B`, `Unterkategorien_A/B`.
   - Respects `__locked` fields from candidate state.
 - **Pricing**
-  - Owns `Verkaufspreis` patch only when decision gate passes.
-  - Does not force mutation on malformed/low-confidence responses.
+  - Never writes `Verkaufspreis`. Produces a suggestion on the run; the price changes only when a person confirms it (review wizard, KI tab "Preisvorschlag", bulk "Preis").
 - **Orchestrator/final assembly**
   - Ensures `Artikel_Nummer` continuity and merges stage patches into final item payload.
   - Sets status/review contract fields in callback payload (`status`, `needsReview`, `reviewDecision`, `reviewNotes`, `error`, `sources`).
@@ -147,7 +145,7 @@
 - **Malformed output behavior**
   - Extraction: invalid JSON/schema stays in retry/iteration workflow; final failure raises `FlowError` with context.
   - Categorizer: malformed JSON/schema is non-recoverable for that run and throws.
-  - Pricing: malformed JSON gets one repair path; if still invalid or policy-rejected, returns `null` patch (flow continues).
+  - Pricing: malformed JSON or an unusable placement -> state `failed`, no suggestion price (flow continues).
 - **Partial output behavior**
   - Stage patches are additive; absent fields remain from target/previous candidate.
   - Final success is determined by extraction/supervisor outcome, not by every optional field being present.
@@ -163,9 +161,8 @@
   - Logs prompt payload setup, taxonomy load outcome, parsed response details.
   - Throws explicit typed failures for reference load/invoke/parse/schema steps.
 - **Pricing (`item-flow-pricing.ts`)**
-  - Logs invocation timeout, parse/validation warnings, repair-attempt start/success/failure, and final decision metadata (`selectedSource`, `confidence`, `evidenceCount`).
-  - Uses local timeout + bounded repair timeout to avoid hanging stage execution.
+  - Logs ladder size, timeout, unusable answers and the final placement + price. The full prompt/response goes to the run transcript (`pricing` section); the trace (ladder with prices at that moment, placement, reason, rule) is stored on the run.
 - **Dispatch (`result-dispatch.ts`)**
   - Logs persistence/dispatch/notification failure points and always attempts failure marking on dispatch exceptions.
 - **Review transition (`actions/agentic-status.ts`)**
-  - Logs attempted state transitions, fallback price/spec-pruning side effects, and persistence errors for reviewer actions.
+  - Logs attempted state transitions, spec-pruning side effects, and persistence errors for reviewer actions. A price set while approving marks the run's suggestion `confirmed`.

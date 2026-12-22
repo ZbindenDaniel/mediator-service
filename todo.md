@@ -95,10 +95,10 @@
 
 0p. **Known test coverage gaps (from doc/test comparison):**
   - `restart-review-metadata.test.ts` covers 3 of 4 restart truth-table cases from `review-flow.md`; case 3 (`review` provided + `replaceReviewMetadata=true`) is not tested.
-  - `item-flow-pricing.test.ts` threshold test uses values below both gates simultaneously — cannot verify the documented `confidence >= 0.6 AND evidenceCount >= 2` thresholds independently from the test alone.
   - Categorizer `__locked` field behavior (`item-flow.md`: "Locked fields are preserved and not overwritten") is asserted nowhere in the test suite; only appears as fixture setup data.
   - `backend/actions/agentic-delete.ts` HTTP handler still has no direct test; the underlying `deleteAgenticRun` service is now covered by `test/agentic-delete-reset.test.ts` (reset clears SearchQuery; not-started decline).
-  - No production telemetry yet confirms the pricing stage actually hits the same unrecognized-shape failure mode as the categorizer did — the hardening in #872/0y is defensive; revisit once pricing transcripts are reviewed to see how often it triggers.
+
+0q. **Ladder pricing follow-ups (agentic #1111).** (a) Watch the first weeks: how often runs end `no_ladder` (subcategory has < 3 confirmed price levels) and how often operators override the suggestion (`PriceSuggestionAccepted` meta `overridden`). (b) PR 2: auto-apply a suggestion when the trust rule holds (equal item or tight neighbours, low override rate). (c) Optional second placement call with a shuffled ladder to catch position bias. (d) `item-flow.test.ts` integration suite is fully commented out, so `loadPriceLadder` wiring in `runItemFlow` is only covered by type-checking plus the stage unit tests. (e) The bulk "Preis vorschlagen" queue is in-process; a restart drops queued suggestions (just click again).
 
 0j. **Set PRINTER_QUEUE_MARKETING env var for A4 marketing sheets.** Without it, marketing sheet print jobs fall back to `PRINTER_QUEUE`. Operators should configure this to target the A4 printer.
 
@@ -436,6 +436,8 @@
 ---
 
 ## Open Questions
+
+- **Ladder pricing size and trust (2026-12-22, agentic #1111):** ladder is capped at 10 items (one per price level). Is 10 enough for wide subcategories, and when may a suggestion be applied without a click? Decide after watching the override rate.
 
 - **Statistics (27b):** CO₂ is a lookup-based *potential*: consumers (shop, website) must keep that wording (API ships a `method` field). If `events` pruning is ever added, it needs the `stats_monthly` rollup first (see plan).
 

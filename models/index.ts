@@ -28,3 +28,4 @@ export * from './item-attachment';
 export * from './external-doc';
 export * from './co2';
 export * from './features';
+export * from './price-suggestion';

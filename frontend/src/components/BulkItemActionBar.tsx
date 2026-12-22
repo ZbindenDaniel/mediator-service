@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { GoChecklist, GoCpu, GoDownload, GoMoveToEnd, GoPackageDependents, GoSync, GoTag, GoTrash, GoXCircle } from 'react-icons/go';
+import { GoChecklist, GoCpu, GoDownload, GoGraph, GoMoveToEnd, GoPackageDependents, GoSync, GoTag, GoTrash, GoXCircle } from 'react-icons/go';
 import type { Item } from '../../../models';
 import {
   describeQuality,
@@ -818,6 +818,98 @@ export default function BulkItemActionBar({
   // re-assesses the existing data (findings + data-quality); the gate settles the sure ones and unclear
   // ones escalate to a full run (agentic #1110). For when the self-heal sweep is correctly inert (nothing stale) but the
   // operator wants to run checks now.
+  // Ladder pricing: ask the AI for price suggestions (items without price) or accept open suggestions.
+  async function handleBulkPrice(): Promise<void> {
+    if (!hasSelection) {
+      setFeedback({ type: 'error', message: 'Keine Artikel für die Aktion ausgewählt.' });
+      return;
+    }
+    setFeedback(null);
+    const byRef = new Map<string, Item>();
+    for (const item of selectedItems) {
+      const artikelNummer = item.Artikel_Nummer?.trim();
+      if (artikelNummer && !byRef.has(artikelNummer)) byRef.set(artikelNummer, item);
+    }
+    const hasPrice = (item: Item) => typeof item.Verkaufspreis === 'number' && item.Verkaufspreis > 0;
+    const open = [...byRef.entries()].filter(([, item]) => !hasPrice(item) && item.PriceState === 'suggested');
+    const unpriced = [...byRef.entries()].filter(([, item]) => !hasPrice(item) && item.PriceState !== 'suggested');
+    if (open.length === 0 && unpriced.length === 0) {
+      setFeedback({ type: 'info', message: 'Alle ausgewählten Artikel haben schon einen Preis.' });
+      return;
+    }
+    let mode: 'accept' | 'suggest' = open.length > 0 ? 'accept' : 'suggest';
+    let confirmed = false;
+    try {
+      confirmed = await dialogService.confirm({
+        title: 'Preis',
+        message: (
+          <div className="bulk-item-action-bar__confirm-content">
+            {open.length > 0 ? (
+              <label>
+                <input type="radio" name="bulk-price-mode" defaultChecked={mode === 'accept'} onChange={() => { mode = 'accept'; }} />
+                {' '}Offene Vorschläge übernehmen ({open.length})
+              </label>
+            ) : null}
+            {unpriced.length > 0 ? (
+              <label>
+                <input type="radio" name="bulk-price-mode" defaultChecked={mode === 'suggest'} onChange={() => { mode = 'suggest'; }} />
+                {' '}Preis per KI vorschlagen ({unpriced.length} ohne Preis)
+              </label>
+            ) : null}
+            <p className="muted">Vorschläge werden nicht direkt übernommen: sie erscheinen beim Artikel und im Filter „Preis: Vorschlag offen“.</p>
+          </div>
+        ),
+        confirmLabel: 'Ausführen',
+        cancelLabel: 'Abbrechen'
+      });
+    } catch (dialogError) {
+      console.error('Bulk price dialog failed', dialogError);
+      setFeedback({ type: 'error', message: 'Bestätigung fehlgeschlagen. Bitte erneut versuchen.' });
+      return;
+    }
+    if (!confirmed) return;
+    const actor = await ensureActorOrAlert({ context: 'bulk price', resolveActor: effectiveResolveActor });
+    if (!actor) {
+      setFeedback({ type: 'error', message: 'Aktion abgebrochen: Es wurde kein Benutzername angegeben.' });
+      return;
+    }
+    const targets = mode === 'accept' ? open : unpriced;
+    setIsProcessing(true);
+    const failures: string[] = [];
+    let successCount = 0;
+    try {
+      for (const [artikelNummer] of targets) {
+        try {
+          const response = await fetch(`/api/item-refs/${encodeURIComponent(artikelNummer)}/price-suggestion`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: mode, actor })
+          });
+          if (!response.ok) {
+            failures.push(`${artikelNummer}: ${await readErrorMessage(response)}`);
+            continue;
+          }
+          successCount += 1;
+        } catch (requestError) {
+          failures.push(`${artikelNummer}: ${(requestError as Error).message || 'Request fehlgeschlagen'}`);
+        }
+      }
+      if (successCount && onActionComplete) await onActionComplete();
+      if (failures.length) {
+        setFeedback({ type: 'error', message: `${successCount} ok, ${failures.length} fehlgeschlagen: ${failures.slice(0, 3).join('; ')}` });
+        return;
+      }
+      setFeedback({
+        type: 'info',
+        message: mode === 'accept'
+          ? `${successCount} Preise übernommen.`
+          : `${successCount} Preisvorschläge angefordert. Sie erscheinen nach und nach (ein KI-Aufruf pro Artikel).`
+      });
+    } finally {
+      setIsProcessing(false);
+    }
+  }
+
   async function handleBulkCheck(): Promise<void> {
     if (!hasSelection) {
       setFeedback({ type: 'error', message: 'Keine Artikel für die Aktion ausgewählt.' });
@@ -1360,6 +1452,21 @@ export default function BulkItemActionBar({
           >
             <GoChecklist aria-hidden="true" />
             <span>Prüfen</span>
+          </button>
+        )}
+
+        {features['agentic'] && (
+          <button
+            className="bulk-item-action-bar__button"
+            disabled={writeDisabled}
+            onClick={() => {
+              void handleBulkPrice();
+            }}
+            type="button"
+            title="Preis per KI vorschlagen oder offene Preisvorschläge übernehmen"
+          >
+            <GoGraph aria-hidden="true" />
+            <span>Preis</span>
           </button>
         )}
 

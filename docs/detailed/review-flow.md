@@ -146,7 +146,7 @@ Additionally, when model-result processing transitions a run into pending review
   - Writes review history row (when insert dependency available).
   - Emits decision event (`AgenticReviewApproved` / `AgenticReviewRejected`).
   - Applies manual reference updates (`Verkaufspreis`, `Shopartikel`) when payload values are present.
-  - On approved: applies fallback price if no sale price exists.
+  - On approved with a review price: marks the run's price suggestion `confirmed` (ladder pricing). The old category fallback price (`data/price-lookup.json`) was removed (agentic #1111).
   - Prunes reviewer-marked `unneeded_spec` keys from `Langtext` object.
   - On rejected: clears retry/attempt/error scheduling fields to reset follow-up state.
 
@@ -170,7 +170,7 @@ Additionally, when model-result processing transitions a run into pending review
   - Missing actor, invalid id, unresolved decision return explicit `400` responses.
 - Persistence failures:
   - DB no-op updates or exceptions return `500` with transition detail context.
-  - Side-effect updates (history insert, manual item field updates, pruning, fallback pricing) are wrapped in guarded `try/catch` blocks and logged without crashing response flow.
+  - Side-effect updates (history insert, manual item field updates, pruning) are wrapped in guarded `try/catch` blocks and logged without crashing response flow.
 
 ## Failure modes & troubleshooting
 - Review payload accepted by UI but rejected by backend:

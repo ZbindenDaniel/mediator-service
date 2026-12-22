@@ -10,6 +10,7 @@ Ordered, forward-only schema and data migrations for Postgres, applied once each
 - `runner.ts`: `runMigrations()` (startup + CLI) and `getMigrationStatus()`
 - `0001_baseline.ts`: the schema exactly as the pre-runner `initDb()` built it (idempotent)
 - `0002_backfill_item_location.ts`: re-syncs `items."Location"` with the box's shelf (storage #1106)
+- `0003_agentic_run_price_suggestion.ts`: price suggestion columns on `agentic_runs` (agentic #1111)
 - `__tests__/runner.test.ts`: runner behaviour (fake client) + registry/checksum guards
 
 ## Relations

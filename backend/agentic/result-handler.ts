@@ -29,8 +29,20 @@ import {
 } from '../agentic';
 import { resolveAgenticRequestContext } from '../actions/agentic-request-context';
 import { autoApproveConfig } from './config';
+import { isPriceState } from '../../models/price-suggestion';
 
 export type { AgenticResultPayload };
+
+function priceSuggestionColumns(raw: unknown): { PriceSuggestion: number | null; PriceState: string | null; PriceTraceJson: string | null } {
+  if (!raw || typeof raw !== 'object') return { PriceSuggestion: null, PriceState: null, PriceTraceJson: null };
+  const suggestion = raw as { state?: unknown; price?: unknown; trace?: unknown };
+  if (!isPriceState(suggestion.state)) return { PriceSuggestion: null, PriceState: null, PriceTraceJson: null };
+  return {
+    PriceSuggestion: typeof suggestion.price === 'number' && Number.isFinite(suggestion.price) ? suggestion.price : null,
+    PriceState: suggestion.state,
+    PriceTraceJson: suggestion.trace ? JSON.stringify(suggestion.trace) : null
+  };
+}
 
 export interface AgenticResultLogger {
   error?: Console['error'];
@@ -625,17 +637,12 @@ export async function handleAgenticResult(
       const shouldPersistItemUpdate = status !== AGENTIC_RUN_STATUS_REJECTED;
       if (shouldPersistItemUpdate) {
         const merged: Record<string, any> = { ...existingReference };
-        let mappedLegacyPrice = false;
         if (agenticPayload && typeof agenticPayload === 'object') {
           for (const [key, value] of Object.entries(agenticPayload)) {
+            // An AI result never writes the price: the AI only suggests one, stored on the run
+            // (ladder pricing). The confirmed price changes only through a person (or later auto-apply).
+            if (key === 'Verkaufspreis' || key === 'Marktpreis') continue;
             if (value !== undefined) {
-              if (key === 'Marktpreis') {
-                if (merged.Verkaufspreis === undefined) {
-                  merged.Verkaufspreis = value;
-                  mappedLegacyPrice = true;
-                }
-                continue;
-              }
               merged[key] = value;
             }
           }
@@ -643,9 +650,6 @@ export async function handleAgenticResult(
 
         merged.Artikel_Nummer = artikelNummerInput;
         merged.Veröffentlicht_Status = normalizePublishedStatus(merged.Veröffentlicht_Status);
-        if (mappedLegacyPrice) {
-          logger?.info?.({ msg: 'mapped legacy Marktpreis to Verkaufspreis', artikelNummer: artikelNummerInput });
-        }
 
         await ctx.persistItemReference(merged as ItemRef);
       } else {
@@ -754,6 +758,8 @@ export async function handleAgenticResult(
           FindingsJson: Array.isArray((payload as { findings?: unknown }).findings)
             ? JSON.stringify((payload as { findings: unknown[] }).findings)
             : null,
+          // Ladder pricing: only results that priced carry a suggestion; null state → the prior one stays.
+          ...priceSuggestionColumns((payload as { priceSuggestion?: unknown }).priceSuggestion),
           Status: status,
           LastModified: now,
           ReviewState: effectiveReviewState,

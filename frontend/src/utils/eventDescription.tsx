@@ -104,6 +104,14 @@ export function formatEventDescription(event: EventLog): React.ReactNode {
       break;
     }
 
+    case 'PriceSuggestionAccepted': {
+      const applied = meta.applied;
+      if (typeof applied === 'number') {
+        return <>{eventLabel(event.Event)}: CHF {applied}{meta.overridden ? ' (eigener Preis)' : ''}</>;
+      }
+      break;
+    }
+
     case 'RemovedFromDevice': {
       const parentUuid = str(meta.parentUuid);
       const toBoxId = str(meta.toBoxId);

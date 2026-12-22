@@ -65,10 +65,10 @@ export type SearchPlan = {
 
 // Category codes are deliberately absent: they are our internal taxonomy (set by the categorizer step),
 // not facts the web can supply — and the optional B pair is almost always empty, so listing them made
-// the planner spend queries on "Unterkategorien_B".
+// the planner spend queries on "Unterkategorien_B". Verkaufspreis is absent too: prices come from ladder
+// pricing (item-flow-pricing.ts), never from web search.
 const TRACKED_SCHEMA_FIELDS = [
   'Artikelbeschreibung',
-  'Verkaufspreis',
   'Kurzbeschreibung',
   'Langtext',
   'Hersteller',

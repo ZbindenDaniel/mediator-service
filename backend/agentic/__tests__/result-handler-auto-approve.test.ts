@@ -105,6 +105,40 @@ describe('agentic result handler auto-approval gate (AUTO_APPROVE=true)', () => 
     );
   });
 
+  // Ladder pricing: auto-approval stays, but the AI's price only lands on the run as a suggestion.
+  test('auto-approves the item while the price stays a suggestion on the run', async () => {
+    const { handleAgenticResult } = await import('../result-handler');
+    const upsertAgenticRun = jest.fn(async () => undefined);
+    const ctx = makeCtx('A-502', upsertAgenticRun);
+    const trace = { ladder: [], placement: { below: 1, above: 2, sameAs: null }, reason: 'r', rule: 'Mitte 60–100 → 80', note: null, promptVersion: 1, at: '' };
+
+    const result = await handleAgenticResult(
+      {
+        artikelNummer: 'A-502',
+        payload: {
+          artikelNummer: 'A-502',
+          item: { Artikelbeschreibung: 'Item', Artikel_Nummer: 'A-502', Verkaufspreis: 999, Marktpreis: 888, searchQuery: 'example search' },
+          status: 'completed',
+          summary: 'done',
+          reviewDecision: 'approved',
+          reviewedBy: 'supervisor-agent',
+          needsReview: false,
+          autoApprovable: true,
+          priceSuggestion: { state: 'suggested', price: 80, trace },
+        },
+      },
+      { ctx, logger: console }
+    );
+
+    expect(result.status).toBe(AGENTIC_RUN_STATUS_AUTO_APPROVED);
+    const persisted = (ctx.persistItemReference.mock.calls[0] as unknown[])[0] as Record<string, unknown>;
+    expect(persisted.Verkaufspreis).toBeUndefined();
+    expect(persisted.Marktpreis).toBeUndefined();
+    expect(upsertAgenticRun).toHaveBeenCalledWith(
+      expect.objectContaining({ Artikel_Nummer: 'A-502', PriceSuggestion: 80, PriceState: 'suggested', PriceTraceJson: JSON.stringify(trace) })
+    );
+  });
+
   test('still routes a not-clearly-good supervisor approval to manual review', async () => {
     const { handleAgenticResult } = await import('../result-handler');
     const upsertAgenticRun = jest.fn(async () => undefined);

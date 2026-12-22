@@ -35,7 +35,7 @@ export type ItemListFilters = {
   placementFilter: 'all' | 'unplaced' | 'placed';
   imageFilter: 'all' | 'noImages' | 'hasImages';
   // "Without price" = Verkaufspreis empty or 0 (ERP exports 0 for unpriced refs).
-  priceFilter: 'all' | 'noPrice' | 'hasPrice';
+  priceFilter: 'all' | 'noPrice' | 'suggested' | 'hasPrice';
   // "Missing" = any of Länge/Breite/Höhe/Gewicht empty or 0 (models/measurements.ts).
   measurementFilter: 'all' | 'missing' | 'complete';
   sortKey: ItemListSortKey;
@@ -197,6 +197,7 @@ export function getActiveFilterDescriptions(
     const priceFilterLabels: Record<ItemListFilters['priceFilter'], string> = {
       all: 'Alle',
       noPrice: 'Ohne Preis',
+      suggested: 'Vorschlag offen',
       hasPrice: 'Mit Preis'
     };
     active.push(`Preis: ${priceFilterLabels[filters.priceFilter]}`);
@@ -343,7 +344,7 @@ export function loadItemListFilters(
       logger.warn?.('Ignoring invalid stored image filter', parsed.imageFilter);
     }
 
-    if (parsed.priceFilter === 'all' || parsed.priceFilter === 'noPrice' || parsed.priceFilter === 'hasPrice') {
+    if (parsed.priceFilter === 'all' || parsed.priceFilter === 'noPrice' || parsed.priceFilter === 'suggested' || parsed.priceFilter === 'hasPrice') {
       merged.priceFilter = parsed.priceFilter;
     } else if (parsed.priceFilter !== undefined) {
       logger.warn?.('Ignoring invalid stored price filter', parsed.priceFilter);

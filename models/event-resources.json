@@ -24,6 +24,8 @@
   { "key": "AgenticReviewSubmitted", "label": "Ki-Review eingereicht", "level": "info", "topic": "agentic" },
   { "key": "AgenticReviewApproved", "label": "Ki-Ergebnis freigegeben", "level": "info", "topic": "agentic" },
   { "key": "AgenticReviewRejected", "label": "Ki-Ergebnis abgelehnt", "level": "important", "topic": "agentic" },
+  { "key": "PriceSuggestionAccepted", "label": "Preisvorschlag übernommen", "level": "info", "topic": "agentic" },
+  { "key": "PriceSuggestionRejected", "label": "Preisvorschlag verworfen", "level": "info", "topic": "agentic" },
   { "key": "AgenticRunReset", "label": "KI-Lauf zurückgesetzt", "level": "info", "topic": "agentic" },
   { "key": "AgenticSearchLinkRemoved", "label": "Suchergebnis entfernt", "level": "important", "topic": "agentic" },
   { "key": "AgenticRunQueued", "label": "KI-Lauf eingereiht", "level": "debug", "topic": "agentic" },

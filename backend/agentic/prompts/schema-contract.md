@@ -2,7 +2,6 @@
 {
   "Artikel_Nummer": "",
   "Artikelbeschreibung": "",
-  "Verkaufspreis": null,
   "Kurzbeschreibung": "",
   "Spezifikationen": {
   },
