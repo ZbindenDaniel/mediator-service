@@ -650,7 +650,10 @@ unchanged), **B** = 6d (creation — testers feel it at once), **C** = 6e–6f (
 
 ---
 
-## 12. Part identity: manufacturer + external part number (proposed 2026-12-22, not decided, not built)
+## 12. Part identity: manufacturer + external part number (parked 2026-12-22, not built)
+
+> **Do not build.** Daniel ruled out the lookup by part number (12.2) and is thinking the topic through.
+> The problem description (12.1) stands; 12.2–12.4 are kept only as a record of the rejected proposal.
 
 ### 12.1 Problem
 
