@@ -2,6 +2,7 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import { defineHttpAction } from './index';
 import { INVENTORY_CYCLE_DAYS } from '../config';
+import { isFeatureEnabled } from '../lib/features';
 import { isInventoryPending } from '../../models/inventory';
 
 // TODO(agent): Consider pagination or response limiting for filtered list box queries.
@@ -46,7 +47,7 @@ const action = defineHttpAction({
       const cycleDays = typeof ctx.inventoryCycleDays === 'number' ? ctx.inventoryCycleDays : INVENTORY_CYCLE_DAYS;
       let boxes = (Array.isArray(rows) ? rows : []).map((box: any) => ({
         ...box,
-        InventoryPending: isInventoryPending(box, cycleDays, now),
+        InventoryPending: isFeatureEnabled('inventory') && isInventoryPending(box, cycleDays, now),
       }));
       const pendingOnly = (url.searchParams.get('inventoryPending') ?? '').toLowerCase() === 'true';
       if (pendingOnly) {

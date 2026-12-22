@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import action from '../list-boxes';
+import { resetFeaturesCache } from '../../lib/features';
 
 function createMockResponse() {
   let statusCode: number | undefined;
@@ -99,5 +100,21 @@ describe('list-boxes inventory cycle', () => {
   it('treats a cycle of 0 as always due (except empty boxes)', async () => {
     const { body } = await run('/api/boxes?inventoryPending=true', 0);
     expect(body.boxes.map((b: any) => b.BoxID)).toEqual(['B-NEVER', 'B-OLD', 'B-FRESH']);
+  });
+});
+
+describe('list-boxes with the inventory feature off', () => {
+  it('never reports a box as due', async () => {
+    process.env.FEATURES = '{"inventory": false}';
+    resetFeaturesCache();
+    try {
+      const { res, getBody } = createMockResponse();
+      const rows = [{ BoxID: 'B-NEVER', ItemCount: 2, LastInventoryDate: null }];
+      await action.handle(createRequest('/api/boxes'), res, { listBoxes: { all: () => rows } });
+      expect(getBody().boxes[0].InventoryPending).toBe(false);
+    } finally {
+      delete process.env.FEATURES;
+      resetFeaturesCache();
+    }
   });
 });

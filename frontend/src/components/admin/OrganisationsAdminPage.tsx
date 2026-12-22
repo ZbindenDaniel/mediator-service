@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { setShelfLocations } from '../../data/shelfLocations';
 import { dialogService } from '../dialog';
+import { useFeature } from '../../context/FeaturesContext';
 import type { SiteDefinition } from '../../data/shelfLocations';
 
 // Organisations admin (docs/PLANNING_TENANCY.md §2a): orgs, their Authentik group link and their
@@ -220,6 +221,7 @@ function OrgEditor({ org, onSave }: { org: Org; onSave: (patch: Record<string, u
     publicStats: org.publicStats === true
   };
   const [form, setForm] = useState(initial);
+  const statisticsEnabled = useFeature('statistics');
   const initialKey = JSON.stringify(initial);
   useEffect(() => { setForm(initial); }, [initialKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const set = <K extends keyof typeof initial>(key: K, value: (typeof initial)[K]) => setForm((f) => ({ ...f, [key]: value }));
@@ -234,9 +236,9 @@ function OrgEditor({ org, onSave }: { org: Org; onSave: (patch: Record<string, u
         <label className="admin-check" title="Inaktiv: Logins dieser Gruppe gehören zu keiner Organisation">
           <input type="checkbox" checked={form.active} onChange={(e) => set('active', e.target.checked)} /> aktiv
         </label>
-        <label className="admin-check" title={`Statistiken ohne Login abrufbar: /api/public/stats?tenant=${org.id}`}>
+        {statisticsEnabled && <label className="admin-check" title={`Statistiken ohne Login abrufbar: /api/public/stats?tenant=${org.id}`}>
           <input type="checkbox" checked={form.publicStats} onChange={(e) => set('publicStats', e.target.checked)} /> Statistiken öffentlich
-        </label>
+        </label>}
         <button type="button" className="admin-btn" disabled={!dirty} onClick={() => void onSave(form)}>Speichern</button>
       </div>
     </div>

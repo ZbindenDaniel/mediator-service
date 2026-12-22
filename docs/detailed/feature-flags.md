@@ -25,7 +25,7 @@
 |---|---|---|
 | `agentic` | KI tab, AI bulk action, AI step in item creation, AI admin cards, chat | `agentic-*` + `chat` + `spec-gap` APIs 404; dispatcher not started |
 | `printing` | label/print buttons, auto-print, printer admin cards | print APIs 404; print worker not started |
-| `shopware` | shop badges, column, filter, buttons, admin card | shopware APIs 404; sync worker not started |
+| `shopware` | shop badges, column, filter, buttons, admin card, shop switches + Mietware in the item form | shopware APIs 404; sync worker not started |
 | `erp-sync` | "Kivi Sync" bulk button, sync-date sorting, nightly-sync card | `sync-erp` + admin APIs 404; nightly sync skipped |
 | `stubs` | Fundsachen page, nav link, shelf tab | stub APIs 404 |
 | `statistics` | overview panel (empty state shows a hint instead), CO₂ values | none (`/api/overview` also feeds other cards) |
@@ -35,6 +35,7 @@ The help pages themselves follow all other flags too: see [`docs/user/README.md`
 | `intake` | netboot intake station | `/api/intake/*` 404 |
 | `import-export` | import/export admin cards, bulk CSV export | import/export APIs 404 |
 | `qr-scan` | scanner page, scan buttons, placement scanning | `qr-scan` API 404 |
+| `inventory` | "Inventur fällig": status, box-list filter/sort/column, prompt when scanning | none; `InventoryPending` is always false |
 | `item-images` | Bilder tab | none (UI only) |
 | `item-attachments` | Anhänge tab, external docs | attachment + external-doc APIs 404 |
 | `logs` | Aktivitäten tabs (items + boxes), activities page | `recent-activities` API 404 |

@@ -1,6 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import { DEFAULT_INVENTORY_CYCLE_DAYS } from '../models/inventory';
+import { HEADER_LOGO_NAMES, isHeaderLogoName } from '../models/header-logo';
+import type { HeaderLogoName } from '../models/header-logo';
 
 const ENV_FILE_PATH = path.resolve(process.cwd(), '.env');
 
@@ -161,6 +163,17 @@ export function resolveLandingPage(raw: string | undefined): string {
   return name;
 }
 export const LANDING_PAGE = resolveLandingPage(process.env.LANDING_PAGE);
+
+// Customer logo in the app header; unset = the revamp-IT wordmark. Separate from LANDING_PAGE: that
+// names the installation type (catalogue), this names whose installation it is.
+export function resolveHeaderLogo(raw: string | undefined): HeaderLogoName | null {
+  const name = (raw || '').trim().toLowerCase();
+  if (!name) return null;
+  if (isHeaderLogoName(name)) return name;
+  console.warn(`[config] HEADER_LOGO "${raw}" is unknown (known: ${HEADER_LOGO_NAMES.join(', ')}); using the default wordmark`);
+  return null;
+}
+export const HEADER_LOGO = resolveHeaderLogo(process.env.HEADER_LOGO);
 
 // TODO(print-queues): Confirm per-label printer queue overrides once label routing settles for all templates.
 const resolvedQueue = (process.env.PRINTER_QUEUE || process.env.PRINTER_HOST || '').trim();

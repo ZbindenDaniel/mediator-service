@@ -6,6 +6,7 @@ import { useSearchParams } from 'react-router-dom';
 import { prepareBoxesForDisplay, type BoxInventoryFilter, type BoxTypeFilter } from './boxListUtils';
 import { logError, logger } from '../utils/logger';
 import { usePanelContext } from '../context/PanelContext';
+import { useFeature } from '../context/FeaturesContext';
 
 export default function BoxListPage() {
   const { setEntity } = usePanelContext();
@@ -14,7 +15,7 @@ export default function BoxListPage() {
   const [searchText, setSearchText] = useState('');
   // ?inventur=faellig opens the list as the inventory work queue (linkable, e.g. from a bookmark)
   const [searchParams] = useSearchParams();
-  const linkedPending = searchParams.get('inventur') === 'faellig';
+  const linkedPending = useFeature('inventory') && searchParams.get('inventur') === 'faellig';
   const [sortKey, setSortKey] = useState<BoxSortKey>(linkedPending ? 'lastInventory' : 'updatedAt');
   const [inventoryFilter, setInventoryFilter] = useState<BoxInventoryFilter>(linkedPending ? 'pending' : 'all');
   const [typeFilter, setTypeFilter] = useState<BoxTypeFilter>('all');

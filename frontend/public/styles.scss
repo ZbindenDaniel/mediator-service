@@ -613,6 +613,13 @@ textarea {
     color: var(--fg);
 }
 
+// Fixed height, so a customer logo never makes the (position: fixed) header taller than the text did.
+.header-logo {
+    display: block;
+    height: 2rem;
+    width: auto;
+}
+
 #printlabelbutton {
     width: 100%;
 }

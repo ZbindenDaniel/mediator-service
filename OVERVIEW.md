@@ -37,6 +37,9 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 
 ## Recent changes (last 10)
 
+1113. ✅ Customer logo in the header per deployment: `HEADER_LOGO=zuerich-repair` (unset = revamp wordmark), follows light/dark → [ui]
+1112. ✅ Feature-flag audit for zuerich.repair: new `inventory` flag, shop switches/Mietware follow `shopware`, public-stats switch follows `statistics` → [docs-infra]
+1111. ✅ Merged `preview/landing-and-banner`: public landing page per installation, branded login, LLM-key banner → [docs-infra]
 1110. ✅ Validate-only escalates: clear items settle, unclear ones (gap, banned phrase, grade < 5) fall through into a full run; intake conflicts stay in review → [agentic]
 1109. ✅ Fix validate-only ("Prüfen" bulk / enrol triage) landing in human `approved`: `triage` now passes the auto-approve gate → [agentic]
 1108. ✅ Item list "Maße" filter (Maße/Gewicht fehlen · Vollständig) + shared `models/measurements.ts` rule; export the list to send colleagues measuring → [item-lifecycle]
@@ -44,6 +47,3 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 1106. ✅ Item list no longer shows "(nicht gesetzt)" for placed items; bulk move / box move keep items' Location in sync → [storage]
 1105. ✅ Scanning a due box prompts "Inventur fällig — Jetzt prüfen / Später" (Später = quiet for that box until tomorrow) → [storage]
 1104. ✅ Box list "Inventur fällig" filter + oldest-check sort, rule from `INVENTORY_CYCLE_DAYS` (default 180) → [storage]
-1103. ✅ Einscannen: typed Artikelnummer fallback in the scanner + closing checklist (vorhanden/offen/fehlt) that stamps `LastInventoryDate` → [storage]
-1102. ✅ Shop orders sync back: placed → unit reserved (`ShopOrderNumber`, shop stock 0), shipped/completed → Entnehmen *Verkauft*, cancelled → released; "bestellt" list filter → [erp-sync]
-1101. ✅ Stats split removals by Entnahme reason (`flow.removalReasons` + per-bucket `removedByReason`), new "Ausgänge nach Grund" chart → [ui]

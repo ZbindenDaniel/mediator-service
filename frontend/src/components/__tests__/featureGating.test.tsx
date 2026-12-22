@@ -6,6 +6,9 @@ import { FEATURE_KEYS } from '../../../../models/features';
 import { ITEM_TAB_FEATURES, BOX_TAB_FEATURES, resolveTab } from '../../lib/tabFeatures';
 import ShopBadge from '../ShopBadge';
 import BulkItemActionBar from '../BulkItemActionBar';
+import { MemoryRouter } from 'react-router-dom';
+import BoxList from '../BoxList';
+import { ItemDetailsFields } from '../forms/itemFormShared';
 
 const allOn = Object.fromEntries(FEATURE_KEYS.map((k) => [k, true])) as FeatureSet;
 const with_ = (overrides: Partial<FeatureSet>): FeatureSet => ({ ...allOn, ...overrides });
@@ -47,5 +50,28 @@ describe('Feature gating in components', () => {
     expect(off).not.toContain('Kivi Sync');
     expect(off).not.toContain('Shop Sync');
     expect(off).not.toContain('Shopstatus');
+  });
+
+  it('item form hides the shop switches with shopware', () => {
+    const form = <ItemDetailsFields form={{} as any} onUpdate={() => undefined} />;
+    for (const label of ['Veröffentlich-Status', 'Shopartikel', 'Mietware']) {
+      expect(render(allOn, form)).toContain(label);
+      expect(render(with_({ shopware: false }), form)).not.toContain(label);
+    }
+  });
+
+  it('box list hides the Inventur filter, sort and column with inventory', () => {
+    const noop = () => undefined;
+    const list = (
+      <MemoryRouter>
+        <BoxList
+          boxes={[{ BoxID: 'B-1' } as any]} searchValue="" sortKey="updatedAt" typeFilter="all" locationFilter="all"
+          inventoryFilter="all" pendingCount={0} onSearchChange={noop} onSortChange={noop} onTypeFilterChange={noop}
+          onLocationFilterChange={noop} onInventoryFilterChange={noop}
+        />
+      </MemoryRouter>
+    );
+    expect(render(allOn, list)).toContain('Inventur');
+    expect(render(with_({ inventory: false }), list)).not.toContain('Inventur');
   });
 });

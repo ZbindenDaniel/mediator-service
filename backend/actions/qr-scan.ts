@@ -3,6 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'http';
 import { defineHttpAction } from './index';
 import { resolveActor } from '../utils/actor';
 import { INVENTORY_CYCLE_DAYS } from '../config';
+import { isFeatureEnabled } from '../lib/features';
 import { isInventoryPending } from '../../models/inventory';
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
@@ -63,7 +64,7 @@ const action = defineHttpAction({
             const lastInventoryDate = box.LastInventoryDate ?? null;
             return sendJson(res, 200, {
               ok: true,
-              inventoryPending: isInventoryPending({ LastInventoryDate: lastInventoryDate, ItemCount: directItemCount }, cycleDays),
+              inventoryPending: isFeatureEnabled('inventory') && isInventoryPending({ LastInventoryDate: lastInventoryDate, ItemCount: directItemCount }, cycleDays),
               lastInventoryDate,
               itemCount: directItemCount,
             });

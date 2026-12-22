@@ -10,6 +10,7 @@ import { logError } from '../utils/logger';
 import { usePanelContext } from '../context/PanelContext';
 import type { Item } from '../../../models';
 import QrScanButton from './QrScanButton';
+import HeaderLogo from './HeaderLogo';
 
 type SearchResult =
   | { type: 'item'; item: Item }
@@ -159,7 +160,7 @@ export default function Header() {
   return (
     <header className="header">
       <div className="left">
-        <h1><a id="homelink" href="/">rrrevamp_____</a></h1>
+        <h1><a id="homelink" href="/"><HeaderLogo /></a></h1>
         <nav className="header-nav" aria-label="Hauptnavigation" ref={navRef}>
           {/* Hamburger toggle — visible only on mobile */}
           <button

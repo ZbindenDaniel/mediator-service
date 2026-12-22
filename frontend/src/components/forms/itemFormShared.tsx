@@ -4,6 +4,7 @@ import { ItemEinheit, ITEM_EINHEIT_VALUES, isItemEinheit } from '../../../../mod
 import { describeQuality, normalizeQuality, QUALITY_MIN } from '../../../../models/quality';
 import { ensureUser, getUser } from '../../lib/user';
 import { useTaxonomy } from '../../context/TaxonomyContext';
+import { useFeature } from '../../context/FeaturesContext';
 import type { ConfirmDialogOptions } from '../dialog';
 import { dialogService } from '../dialog';
 import { parseLangtext, stringifyLangtextEntries } from '../../lib/langtext';
@@ -461,6 +462,7 @@ export function ItemDetailsFields({
   formMode = 'full'
 }: ItemDetailsFieldsProps) {
   const isReferenceMode = formMode === 'reference';
+  const shopwareEnabled = useFeature('shopware');
   if (isNew && onGenerateMaterialNumber && form.Artikel_Nummer == null) {
     try {
       const maybePromise = onGenerateMaterialNumber();
@@ -1534,6 +1536,8 @@ export function ItemDetailsFields({
 
       <hr></hr>
 
+      {/* Hidden, not cleared: the stored values stay in the form state and survive a save. */}
+      {shopwareEnabled && <>
       <div className="row">
         <label>
           Veröffentlich-Status
@@ -1590,6 +1594,7 @@ export function ItemDetailsFields({
           onChange={(event) => onUpdate('Mietware', event.target.checked)}
         />
       </div>
+      </>}
 
       {einheitHidden ? (
         <input type="hidden" value={form.Einheit ?? ITEM_FORM_DEFAULT_EINHEIT} readOnly />

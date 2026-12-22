@@ -10,6 +10,8 @@ services:
       TAXONOMY_SEED_FILE: /srv/catalogue/taxonomy.seed.json
       # Public landing page before login (frontend/public/landing/catalogue.html).
       LANDING_PAGE: catalogue
+      # Customer logo in the app header (models/header-logo.ts).
+      HEADER_LOGO: zuerich-repair
       # Writable + persistent (admin uploads land here). Inside the mediator-data volume because the app
       # runs as uid 33: a bind-mounted host folder or a fresh named volume would be root-owned.
       CONTRACTS_OVERLAY_DIR: /var/lib/mediator/contracts-overlay

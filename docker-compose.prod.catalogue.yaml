@@ -16,3 +16,5 @@ services:
       CONTRACTS_OVERLAY_DIR: /srv/contracts-overlay
       # Public landing page before login (frontend/public/landing/catalogue.html).
       LANDING_PAGE: catalogue
+      # Customer logo in the app header (models/header-logo.ts).
+      HEADER_LOGO: zuerich-repair
