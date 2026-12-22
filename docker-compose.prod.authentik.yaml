@@ -15,6 +15,8 @@ x-authentik-env: &authentik-env
   AUTHENTIK_ERROR_REPORTING__ENABLED: "false"
   AUTHENTIK_BOOTSTRAP_PASSWORD: ${AUTHENTIK_BOOTSTRAP_PASSWORD:-}
   AUTHENTIK_BOOTSTRAP_EMAIL: ${AUTHENTIK_BOOTSTRAP_EMAIL:-}
+  # Login-page branding (config/authentik/blueprints/branding.yaml)
+  MEDIATOR_BRAND_TITLE: ${MEDIATOR_BRAND_TITLE:-revamp-IT}
 
 x-logging: &logging
   driver: "json-file"
@@ -31,7 +33,36 @@ services:
       # Main app router: strip client identity headers FIRST, then forward-auth. Traefik only
       # overwrites X-authentik-* when the outpost returns them, so stripping makes spoofing impossible.
       - "traefik.http.routers.erfassung.rule=Host(`${MEDIATOR_DOMAIN:-erfassung.${VM_IP}.nip.io}`)"
-      - "traefik.http.routers.erfassung.middlewares=ak-strip@docker,ak-auth@docker"
+      # Page routes: not logged in → the landing page (ak-landing swaps /landing in on the 401,
+      # status and URL unchanged). Needs the outpost's nginx endpoint (ak-auth-page): its Traefik
+      # endpoint answers with a 302 to the login, which can't be told apart from the app's own 302s.
+      - "traefik.http.routers.erfassung.middlewares=ak-strip@docker,ak-landing@docker,ak-auth-page@docker"
+      - "traefik.http.middlewares.ak-landing.errors.status=401"
+      - "traefik.http.middlewares.ak-landing.errors.service=erfassung"
+      - "traefik.http.middlewares.ak-landing.errors.query=/landing"
+      # Defined here, not on authentik-server like ak-auth: the deploy recreates only mediator, so the
+      # router must never reference a middleware that only appears once Authentik is recreated.
+      # Same login check as ak-auth, but via the nginx endpoint, which answers 401 (not a redirect)
+      # when not logged in, so ak-landing can show the landing page. It reads the URL from X-Original-URI, which
+      # Traefik doesn't send; a fixed "/" is enough because the landing page passes the real return
+      # URL to /outpost.goauthentik.io/start?rd=… itself.
+      - "traefik.http.middlewares.ak-auth-page.chain.middlewares=ak-orig-uri@docker,ak-auth-nginx@docker"
+      - "traefik.http.middlewares.ak-orig-uri.headers.customrequestheaders.X-Original-URI=/"
+      - "traefik.http.middlewares.ak-auth-nginx.forwardauth.address=http://authentik-server:9000/outpost.goauthentik.io/auth/nginx"
+      - "traefik.http.middlewares.ak-auth-nginx.forwardauth.trustForwardHeader=true"
+      - "traefik.http.middlewares.ak-auth-nginx.forwardauth.authResponseHeaders=X-authentik-username,X-authentik-groups"
+      # API: unchanged, straight login redirect (an XHR has no use for an HTML landing page).
+      - "traefik.http.routers.erfassung-api.rule=Host(`${MEDIATOR_DOMAIN:-erfassung.${VM_IP}.nip.io}`) && PathPrefix(`/api/`)"
+      - "traefik.http.routers.erfassung-api.priority=90"
+      - "traefik.http.routers.erfassung-api.tls=true"
+      - "traefik.http.routers.erfassung-api.service=erfassung"
+      - "traefik.http.routers.erfassung-api.middlewares=ak-strip@docker,ak-auth@docker"
+      # The landing page itself: public, static, no data; stripped like every other route.
+      - "traefik.http.routers.erfassung-landing.rule=Host(`${MEDIATOR_DOMAIN:-erfassung.${VM_IP}.nip.io}`) && Path(`/landing`)"
+      - "traefik.http.routers.erfassung-landing.priority=95"
+      - "traefik.http.routers.erfassung-landing.tls=true"
+      - "traefik.http.routers.erfassung-landing.service=erfassung"
+      - "traefik.http.routers.erfassung-landing.middlewares=ak-strip@docker"
       # Intake station (X-Intake-Token): a machine can't do a browser login, so no forward-auth,
       # but still stripped, and the backend checks the token. /api/admin/ is NOT here: it goes
       # through the login, and the ADMIN_SECRET bearer only works from inside the host.
@@ -93,6 +124,11 @@ services:
     volumes:
       - authentik-media:/media
       - authentik-templates:/templates
+      # Branding only (the deploy workflow ships these dirs). Directory mounts, not file mounts: a
+      # missing source then becomes an empty dir instead of a dir posing as branding.yaml.
+      # mediator.yaml / dev-users.yaml are deliberately NOT mounted here (prod provider is hand-made).
+      - ./config/authentik/prod-blueprints:/blueprints/custom/mediator:ro
+      - ./config/authentik/branding:/media/public/branding:ro
     restart: unless-stopped
     logging: *logging
     healthcheck:
@@ -140,6 +176,7 @@ services:
     volumes:
       - authentik-media:/media
       - authentik-templates:/templates
+      - ./config/authentik/prod-blueprints:/blueprints/custom/mediator:ro
     restart: unless-stopped
     logging: *logging
     healthcheck:

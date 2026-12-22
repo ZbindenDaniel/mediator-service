@@ -613,6 +613,13 @@ textarea {
     color: var(--fg);
 }
 
+// Fixed height, so a customer logo never makes the (position: fixed) header taller than the text did.
+.header-logo {
+    display: block;
+    height: 2rem;
+    width: auto;
+}
+
 #printlabelbutton {
     width: 100%;
 }
@@ -5093,6 +5100,20 @@ button:focus {
     }
 }
 
+.admin-provider-alert {
+    margin: 0 0 16px;
+    padding: 10px 14px;
+    max-width: 80ch;
+    border-left: 4px solid var(--danger);
+    border-radius: 4px;
+    background: var(--danger-bg);
+    color: var(--fg);
+
+    p {
+        margin: 4px 0 0;
+    }
+}
+
 .admin-page__nav {
     display: flex;
     flex-wrap: wrap;
@@ -6335,6 +6356,48 @@ details[open] > .ptree__step::before {
 
 .cockpit-cluster-detail > td {
     background: var(--surface-2);
+}
+
+// Stack each cluster row on phones: five columns plus the rework button overflowed the card and cropped the button.
+@media (max-width: 600px) {
+    .cockpit-clusters {
+        thead { display: none; }
+
+        tbody,
+        tr,
+        td {
+            display: block;
+        }
+
+        tbody > tr:not(.cockpit-cluster-detail) {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.35rem 0.75rem;
+            padding: 0.6rem 0;
+            border-top: 1px solid var(--line);
+        }
+
+        td { padding: 0; }
+
+        tbody > tr:not(.cockpit-cluster-detail) > td:first-child,
+        tbody > tr:not(.cockpit-cluster-detail) > td:last-child {
+            flex-basis: 100%;
+        }
+
+        // Header is hidden, so label the bare count.
+        tbody > tr:not(.cockpit-cluster-detail) > td:nth-child(4)::before {
+            content: 'Anzahl ';
+            color: var(--muted);
+        }
+
+        .btn {
+            width: 100%;
+            white-space: normal;
+        }
+
+        .cockpit-cluster-detail > td { padding: 0 0.5rem; }
+    }
 }
 
 .cockpit-chips {

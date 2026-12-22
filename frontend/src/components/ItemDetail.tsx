@@ -694,9 +694,10 @@ export default function ItemDetail({ itemId }: Props) {
       ['Erfasst am', item.Datum_erfasst ? formatDateTime(item.Datum_erfasst) : null],
       ['Aktualisiert am', item.UpdatedAt ? formatDateTime(item.UpdatedAt) : null],
       ['Basispreis (neuwertig)', item.Verkaufspreis ?? null],
-      ['Preis', formatInstancePrice(item)],
-      ['Mietware', item.Mietware ? 'Ja' : null]
+      ['Preis', formatInstancePrice(item)]
     );
+    // Mietware only exists as a shop tag (item-lifecycle #1075), so it goes with the shop.
+    if (features.shopware) rows.push(['Mietware', item.Mietware ? 'Ja' : null]);
 
     if (statisticsEnabled && co2Impact && co2Impact.label !== 'irrelevant') {
       const co2Label = CO2_IMPACT_LABEL_DE[co2Impact.label];
@@ -707,7 +708,7 @@ export default function ItemDetail({ itemId }: Props) {
     }
 
     return rows;
-  }, [agentic, co2Impact, events, features.agentic, item, langtextRows, qualitySummary.value, resolveUnterkategorieLabel, statisticsEnabled]);
+  }, [agentic, co2Impact, events, features.agentic, features.shopware, item, langtextRows, qualitySummary.value, resolveUnterkategorieLabel, statisticsEnabled]);
 
   const { referenceDetailRows, instanceDetailRows } = useMemo(() => {
     const referenceRows: [string, React.ReactNode][] = [];

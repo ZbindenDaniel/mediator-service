@@ -9,7 +9,7 @@ describe('isRequestAllowed', () => {
   });
 
   it('keeps the static shell open (healthcheck, bundle, SPA deep links)', () => {
-    for (const p of ['/', '/bundle.js', '/bundle.css', '/assets/logo.svg', '/print/29x90.html', '/items/abc']) {
+    for (const p of ['/', '/landing', '/bundle.js', '/bundle.css', '/assets/logo.svg', '/print/29x90.html', '/items/abc']) {
       expect(isRequestAllowed(req(), p, ON)).toBe(true);
     }
   });

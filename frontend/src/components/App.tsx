@@ -5,7 +5,7 @@ import { DialogProvider } from './dialog';
 import { PanelProvider, usePanelContext } from '../context/PanelContext';
 import { UserMarksProvider } from '../context/UserMarksContext';
 import { TaxonomyProvider } from '../context/TaxonomyContext';
-import { IdentityProvider } from '../context/IdentityContext';
+import { IdentityProvider, useIdentity } from '../context/IdentityContext';
 import { FeaturesProvider, useFeatures } from '../context/FeaturesContext';
 import BoxDetail from './BoxDetail';
 import ItemDetail from './ItemDetail';
@@ -68,6 +68,16 @@ function BoxEditRoute() {
 
 export function AppRoutes() {
   const features = useFeatures();
+  const { isViewer } = useIdentity();
+  if (isViewer) {
+    return (
+      <Routes>
+        <Route path="/items" element={<ItemListPage />} />
+        <Route path="/items/:itemId" element={<ItemRoute />} />
+        <Route path="*" element={<Navigate to="/items" replace />} />
+      </Routes>
+    );
+  }
   // Disabled pages fall back to the start page, so old bookmarks don't open blocked features.
   const gate = (enabled: boolean, element: React.ReactElement) => (enabled ? element : <Navigate to="/" replace />);
   return (

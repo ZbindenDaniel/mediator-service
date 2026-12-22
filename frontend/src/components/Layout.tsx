@@ -11,6 +11,7 @@ import BulkItemActionBar from './BulkItemActionBar';
 import { getUser } from '../lib/user';
 import OverviewPanel from './OverviewPanel';
 import { useFeatures } from '../context/FeaturesContext';
+import { useIdentity } from '../context/IdentityContext';
 
 function MultiItemDetailPanel() {
   const { multiSelection } = usePanelContext();
@@ -38,6 +39,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   const { entityType, entityId, activeTab, multiSelection, setEntity, clearSelection, mobileShowDetail, setMobileShowDetail, loadRevision, panelDetailLabel } = usePanelContext();
   const { pathname } = useLocation();
   const { statistics: statisticsEnabled, help: helpEnabled } = useFeatures();
+  const { isViewer } = useIdentity();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -62,8 +64,9 @@ export default function Layout({ children }: { children: ReactNode }) {
   }
 
   // Create mode: entityType=item, entityId=null, activeTab=create
-  const isCreateMode = entityType === 'item' && entityId === null && activeTab === 'create';
-  const hasMultiSelection = Boolean(multiSelection?.length);
+  // The panel is driven by the URL, so a customer could still ask for it with ?tab=create.
+  const isCreateMode = !isViewer && entityType === 'item' && entityId === null && activeTab === 'create';
+  const hasMultiSelection = !isViewer && Boolean(multiSelection?.length);
   const hasEntity = Boolean((entityType === 'item' || entityType === 'box') && entityId) || isCreateMode || hasMultiSelection;
 
   return (
@@ -104,14 +107,14 @@ export default function Layout({ children }: { children: ReactNode }) {
                     <MultiItemDetailPanel />
                   ) : entityType === 'item' && entityId ? (
                     <ItemDetail key={`${entityId}-${loadRevision}`} itemId={entityId} />
-                  ) : entityType === 'box' && entityId ? (
+                  ) : entityType === 'box' && entityId && !isViewer ? (
                     <BoxDetail key={`${entityId}-${loadRevision}`} boxId={entityId} />
                   ) : (
                     <div className="panel-tab-body">
                       {statisticsEnabled ? (
                         <OverviewPanel />
                       ) : (
-                        <p className="muted">Artikel oder Behälter auswählen, um Details zu sehen.</p>
+                        <p className="muted">{isViewer ? 'Artikel auswählen, um Details zu sehen.' : 'Artikel oder Behälter auswählen, um Details zu sehen.'}</p>
                       )}
                     </div>
                   )}

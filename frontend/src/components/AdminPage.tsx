@@ -13,6 +13,7 @@ import NightlyErpSyncCard from './admin/NightlyErpSyncCard';
 import ShopwareStatusCard from './admin/ShopwareStatusCard';
 import AgenticDispatchCard from './admin/AgenticDispatchCard';
 import AgenticSelfHealCard from './admin/AgenticSelfHealCard';
+import AgenticProviderAlert from './admin/AgenticProviderAlert';
 import AdminGate from './admin/AdminGate';
 import { Feature } from '../context/FeaturesContext';
 
@@ -103,6 +104,9 @@ export default function AdminPage() {
       <div className="admin-page__header">
         <h1 className="admin-page__title">Administration</h1>
       </div>
+      <Feature name="agentic">
+        <AgenticProviderAlert />
+      </Feature>
       {isSuper && (
         <nav className="admin-page__nav" aria-label="Verwaltungsbereiche">
           <Link className="admin-link" to="/admin/organisationen">

@@ -13,6 +13,7 @@ React single-page application — item and box management UI, quality review, ag
   - `assets/` — static assets (icons, images)
   - `index.tsx` — application entry point
 - `public/` — static files served directly
+- `public/landing/<name>.html` — public landing page for visitors who aren't logged in, one per installation (`revamp`, `catalogue`; picked by `LANDING_PAGE`) (proxy shows it on a failed login check, see `docs/detailed/identity-provider.md`). Standalone: inline CSS with its own hex colours, exempt from the `styles.scss` token rule, because it is served in place of other URLs and can't load app assets.
   - `print/` — print-preview HTML templates
 
 ## Relations

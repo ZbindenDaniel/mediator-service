@@ -12,7 +12,8 @@ const loggedIn: IdentityContextValue = {
   tenant: 'revamp',
   tenantLabel: 'revamp-it',
   role: 'normal',
-  isPlatformAdmin: false
+  isPlatformAdmin: false,
+  isViewer: false
 };
 
 function render(identity?: IdentityContextValue) {

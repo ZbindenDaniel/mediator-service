@@ -7,6 +7,7 @@ import React, {
   useState
 } from 'react';
 import { getUser } from '../lib/user';
+import { useIdentity } from './IdentityContext';
 
 interface UserMarksContextValue {
   markedUUIDs: Set<string>;
@@ -25,6 +26,7 @@ const UserMarksContext = createContext<UserMarksContextValue | null>(null);
 export const USERNAME_CHANGED_EVENT = 'mediator:username-changed';
 
 export function UserMarksProvider({ children }: PropsWithChildren) {
+  const { isViewer } = useIdentity();
   const [markedUUIDs, setMarkedUUIDs] = useState<Set<string>>(new Set());
   const [allMarkedUUIDs, setAllMarkedUUIDs] = useState<Set<string>>(new Set());
   const [notes, setNotes] = useState<Map<string, string | null>>(new Map());
@@ -59,6 +61,7 @@ export function UserMarksProvider({ children }: PropsWithChildren) {
 
   // Load on mount and whenever the username changes (same-tab dispatch from setUser).
   useEffect(() => {
+    if (isViewer) return; // customers have no marks; the API would only answer 403
     loadAllMarks();
     loadMarks();
     const handleUsernameChange = () => loadMarks();

@@ -32,6 +32,7 @@ import { handleAgenticResult, type AgenticResultPayload } from './result-handler
 import { parseSequentialItemUUID } from '../lib/itemIds';
 import type { SearchSource } from './utils/source-formatter';
 import { ensureModelHttpTimeouts } from './utils/http-dispatcher';
+import { clearProviderAuthFailure, findProviderAuthError, recordProviderAuthFailure } from './provider-health';
 
 // TODO(agent): Audit request payload merge rules whenever the AgenticTarget schema evolves.
 
@@ -1029,8 +1030,16 @@ export class AgenticModelInvoker {
       }
 
       this.logger.info?.({ msg: 'agentic model invocation completed', itemId: trimmedItemId, status: payload.status });
+      clearProviderAuthFailure();
       return { ok: true, message: payload.summary };
     } catch (err) {
+      const authError = findProviderAuthError(err);
+      if (authError) {
+        recordProviderAuthFailure(authError, trimmedItemId);
+        this.logger.error?.({ err, msg: 'llm provider rejected credentials', itemId: trimmedItemId, status: authError.status, code: authError.code });
+        // WHY: the flow wraps unknown errors as "Unexpected failure"; LastError should name the real, provider-wide cause.
+        return { ok: false, message: `KI-Anbieter lehnt API-Schlüssel ab (${authError.code ?? authError.status ?? 'auth'}): ${authError.message}` };
+      }
       if (err instanceof FlowError) {
         this.logger.error?.({ err, code: err.code, itemId: trimmedItemId });
         return { ok: false, message: err.message };

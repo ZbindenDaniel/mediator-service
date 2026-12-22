@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'http';
 import { groupItemsForResponse } from '../lib/itemGrouping';
 import { defineHttpAction } from './index';
 import { INVENTORY_CYCLE_DAYS } from '../config';
+import { isFeatureEnabled } from '../lib/features';
 import { isInventoryPending } from '../../models/inventory';
 // TODO(agent): Align shelf box detail payload naming with frontend expectations before adding more nested data.
 // TODO(grouped-items): Remove legacy flat items response once frontend consumes groupedItems.
@@ -106,7 +107,7 @@ const action = defineHttpAction({
       const cycleDays = typeof ctx.inventoryCycleDays === 'number' ? ctx.inventoryCycleDays : INVENTORY_CYCLE_DAYS;
       const boxWithCycle = {
         ...box,
-        InventoryPending: isInventoryPending({ LastInventoryDate: box.LastInventoryDate, ItemCount: directItemCount }, cycleDays)
+        InventoryPending: isFeatureEnabled('inventory') && isInventoryPending({ LastInventoryDate: box.LastInventoryDate, ItemCount: directItemCount }, cycleDays)
       };
 
       sendJson(res, 200, { box: boxWithCycle, items, groupedItems, events, containedBoxes });

@@ -11,6 +11,7 @@ export const FEATURE_KEYS = [
   'intake',             // netboot intake station API
   'import-export',      // CSV import, data/item export
   'qr-scan',            // QR scanner, scan-based placement
+  'inventory',          // Inventur cycle: "fällig" status, scan prompt, box-list filter/column
   // Tabs
   'item-images',
   'item-attachments',   // attachments + external docs

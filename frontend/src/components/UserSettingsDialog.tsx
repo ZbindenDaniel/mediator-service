@@ -11,7 +11,8 @@ import { logError } from '../utils/logger';
 const ROLE_LABELS: Record<Role, string> = {
   'platform-admin': 'Plattform-Administration',
   super: 'Organisations-Administration',
-  normal: 'Benutzer'
+  normal: 'Benutzer',
+  viewer: 'Kunde (nur lesen)'
 };
 
 // Authentik's embedded outpost ends the session and redirects to the login.

@@ -65,6 +65,9 @@ In short:
    containers are healthy. Authentik's admin UI: `http://<host>:${AUTHENTIK_PORT:-9000}/if/admin/`, login `akadmin`.
 3. Open the app through the proxy (`https://<host>`), log in, and confirm `GET /api/whoami` shows your
    user, tenant and role. Drop Basic Auth only once this is verified on the host.
+4. The login page is branded (logo, title, background) by `config/authentik/blueprints/branding.yaml`;
+   see *The login page* in the runbook. On a server, recreate the Authentik containers once after the
+   first deploy that ships it.
 
 ## CI/CD (Gitea Actions)
 

@@ -1,6 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import { DEFAULT_INVENTORY_CYCLE_DAYS } from '../models/inventory';
+import { HEADER_LOGO_NAMES, isHeaderLogoName } from '../models/header-logo';
+import type { HeaderLogoName } from '../models/header-logo';
 
 const ENV_FILE_PATH = path.resolve(process.cwd(), '.env');
 
@@ -145,6 +147,33 @@ const ERP_MEDIA_MIRROR_SUBDIR = 'shopbilder-import';
 // dist/backend/media matches the Docker volume mount path in docker-compose.yml
 export const LOCAL_MEDIA_DIR = path.resolve(process.cwd(), 'dist/backend/media');
 export const MEDIA_STAGING_DIR = LOCAL_MEDIA_DIR;
+
+// Public landing page shown before login: frontend/public/landing/<name>.html, one per installation.
+// A name rather than a path: the pages ship in the image, so a host with a hand-made compose file
+// (et.zuerich.repair) only sets one value and text changes arrive with the next deploy.
+export const DEFAULT_LANDING_PAGE = 'revamp';
+export function resolveLandingPage(raw: string | undefined): string {
+  const name = (raw || '').trim().toLowerCase();
+  if (!name) return DEFAULT_LANDING_PAGE;
+  // Only a bare slug: the value becomes part of a file path.
+  if (!/^[a-z0-9-]+$/.test(name)) {
+    console.warn(`[config] LANDING_PAGE "${raw}" is not a page name (a-z, 0-9, -); using "${DEFAULT_LANDING_PAGE}"`);
+    return DEFAULT_LANDING_PAGE;
+  }
+  return name;
+}
+export const LANDING_PAGE = resolveLandingPage(process.env.LANDING_PAGE);
+
+// Customer logo in the app header; unset = the revamp-IT wordmark. Separate from LANDING_PAGE: that
+// names the installation type (catalogue), this names whose installation it is.
+export function resolveHeaderLogo(raw: string | undefined): HeaderLogoName | null {
+  const name = (raw || '').trim().toLowerCase();
+  if (!name) return null;
+  if (isHeaderLogoName(name)) return name;
+  console.warn(`[config] HEADER_LOGO "${raw}" is unknown (known: ${HEADER_LOGO_NAMES.join(', ')}); using the default wordmark`);
+  return null;
+}
+export const HEADER_LOGO = resolveHeaderLogo(process.env.HEADER_LOGO);
 
 // TODO(print-queues): Confirm per-label printer queue overrides once label routing settles for all templates.
 const resolvedQueue = (process.env.PRINTER_QUEUE || process.env.PRINTER_HOST || '').trim();

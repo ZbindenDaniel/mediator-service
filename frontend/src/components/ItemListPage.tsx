@@ -39,6 +39,7 @@ import { useTaxonomy } from '../context/TaxonomyContext';
 import ItemList from './ItemList';
 import LoadingPage from './LoadingPage';
 import { useFeatures } from '../context/FeaturesContext';
+import { useIdentity } from '../context/IdentityContext';
 
 // TODO(agentic): Extend item list page sorting and filtering controls for enriched inventory views.
 // TODO(agentic-status-ui): Replace single-select status filtering with quick filters once reviewer workflows expand.
@@ -503,6 +504,7 @@ export default function ItemListPage() {
   const { setEntity, setMultiSelection, clearSelection, clearMultiSelection, entityType, entityId } = usePanelContext();
   const setBulkSelection = useSetBulkSelection();
   const features = useFeatures();
+  const { isViewer } = useIdentity();
   const [items, setItems] = useState<Item[]>([]);
   const [placementFilter, setPlacementFilter] = useState<ItemListFilters['placementFilter']>(ITEM_LIST_DEFAULT_FILTERS.placementFilter);
   const [isLoading, setIsLoading] = useState(true);
@@ -1124,8 +1126,9 @@ export default function ItemListPage() {
   }, [filtersReady]);
 
   const columnOptions = useMemo(
-    () => ITEM_LIST_COLUMN_OPTIONS.filter((option) => !option.feature || features[option.feature]),
-    [features]
+    () => ITEM_LIST_COLUMN_OPTIONS.filter((option) =>
+      (!option.feature || features[option.feature]) && !(isViewer && option.staffOnly)),
+    [features, isViewer]
   );
   // Header click: same column flips the direction; a new column starts with the newest/highest
   // first for dates and numbers, A→Z for text.
@@ -1218,7 +1221,7 @@ export default function ItemListPage() {
               </datalist>
             </label>
           </div>
-          <div className="filter-grid__item">
+          {!isViewer && <div className="filter-grid__item">
             <label className="sort-control sort-control--box">
               <span>Behälter</span>
               <div className="sort-control__input">
@@ -1239,7 +1242,7 @@ export default function ItemListPage() {
                 />
               </div>
             </label>
-          </div>
+          </div>}
           <div className="filter-grid__item">
             <label className="sort-control">
               <span>Sortieren nach</span>
@@ -1250,14 +1253,14 @@ export default function ItemListPage() {
               >
                 <option value="artikelbeschreibung">Artikel</option>
                 <option value="artikelnummer">Artikelnummer</option>
-                <option value="box">Behälter</option>
+                {!isViewer && <option value="box">Behälter</option>}
                 <option value="entryDate">Erfasst am</option>
                 <option value="lastModified">Zuletzt geändert</option>
                 {features['erp-sync'] && <option value="lastSynced">Zuletzt synchronisiert</option>}
                 {features.agentic && <option value="agenticLastRun">KI-Datum</option>}
                 {features.agentic && <option value="agenticStatus">Ki-Status</option>}
                 <option value="quality">Qualität</option>
-                <option value="uuid">UUID</option>
+                {!isViewer && <option value="uuid">UUID</option>}
                 <option value="stock">Bestand</option>
                 <option value="price">Preis</option>
                 <option value="subcategory">Unterkategorie</option>
@@ -1279,7 +1282,7 @@ export default function ItemListPage() {
           </div>
         </div>
         {/* Rarely used / staff-internal filters stay collapsed; the count keeps active ones from being forgotten. */}
-        <details
+        {!isViewer && <details
           className="filter-panel filter-more"
           open={moreFiltersOpen}
           onToggle={(event) => setMoreFiltersOpen(event.currentTarget.open)}
@@ -1431,7 +1434,7 @@ export default function ItemListPage() {
             </div>
             )}
           </div>
-        </details>
+        </details>}
       </div>
       {error ? (
         <div aria-live="assertive" className="alert alert-error" role="alert">

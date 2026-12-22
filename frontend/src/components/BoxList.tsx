@@ -6,6 +6,7 @@ import { logError, logger } from '../utils/logger';
 import LocationTag from './LocationTag';
 import type { BoxInventoryFilter, BoxTypeFilter } from './boxListUtils';
 import { getShelfLocations } from '../data/shelfLocations';
+import { useFeature } from '../context/FeaturesContext';
 
 // TODO(agent): Confirm shelf label formatting stays aligned with box list expectations.
 // TODO(agent): Review LocationTag label override coverage if new box metadata fields are added.
@@ -68,6 +69,7 @@ export default function BoxList({ boxes, searchValue, sortKey, typeFilter, locat
   logger.info?.('[BoxList] rendering boxes', { count: boxes.length });
 
   const navigate = useNavigate();
+  const inventoryEnabled = useFeature('inventory');
   const navigateToBoxDetail = useCallback((boxId: string, source: 'click' | 'keyboard') => {
     try {
       if (onSelect) {
@@ -165,7 +167,7 @@ export default function BoxList({ boxes, searchValue, sortKey, typeFilter, locat
                 </select>
               </label>
             </div>
-            <div className="filter-grid__item">
+            {inventoryEnabled && <div className="filter-grid__item">
               <label className="filter-control" htmlFor="box-inventory-filter">
                 <span>Inventur</span>
                 <select
@@ -177,12 +179,12 @@ export default function BoxList({ boxes, searchValue, sortKey, typeFilter, locat
                   <option value="pending">Fällig ({pendingCount})</option>
                 </select>
               </label>
-            </div>
+            </div>}
             <div className="filter-grid__item">
               <label className="filter-control" htmlFor="box-sort">
                 <span>Sortieren nach</span>
                 <select id="box-sort" value={sortKey} onChange={handleSortChange}>
-                  {Object.entries(SORT_LABELS).map(([key, label]) => (
+                  {Object.entries(SORT_LABELS).filter(([key]) => inventoryEnabled || key !== 'lastInventory').map(([key, label]) => (
                     <option key={key} value={key}>
                       {label}
                     </option>
@@ -202,7 +204,7 @@ export default function BoxList({ boxes, searchValue, sortKey, typeFilter, locat
             <th className="col-box-count">Behälter</th>
             <th className="col-total-weight">Gewicht gesamt (kg)</th>
             <th className="col-updated">Aktualisiert</th>
-            <th className="col-inventory">Inventur</th>
+            {inventoryEnabled && <th className="col-inventory">Inventur</th>}
           </tr>
         </thead>
         <tbody>
@@ -263,10 +265,10 @@ export default function BoxList({ boxes, searchValue, sortKey, typeFilter, locat
                     {Number.isFinite(box.TotalWeightKg) ? Number(box.TotalWeightKg).toFixed(3) : '0.000'}
                   </td>
                   <td className="col-updated">{box.UpdatedAt ? formatDate(box.UpdatedAt) : ''}</td>
-                  <td className="col-inventory">
+                  {inventoryEnabled && <td className="col-inventory">
                     {box.LastInventoryDate ? formatDate(box.LastInventoryDate) : 'nie'}
                     {box.InventoryPending && <span className="box-list-inventory-due">fällig</span>}
-                  </td>
+                  </td>}
                 </tr>
               );
             } catch (err) {

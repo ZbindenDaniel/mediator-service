@@ -28,7 +28,7 @@ export function instancePriceFor(item: PriceableInstance, config: PricingConfig 
 }
 
 /** The read-only price fields an API response carries for one instance (`Item.InstancePrice*`). */
-export function instancePriceFields(item: PriceableInstance): { InstancePrice: number | null; InstancePriceSource: InstancePrice['source'] } {
-  const { price, source } = instancePriceFor(item);
+export function instancePriceFields(item: PriceableInstance, config?: PricingConfig): { InstancePrice: number | null; InstancePriceSource: InstancePrice['source'] } {
+  const { price, source } = instancePriceFor(item, config);
   return { InstancePrice: price, InstancePriceSource: source };
 }

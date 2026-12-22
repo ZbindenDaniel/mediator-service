@@ -11,10 +11,11 @@ import QualityBadge from './QualityBadge';
 import ShopBadge from './ShopBadge';
 import ZubehoerBadge from './ZubehoerBadge';
 import { describeAgenticStatus } from '../lib/agenticStatusLabels';
-import { resolveGroupPrice, resolveGroupUpdatedAt, type GroupedItemDisplay } from '../lib/itemGrouping';
+import { resolveGroupPriceRange, resolveGroupUpdatedAt, type GroupedItemDisplay } from '../lib/itemGrouping';
 import type { ItemListSortKey } from '../lib/itemListFiltersStorage';
 import { logError, logger } from '../utils/logger';
 import { useFeatures } from '../context/FeaturesContext';
+import { useIdentity } from '../context/IdentityContext';
 import { useTaxonomy } from '../context/TaxonomyContext';
 import {
   defaultItemListColumns,
@@ -150,13 +151,15 @@ export default function ItemList({
   visibleColumns
 }: Props) {
   const features = useFeatures();
+  const { isViewer } = useIdentity();
   const { categories } = useTaxonomy();
   const shownColumns = useMemo(() => {
     const wanted = visibleColumns ?? defaultItemListColumns();
     return ITEM_LIST_COLUMN_OPTIONS
-      .filter((option) => wanted.has(option.key) && (!option.feature || features[option.feature]))
+      .filter((option) => wanted.has(option.key) && (!option.feature || features[option.feature])
+        && !(isViewer && option.staffOnly))
       .map((option) => option.key);
-  }, [visibleColumns, features]);
+  }, [visibleColumns, features, isViewer]);
   const renderHeader = (layout: ColumnLayout, key: string) => {
     const active = Boolean(layout.sortKey) && layout.sortKey === sortKey;
     return (
@@ -243,7 +246,7 @@ export default function ItemList({
         <thead>
           <tr className="item-list-header">
             <th className="col-id" style={{ display: 'none' }}>Id</th>
-            <th className="col-select">
+            {!isViewer && <th className="col-select">
               <input
                 aria-label={headerLabel}
                 checked={allVisibleSelected}
@@ -251,8 +254,8 @@ export default function ItemList({
                 ref={selectAllRef}
                 type="checkbox"
               />
-            </th>
-            <th className="col-mark" aria-label="Markierung" />
+            </th>}
+            {!isViewer && <th className="col-mark" aria-label="Markierung" />}
             {renderHeader(NUMBER_COLUMN, 'number')}
             {renderHeader(DESC_COLUMN, 'desc')}
             {shownColumns.map((key) => renderHeader(COLUMN_LAYOUT[key], key))}
@@ -374,7 +377,7 @@ const isSelected = groupItemIds.length > 0 && groupItemIds.every((itemId) => sel
             const zubehoerMode = (representative as any)?.ZubehoerMode ?? null;
             const parentItemUUID = (representative as any)?.ParentItemUUID ?? null;
 
-            const price = resolveGroupPrice(group);
+            const price = resolveGroupPriceRange(group);
             const locationTag = <LocationTag item={locationItem} itemId={representativeItemId} />;
             // Another org's item: the "location" is its owner's name, not a shelf to open.
             const openLocation = representative?.LocationRedacted
@@ -385,7 +388,7 @@ const isSelected = groupItemIds.length > 0 && groupItemIds.every((itemId) => sel
                   ? () => setEntity('box', shelfId)
                   : null;
             const cells: Record<ItemListColumnKey, React.ReactNode> = {
-              price: price !== null ? price.toFixed(2) : '—',
+              price: price ? `${price.max > price.min ? 'ab ' : ''}${price.min.toFixed(2)}` : '—',
               image: (representative?.ImageNames || representative?.Grafikname) ? '✓' : '—',
               box: boxId ? (
                 <button type="button" className="link-btn" onClick={(e) => { e.stopPropagation(); setEntity('box', boxId); }}>
@@ -427,11 +430,11 @@ const isSelected = groupItemIds.length > 0 && groupItemIds.every((itemId) => sel
                   }
                   event.preventDefault();
                   // Ctrl/Cmd toggles and Shift spans the selection, so a modifier click never opens the detail panel.
-                  if (event.ctrlKey || event.metaKey) {
+                  if (!isViewer && (event.ctrlKey || event.metaKey)) {
                     toggleGroupSelection(group.key, groupItemIds, !isSelected, false);
                     return;
                   }
-                  if (event.shiftKey) {
+                  if (!isViewer && event.shiftKey) {
                     toggleGroupSelection(group.key, groupItemIds, true, true);
                     return;
                   }
@@ -459,7 +462,7 @@ const isSelected = groupItemIds.length > 0 && groupItemIds.every((itemId) => sel
                 }}
               >
                 <td className="col-id" style={{ display: 'none' }}>{group.summary.representativeItemId}</td>
-                <td className="col-select">
+                {!isViewer && <td className="col-select">
                   <input
                     aria-label={checkboxLabel}
                     checked={isSelected}
@@ -473,8 +476,8 @@ const isSelected = groupItemIds.length > 0 && groupItemIds.every((itemId) => sel
                     }}
                     type="checkbox"
                   />
-                </td>
-                <td className="col-mark">
+                </td>}
+                {!isViewer && <td className="col-mark">
                   {representativeItemId && (
                     <button
                       type="button"
@@ -488,7 +491,7 @@ const isSelected = groupItemIds.length > 0 && groupItemIds.every((itemId) => sel
                         : <GoBookmark aria-hidden="true" />}
                     </button>
                   )}
-                </td>
+                </td>}
                 <td className="col-number">{group.summary.Artikel_Nummer?.trim() || representative?.Artikel_Nummer?.trim() || '—'}</td>
                 <td className="col-desc">{representative?.Artikelbeschreibung ?? '—'}</td>
                 {shownColumns.map((key) => (

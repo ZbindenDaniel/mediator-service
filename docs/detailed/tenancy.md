@@ -47,6 +47,7 @@ The config map (`TENANT_GROUP_MAP` inline JSON, or a file via `TENANT_GROUP_MAP_
 ```jsonc
 {
   "platformAdminGroup": "mediator-admin",          // members → role "platform-admin" (cross-tenant)
+  "viewerGroup": "mediator-viewer",                // members → role "viewer" (read-only customer); this is the default
   "tenants": [
     {
       "id": "revamp",                               // the tenant id stamped onto rows
@@ -64,6 +65,7 @@ Resolution logic (`resolveIdentity`), per request:
 | Condition | `tenant` | `role` |
 |---|---|---|
 | No `X-authentik-username` header | `defaultTenant` (may be `null`) | `null` (unauthenticated) |
+| In `viewerGroup` (checked first, wins over every other group) | `null` | `viewer` |
 | In `platformAdminGroup` | matched / default | `platform-admin` |
 | In a tenant's `superGroup` | that tenant | `super` |
 | In a tenant's `group` | that tenant | `normal` |

@@ -20,14 +20,16 @@ export interface ItemListColumnOption {
   defaultVisible: boolean;
   // Feature flag that must be on for the column to exist at all.
   feature?: 'agentic' | 'shopware';
+  // Hidden from read-only customers (storage details).
+  staffOnly?: boolean;
 }
 
 // Order here is the order in the table.
 export const ITEM_LIST_COLUMN_OPTIONS: ItemListColumnOption[] = [
   { key: 'price', label: 'Preis (CHF)', defaultVisible: true },
   { key: 'image', label: 'Bild', defaultVisible: false },
-  { key: 'box', label: 'Behälter', defaultVisible: true },
-  { key: 'location', label: 'Lagerort', defaultVisible: true },
+  { key: 'box', label: 'Behälter', defaultVisible: true, staffOnly: true },
+  { key: 'location', label: 'Lagerort', defaultVisible: true, staffOnly: true },
   { key: 'agentic', label: 'Ki-Status', defaultVisible: true, feature: 'agentic' },
   { key: 'stock', label: 'Anzahl', defaultVisible: true },
   { key: 'quality', label: 'Qualität', defaultVisible: true },

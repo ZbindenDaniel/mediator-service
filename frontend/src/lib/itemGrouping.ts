@@ -453,14 +453,26 @@ export function groupItemsForDisplay(items: Item[], options: GroupItemsOptions =
   return Array.from(grouped.values());
 }
 
-/** Group price for list display and sorting; 0/empty count as "no price". */
-export function resolveGroupPrice(group: GroupedItemDisplay): number | null {
-  const raw = group.representative?.Verkaufspreis as unknown;
-  if (raw === null || raw === undefined || raw === '') {
-    return null;
-  }
+function positivePrice(raw: unknown): number | null {
+  if (raw === null || raw === undefined || raw === '') return null;
   const value = typeof raw === 'number' ? raw : Number(raw);
   return Number.isFinite(value) && value > 0 ? value : null;
+}
+
+/**
+ * Lowest and highest unit price in the group. Units share article and grade, so they only differ when
+ * one carries its own fixed price. Rows without a unit (references) have only the as-new base price.
+ */
+export function resolveGroupPriceRange(group: GroupedItemDisplay): { min: number; max: number } | null {
+  const prices = group.items
+    .map((item) => positivePrice(item.InstancePrice !== undefined ? item.InstancePrice : item.Verkaufspreis))
+    .filter((price): price is number => price !== null);
+  return prices.length > 0 ? { min: Math.min(...prices), max: Math.max(...prices) } : null;
+}
+
+/** The price a row sorts and filters by: the cheapest unit. Null when the row has no usable price. */
+export function resolveGroupPrice(group: GroupedItemDisplay): number | null {
+  return resolveGroupPriceRange(group)?.min ?? null;
 }
 
 /** Latest UpdatedAt of any instance in the group (a change to one instance is a change to the row). */

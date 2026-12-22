@@ -8,7 +8,9 @@ import fs from 'fs';
 // SECURITY: these headers are trusted, so the proxy MUST strip any client-supplied copies and let
 // only the outpost set them. Enforced in the proxy config (Phase 1), not here.
 
-export type Role = 'platform-admin' | 'super' | 'normal';
+// `viewer`: a customer login that only looks (lib/viewer-access.ts). It never has a tenant, so every
+// ownership check (writes, storage locations, people) already answers no.
+export type Role = 'platform-admin' | 'super' | 'normal' | 'viewer';
 
 export interface RequestIdentity {
   authenticated: boolean;
@@ -26,11 +28,14 @@ export interface TenantMapEntry {
 }
 export interface TenantGroupMap {
   platformAdminGroup: string;   // members are platform admins (cross-tenant)
+  viewerGroup?: string;         // members are read-only customers, whatever other group they are in
   tenants: TenantMapEntry[];
   defaultTenant: string | null; // fallback tenant when no group matches (e.g. legacy/single-tenant)
 }
 
-const DEFAULT_MAP: TenantGroupMap = { platformAdminGroup: 'mediator-admin', tenants: [], defaultTenant: null };
+const DEFAULT_MAP: TenantGroupMap = {
+  platformAdminGroup: 'mediator-admin', viewerGroup: 'mediator-viewer', tenants: [], defaultTenant: null
+};
 
 let cachedMap: TenantGroupMap | null = null;
 
@@ -49,6 +54,8 @@ function parseMapFromEnv(): TenantGroupMap {
     return {
       platformAdminGroup: typeof p.platformAdminGroup === 'string' && p.platformAdminGroup.trim()
         ? p.platformAdminGroup.trim() : DEFAULT_MAP.platformAdminGroup,
+      viewerGroup: typeof p.viewerGroup === 'string' && p.viewerGroup.trim()
+        ? p.viewerGroup.trim() : DEFAULT_MAP.viewerGroup,
       tenants: Array.isArray(p.tenants)
         ? p.tenants
             .filter((t): t is TenantMapEntry => !!t && typeof t.id === 'string' && typeof t.group === 'string')
@@ -63,7 +70,7 @@ function parseMapFromEnv(): TenantGroupMap {
 }
 
 // Orgs from the DB (lib/tenants.ts), once loaded. They replace the config map's `tenants`; the
-// config keeps platformAdminGroup + defaultTenant (admin access must not be editable in the UI).
+// config keeps platformAdminGroup, viewerGroup + defaultTenant (admin access must not be editable in the UI).
 let tenantDirectory: TenantMapEntry[] | null = null;
 
 export function setTenantDirectory(entries: TenantMapEntry[] | null): void {
@@ -124,6 +131,10 @@ export function resolveIdentity(
     return { ...ANON, tenant: map.defaultTenant };
   }
   const groups = parseGroups(h['x-authentik-groups']);
+  // Checked first: the least privilege wins, and defaultTenant must not turn a customer into an operator.
+  if (map.viewerGroup && groups.includes(map.viewerGroup)) {
+    return { authenticated: true, username, groups, tenant: null, role: 'viewer' };
+  }
   const isPlatformAdmin = groups.includes(map.platformAdminGroup);
   const matched = map.tenants.find((t) => groups.includes(t.group)) ?? null;
   const tenant = matched?.id ?? map.defaultTenant;

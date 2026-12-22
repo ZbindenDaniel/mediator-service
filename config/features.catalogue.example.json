@@ -9,6 +9,7 @@
   "intake": false,
   "box-notes": false,
   "box-items": false,
+  "inventory": false,
   "import-export": true,
   "qr-scan": true,
   "item-images": true,
