@@ -8,7 +8,6 @@ import { FlowError } from './errors';
 import type { AgenticOutput, AgenticTarget } from './item-flow-schemas';
 import { AgentOutputSchema, TargetSchema, logSchemaKeyTelemetry, normalizeSpezifikationenBoundary } from './item-flow-schemas';
 import { runCategorizerStage } from './item-flow-categorizer';
-import { isUsablePrice, runPricingStage } from './item-flow-pricing';
 import type { SearchInvoker } from './item-flow-search';
 import { listRecentAgenticRunReviewHistoryBySubcategory, getItemReference } from '../../db';
 import { getSubcategoryLabelFromCode } from '../../../models';
@@ -49,7 +48,6 @@ export interface RunExtractionOptions {
   targetFormat: string;
   supervisorPrompt: string;
   categorizerPrompt: string;
-  pricingPrompt: string;
   searchInvoker: SearchInvoker;
   target: AgenticTarget;
   // The run's SearchQuery — a stable identity anchor the pipeline does not overwrite mid-run. Used to
@@ -870,7 +868,6 @@ export async function runExtractionAttempts({
   targetFormat,
   supervisorPrompt,
   categorizerPrompt,
-  pricingPrompt,
   searchInvoker,
   target,
   searchTerm,
@@ -2099,56 +2096,8 @@ export async function runExtractionAttempts({
       throw new FlowError('CATEGORIZER_FAILED', 'Categorizer stage failed', 500, { cause: err });
     }
 
-    let pricedValidated = enrichedValidated;
-    const hasPrice = isUsablePrice(enrichedValidated.data.Verkaufspreis);
-    if (reworkMode) {
-      // Rework must not re-price the item.
-      logger?.info?.({ msg: 'pricing stage skipped - rework mode', attempt, itemId });
-    } else if (hasPrice) {
-      logger?.info?.({ msg: 'pricing stage skipped - price already present', attempt, itemId });
-    } else {
-      let searchSummary: string | null = null;
-      try {
-        const aggregated = buildAggregatedSearchText();
-        if (aggregated.trim()) {
-          searchSummary = aggregated;
-        }
-      } catch (err) {
-        logger?.warn?.({ err, msg: 'failed to prepare pricing search summary', attempt, itemId });
-      }
-
-      try {
-        const pricingResult = await runPricingStage({
-          llm,
-          logger,
-          itemId,
-          pricingPrompt,
-          candidate: enrichedValidated.data,
-          searchSummary,
-          reviewNotes: sanitizedReviewerNotes,
-          transcriptWriter
-        });
-
-        if (pricingResult?.Verkaufspreis != null) {
-          const mergedCandidate = { ...enrichedValidated.data, Verkaufspreis: pricingResult.Verkaufspreis };
-          const mergedParse = AgentOutputSchema.safeParse(mergedCandidate);
-          if (!mergedParse.success) {
-            logger?.error?.({
-              msg: 'pricing merge failed schema validation',
-              attempt,
-              itemId,
-              issues: mergedParse.error.issues
-            });
-          } else {
-            pricedValidated = { success: true as const, data: mergedParse.data };
-          }
-        } else {
-          logger?.info?.({ msg: 'pricing stage yielded no price update', attempt, itemId });
-        }
-      } catch (err) {
-        logger?.error?.({ err, msg: 'pricing stage failed', attempt, itemId });
-      }
-    }
+    // Pricing runs once after extraction (item-flow.ts, ladder pricing), not per attempt here.
+    const pricedValidated = enrichedValidated;
 
     // TODO(agentic-supervisor-payload-contract): Move supervisor payload contract checks into a shared preflight helper if more stages consume it.
     const supervisorPayloadValidation = AgentOutputSchema.safeParse(pricedValidated.data);

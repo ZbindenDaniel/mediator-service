@@ -327,7 +327,10 @@ export function filterAndSortItems(options: ItemListComputationOptions): Grouped
       ? true
       : priceFilter === 'noPrice'
         ? resolveGroupPrice(group) === null
-        : resolveGroupPrice(group) !== null;
+        : priceFilter === 'suggested'
+          // Ladder pricing: an AI price suggestion waits for confirmation (the state lives on the ref's run).
+          ? representative?.PriceState === 'suggested' && resolveGroupPrice(group) === null
+          : resolveGroupPrice(group) !== null;
     // Dimensions/weight live on the ref, so the representative speaks for the whole group.
     const matchesMeasurementFilter = measurementFilter === 'all'
       ? true
@@ -1352,6 +1355,7 @@ export default function ItemListPage() {
                 >
                   <option value="all">Alle</option>
                   <option value="noPrice">Ohne Preis</option>
+                  <option value="suggested">Vorschlag offen</option>
                   <option value="hasPrice">Mit Preis</option>
                 </select>
               </label>

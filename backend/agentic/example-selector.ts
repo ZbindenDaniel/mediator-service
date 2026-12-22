@@ -44,7 +44,6 @@ function redactExamplePayload(candidate: ReviewedExampleCandidate): Record<strin
     Artikelbeschreibung: typeof candidate.Artikelbeschreibung === 'string' ? candidate.Artikelbeschreibung.trim() : '',
     Kurzbeschreibung: typeof candidate.Kurzbeschreibung === 'string' ? candidate.Kurzbeschreibung.trim() : '',
     Hersteller: typeof candidate.Hersteller === 'string' ? candidate.Hersteller.trim() : '',
-    Verkaufspreis: typeof candidate.Verkaufspreis === 'number' ? candidate.Verkaufspreis : null,
     Länge_mm: typeof candidate.Länge_mm === 'number' ? candidate.Länge_mm : null,
     Breite_mm: typeof candidate.Breite_mm === 'number' ? candidate.Breite_mm : null,
     Höhe_mm: typeof candidate.Höhe_mm === 'number' ? candidate.Höhe_mm : null,

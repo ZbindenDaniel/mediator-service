@@ -91,7 +91,6 @@ describe('runExtractionAttempts supervisor normalization', () => {
       targetFormat: 'format',
       supervisorPrompt: 'supervisor',
       categorizerPrompt: 'categorizer',
-      pricingPrompt: 'pricing',
       searchInvoker: jest.fn(async () => ({ text: '', sources: [] })),
       target: buildTarget(),
       skipSearch: true,

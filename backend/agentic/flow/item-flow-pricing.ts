@@ -1,184 +1,112 @@
-import { z } from 'zod';
 import { stringifyLangChainContent } from '../utils/langchain';
 import { parseJsonWithSanitizer } from '../utils/json';
 import type { ChatModel, ExtractionLogger } from './item-flow-extraction';
-import type { AgenticOutput } from './item-flow-schemas';
-import { appendTranscriptSection, type AgentTranscriptWriter, type TranscriptSectionPayload } from './transcript';
+import { appendTranscriptSection, type AgentTranscriptWriter } from './transcript';
+import {
+  PRICE_LADDER_MAX_ITEMS,
+  PRICE_LADDER_MIN_LEVELS,
+  resolvePlacementPrice,
+  type PriceLadderEntry,
+  type PricePlacement,
+  type PriceState,
+  type PriceTrace
+} from '../../../models/price-suggestion';
 
-// TODO(agent): Revisit pricing rule injection once pricing heuristics are validated with real catalog data.
-// TODO(agentic-pricing-threshold-tuning): Re-tune confidence/evidence thresholds after collecting production telemetry.
-const PricingResponseSchema = z
-  .object({
-    Verkaufspreis: z.union([z.number(), z.string(), z.null()]).optional(),
-    directListingPrice: z.union([z.number(), z.string(), z.null()]).optional(),
-    trustedHistoricalPrice: z.union([z.number(), z.string(), z.null()]).optional(),
-    confidence: z.union([z.number(), z.string(), z.null()]).optional(),
-    evidenceCount: z.union([z.number(), z.string(), z.null()]).optional(),
-    sourceUrl: z.string().trim().optional(),
-    parseStatus: z.string().trim().optional(),
-    zeroIsValid: z.boolean().optional(),
-    item: z
-      .object({
-        Verkaufspreis: z.union([z.number(), z.string(), z.null()]).optional()
-      })
-      .passthrough()
-      .optional()
-  })
-  .passthrough();
+// Ladder pricing (docs/detailed/items.md, Verkaufspreis): the model never names a price. It places the item among
+// items of the same subcategory whose prices a person confirmed; code turns that position into a price.
+// Web prices were dropped because they mix new, used and asking prices; our own prices all mean
+// "like-new base price, CHF".
 
-const PRICING_TIMEOUT_MS = 15000;
-const MIN_CONFIDENCE_FOR_PRICE = 0.6;
-const MIN_EVIDENCE_COUNT_FOR_PRICE = 2;
-const PRICING_JSON_REPAIR_TIMEOUT_MS = 10000;
+export const PRICING_PROMPT_VERSION = 1;
+const PRICING_TIMEOUT_MS = 30000;
 
-// TODO(agent): Revisit price normalization once locale-specific pricing data is available.
-function normalizePriceValue(value: unknown, { allowZero = false }: { allowZero?: boolean } = {}): number | null {
-  if (value == null || value === '') {
-    return null;
-  }
-  if (typeof value === 'number') {
-    if (!Number.isFinite(value)) {
-      return null;
-    }
-    if (value === 0 && !allowZero) {
-      return null;
-    }
-    return value;
-  }
-  if (typeof value !== 'string') {
-    return null;
-  }
-  const trimmed = value.replace(/\u00A0/g, ' ').trim();
-  if (!trimmed) {
-    return null;
-  }
-  const normalized = trimmed.replace(/[^0-9,.-]/g, '');
-  if (!normalized) {
-    return null;
-  }
-  const numeric = normalized.replace(/,/g, '.');
-  const match = numeric.match(/-?\d+(?:\.\d+)?/);
-  if (!match) {
-    return null;
-  }
-  const parsed = Number.parseFloat(match[0]);
-  if (!Number.isFinite(parsed)) {
-    return null;
-  }
-  if (parsed === 0 && !allowZero) {
-    return null;
-  }
-  return parsed;
+/** A reviewed, priced item of the same subcategory, as loaded from the DB (most recently reviewed first). */
+export interface PriceLadderCandidate {
+  Artikel_Nummer: string;
+  Artikelbeschreibung?: string | null;
+  Hersteller?: string | null;
+  Kurzbeschreibung?: string | null;
+  Langtext?: unknown;
+  Verkaufspreis: number;
 }
 
-function normalizeScore(value: unknown): number | null {
-  const parsed = normalizePriceValue(value, { allowZero: true });
-  if (parsed == null) {
-    return null;
-  }
-  if (parsed > 1 && parsed <= 100) {
-    return parsed / 100;
-  }
-  return parsed;
-}
-
-function normalizeEvidenceCount(value: unknown): number {
-  const parsed = normalizePriceValue(value, { allowZero: true });
-  if (parsed == null || !Number.isFinite(parsed)) {
-    return 0;
-  }
-  return Math.max(0, Math.floor(parsed));
-}
-
-type PricingDecisionInput = z.infer<typeof PricingResponseSchema>;
-
-export function resolvePricingDecision(payload: PricingDecisionInput): {
-  normalizedPrice: number | null;
-  confidence: number;
-  evidenceCount: number;
-  selectedSource: 'directListingPrice' | 'trustedHistoricalPrice' | 'Verkaufspreis' | 'item.Verkaufspreis' | 'none';
-} {
-  const allowZero = payload.zeroIsValid === true;
-  const directListingPrice = normalizePriceValue(payload.directListingPrice, { allowZero });
-  const trustedHistoricalPrice = normalizePriceValue(payload.trustedHistoricalPrice, { allowZero });
-  const explicitPrice = normalizePriceValue(payload.Verkaufspreis, { allowZero });
-  const nestedPrice = normalizePriceValue(payload.item?.Verkaufspreis, { allowZero });
-  const confidence = Math.max(0, Math.min(1, normalizeScore(payload.confidence) ?? 0));
-  const evidenceCount = normalizeEvidenceCount(payload.evidenceCount);
-
-  let normalizedPrice: number | null = null;
-  let selectedSource: 'directListingPrice' | 'trustedHistoricalPrice' | 'Verkaufspreis' | 'item.Verkaufspreis' | 'none' = 'none';
-  if (directListingPrice != null) {
-    normalizedPrice = directListingPrice;
-    selectedSource = 'directListingPrice';
-  } else if (trustedHistoricalPrice != null) {
-    normalizedPrice = trustedHistoricalPrice;
-    selectedSource = 'trustedHistoricalPrice';
-  } else if (explicitPrice != null) {
-    normalizedPrice = explicitPrice;
-    selectedSource = 'Verkaufspreis';
-  } else if (nestedPrice != null) {
-    normalizedPrice = nestedPrice;
-    selectedSource = 'item.Verkaufspreis';
-  }
-
-  if (normalizedPrice != null && (confidence < MIN_CONFIDENCE_FOR_PRICE || evidenceCount < MIN_EVIDENCE_COUNT_FOR_PRICE)) {
-    return { normalizedPrice: null, confidence, evidenceCount, selectedSource };
-  }
-
-  return { normalizedPrice, confidence, evidenceCount, selectedSource };
-}
-
-// TODO(agent): Consolidate LLM-facing field alias helpers across extraction/categorizer/pricing stages.
-function mapLangtextToSpezifikationenForLlm(
-  payload: AgenticOutput,
-  { itemId, logger }: { itemId: string; logger?: ExtractionLogger }
-): Record<string, unknown> {
-  try {
-    const record = payload as unknown as Record<string, unknown>;
-    if (!('Langtext' in record)) {
-      return record;
-    }
-    const remapped: Record<string, unknown> = { ...record, Spezifikationen: record.Langtext };
-    delete remapped.Langtext;
-    logger?.debug?.({ msg: 'mapped Langtext to Spezifikationen for pricing payload', itemId });
-    return remapped;
-  } catch (err) {
-    logger?.warn?.({ err, msg: 'failed to map Langtext to Spezifikationen for pricing payload', itemId });
-    return payload as unknown as Record<string, unknown>;
-  }
-}
-
-const PRICING_RECOGNIZED_KEYS = [
-  'Verkaufspreis',
-  'directListingPrice',
-  'trustedHistoricalPrice',
-  'confidence',
-  'evidenceCount'
-] as const;
-
-// Whether the parsed payload (or its nested "item" wrapper) contains at least one field the
-// stage actually knows how to read. PricingResponseSchema is passthrough + all-optional, so it
-// validates any object shape — without this check a response using unrecognized key names (e.g.
-// nested under a renamed wrapper) would silently resolve to "no usable price", indistinguishable
-// from the model genuinely having no pricing evidence.
-function hasRecognizedPricingShape(value: unknown): boolean {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    return false;
-  }
-  const record = value as Record<string, unknown>;
-  if (PRICING_RECOGNIZED_KEYS.some((key) => record[key] !== undefined)) {
-    return true;
-  }
-  if (record.item && typeof record.item === 'object' && !Array.isArray(record.item)) {
-    return 'Verkaufspreis' in (record.item as Record<string, unknown>);
-  }
-  return false;
+export interface PriceSuggestionResult {
+  state: Extract<PriceState, 'suggested' | 'no_ladder' | 'failed'>;
+  price: number | null;
+  trace: PriceTrace;
 }
 
 export function isUsablePrice(value: unknown): boolean {
-  const normalized = normalizePriceValue(value, { allowZero: false });
-  return typeof normalized === 'number' && Number.isFinite(normalized) && normalized > 0;
+  return typeof value === 'number' && Number.isFinite(value) && value > 0;
+}
+
+/**
+ * Picks the ladder: one item per price level, spread over the whole range. Deterministic — the same
+ * candidates give the same ladder, so a suggestion can be reproduced and explained.
+ * Candidates must arrive most-recently-reviewed first; the first seen per level wins.
+ */
+export function selectPriceLadder(
+  candidates: PriceLadderCandidate[],
+  maxItems: number = PRICE_LADDER_MAX_ITEMS
+): PriceLadderCandidate[] {
+  const byLevel = new Map<number, PriceLadderCandidate>();
+  for (const candidate of candidates) {
+    if (!candidate || typeof candidate.Artikel_Nummer !== 'string' || !candidate.Artikel_Nummer.trim()) continue;
+    if (!isUsablePrice(candidate.Verkaufspreis)) continue;
+    if (!byLevel.has(candidate.Verkaufspreis)) byLevel.set(candidate.Verkaufspreis, candidate);
+  }
+  const levels = [...byLevel.values()].sort((a, b) => a.Verkaufspreis - b.Verkaufspreis);
+  if (levels.length <= maxItems) return levels;
+  // Evenly spaced picks over the sorted levels; first and last are always kept so the range is covered.
+  const picked: PriceLadderCandidate[] = [];
+  for (let i = 0; i < maxItems; i += 1) {
+    const index = Math.round((i * (levels.length - 1)) / (maxItems - 1));
+    if (picked[picked.length - 1] !== levels[index]) picked.push(levels[index]);
+  }
+  return picked;
+}
+
+function toLadderEntries(ladder: PriceLadderCandidate[]): PriceLadderEntry[] {
+  return ladder.map((candidate, index) => ({
+    pos: index + 1,
+    Artikel_Nummer: candidate.Artikel_Nummer,
+    Artikelbeschreibung: typeof candidate.Artikelbeschreibung === 'string' ? candidate.Artikelbeschreibung.trim() : '',
+    price: candidate.Verkaufspreis
+  }));
+}
+
+function describeForModel(item: {
+  Artikelbeschreibung?: unknown;
+  Hersteller?: unknown;
+  Kurzbeschreibung?: unknown;
+  Langtext?: unknown;
+}): Record<string, unknown> {
+  // Only the describing fields: prices are left out on purpose so the model judges value, not numbers.
+  return {
+    Artikelbeschreibung: typeof item.Artikelbeschreibung === 'string' ? item.Artikelbeschreibung : '',
+    Hersteller: typeof item.Hersteller === 'string' ? item.Hersteller : '',
+    Kurzbeschreibung: typeof item.Kurzbeschreibung === 'string' ? item.Kurzbeschreibung : '',
+    Spezifikationen: item.Langtext ?? {}
+  };
+}
+
+function toPosition(value: unknown, max: number): number | null {
+  const parsed = typeof value === 'number' ? value : typeof value === 'string' ? Number.parseInt(value, 10) : NaN;
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > max) return null;
+  return parsed;
+}
+
+export function parsePlacement(payload: unknown, ladderSize: number): { placement: PricePlacement; reason: string | null } | null {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return null;
+  const record = payload as Record<string, unknown>;
+  const placement: PricePlacement = {
+    below: toPosition(record.below, ladderSize),
+    above: toPosition(record.above, ladderSize),
+    sameAs: toPosition(record.sameAs, ladderSize)
+  };
+  if (placement.below == null && placement.above == null && placement.sameAs == null) return null;
+  const reason = typeof record.reason === 'string' && record.reason.trim() ? record.reason.trim() : null;
+  return { placement, reason };
 }
 
 export interface RunPricingStageOptions {
@@ -186,97 +114,10 @@ export interface RunPricingStageOptions {
   logger?: ExtractionLogger;
   itemId: string;
   pricingPrompt: string;
-  candidate: AgenticOutput;
-  searchSummary?: string | null;
-  reviewNotes?: string | null;
+  candidate: { Artikelbeschreibung?: unknown; Hersteller?: unknown; Kurzbeschreibung?: unknown; Langtext?: unknown };
+  ladderCandidates: PriceLadderCandidate[];
   transcriptWriter?: AgentTranscriptWriter | null;
-}
-
-async function repairPricingJsonResponse({
-  llm,
-  logger,
-  itemId,
-  pricingPrompt,
-  requestPayload,
-  invalidResponse,
-  parseError
-}: {
-  llm: ChatModel;
-  logger?: ExtractionLogger;
-  itemId: string;
-  pricingPrompt: string;
-  requestPayload: string;
-  invalidResponse: string;
-  parseError: string;
-}): Promise<string | null> {
-  // TODO(agentic-pricing-json): Move JSON repair prompts into shared prompt assets if more stages need them.
-  const repairSystemPrompt = [
-    'You repair invalid pricing-agent outputs.',
-    'Return only valid JSON (no markdown fences, no explanation).',
-    'Keep field names exactly as defined by the pricing contract (Verkaufspreis, directListingPrice, trustedHistoricalPrice, confidence, evidenceCount, sourceUrl, parseStatus, zeroIsValid, item).',
-    'If a value is unknown, use null.'
-  ].join(' ');
-
-  const repairUserPayload = [
-    'Original pricing instructions:',
-    pricingPrompt,
-    '',
-    'Original pricing request payload:',
-    requestPayload,
-    '',
-    'Invalid response:',
-    invalidResponse,
-    '',
-    `Parsing error: ${parseError}`,
-    '',
-    'Rewrite the invalid response into valid JSON only.'
-  ].join('\n');
-
-  logger?.info?.({ msg: 'invoking pricing json repair', itemId });
-
-  let repairTimeoutId: ReturnType<typeof setTimeout> | null = null;
-  let repairTimedOut = false;
-
-  try {
-    const timeoutPromise = new Promise<null>((resolve) => {
-      repairTimeoutId = setTimeout(() => {
-        repairTimedOut = true;
-        logger?.warn?.({ msg: 'pricing json repair timed out', itemId, timeoutMs: PRICING_JSON_REPAIR_TIMEOUT_MS });
-        resolve(null);
-      }, PRICING_JSON_REPAIR_TIMEOUT_MS);
-    });
-
-    const invokePromise = llm
-      .invoke([
-        { role: 'system', content: repairSystemPrompt },
-        { role: 'user', content: repairUserPayload }
-      ])
-      .catch((err) => {
-        if (!repairTimedOut) {
-          logger?.warn?.({ err, msg: 'pricing json repair invocation failed', itemId });
-        }
-        return null;
-      });
-
-    const repairResult = await Promise.race([invokePromise, timeoutPromise]);
-    if (repairTimeoutId) {
-      clearTimeout(repairTimeoutId);
-    }
-    if (!repairResult) {
-      return null;
-    }
-
-    return stringifyLangChainContent(repairResult.content, {
-      context: 'itemFlow.pricing.repair',
-      logger
-    });
-  } catch (err) {
-    if (repairTimeoutId) {
-      clearTimeout(repairTimeoutId);
-    }
-    logger?.warn?.({ err, msg: 'pricing json repair failed unexpectedly', itemId });
-    return null;
-  }
+  now?: () => Date;
 }
 
 export async function runPricingStage({
@@ -285,219 +126,82 @@ export async function runPricingStage({
   itemId,
   pricingPrompt,
   candidate,
-  searchSummary,
-  reviewNotes,
-  transcriptWriter
-}: RunPricingStageOptions): Promise<Partial<AgenticOutput> | null> {
-  if (!pricingPrompt || !pricingPrompt.trim()) {
-    logger?.warn?.({ msg: 'pricing prompt missing, skipping pricing stage', itemId });
-    return null;
-  }
-
-  logger?.info?.({ msg: 'invoking pricing stage', itemId });
-
-  const instructions: Record<string, unknown> = {};
-  const trimmedReviewNotes = typeof reviewNotes === 'string' ? reviewNotes.trim() : '';
-  if (trimmedReviewNotes) {
-    instructions.reviewNotes = trimmedReviewNotes;
-  }
-  if (typeof searchSummary === 'string' && searchSummary.trim()) {
-    instructions.searchSummary = searchSummary.trim();
-  }
-
-  const llmCandidate = mapLangtextToSpezifikationenForLlm(candidate, { itemId, logger });
-  const payloadForPricing: Record<string, unknown> = {
-    item: llmCandidate,
-    ...(Object.keys(instructions).length > 0 ? { instructions } : {})
+  ladderCandidates,
+  transcriptWriter,
+  now = () => new Date()
+}: RunPricingStageOptions): Promise<PriceSuggestionResult> {
+  const ladderItems = selectPriceLadder(ladderCandidates.filter((c) => c.Artikel_Nummer !== itemId));
+  const ladder = toLadderEntries(ladderItems);
+  const trace: PriceTrace = {
+    ladder,
+    placement: null,
+    reason: null,
+    rule: null,
+    note: null,
+    promptVersion: PRICING_PROMPT_VERSION,
+    at: now().toISOString()
   };
 
-  let userPayload = '';
-  try {
-    userPayload = JSON.stringify(payloadForPricing, null, 2);
-  } catch (err) {
-    logger?.warn?.({ err, msg: 'failed to serialize pricing payload', itemId });
-    try {
-      userPayload = JSON.stringify({ item: llmCandidate }, null, 2);
-    } catch (fallbackErr) {
-      logger?.error?.({ err: fallbackErr, msg: 'pricing payload serialization failed', itemId });
-      return null;
-    }
+  if (ladder.length < PRICE_LADDER_MIN_LEVELS) {
+    trace.note = `zu wenige Vergleichsobjekte mit bestätigtem Preis (${ladder.length} von mind. ${PRICE_LADDER_MIN_LEVELS})`;
+    logger?.info?.({ msg: 'pricing skipped - ladder too small', itemId, levels: ladder.length });
+    return { state: 'no_ladder', price: null, trace };
   }
 
-  let pricingRes;
-  let pricingMessages: Array<{ role: string; content: string }> = [];
-  const timeoutMs = PRICING_TIMEOUT_MS;
+  const request = {
+    item: describeForModel(candidate),
+    ladder: ladderItems.map((entry, index) => ({ pos: index + 1, ...describeForModel(entry) }))
+  };
+  const messages = [
+    { role: 'system', content: pricingPrompt },
+    { role: 'user', content: JSON.stringify(request, null, 2) }
+  ];
+
+  let raw = '';
   let timeoutId: ReturnType<typeof setTimeout> | null = null;
-  let timedOut = false;
   try {
-    pricingMessages = [
-      { role: 'system', content: pricingPrompt },
-      { role: 'user', content: userPayload }
-    ];
-    const timeoutPromise = new Promise<null>((resolve) => {
-      timeoutId = setTimeout(() => {
-        timedOut = true;
-        logger?.warn?.({ msg: 'pricing stage timed out', itemId, timeoutMs });
-        resolve(null);
-      }, timeoutMs);
+    const timeout = new Promise<null>((resolve) => {
+      timeoutId = setTimeout(() => resolve(null), PRICING_TIMEOUT_MS);
     });
-    const invokePromise = llm.invoke(pricingMessages).catch((err) => {
-      if (!timedOut) {
-        logger?.error?.({ err, msg: 'pricing llm invocation failed', itemId });
-      }
-      return null;
-    });
-    const raceResult = await Promise.race([invokePromise, timeoutPromise]);
-    if (timeoutId) {
-      clearTimeout(timeoutId);
+    const response = await Promise.race([llm.invoke(messages), timeout]);
+    if (!response) {
+      trace.note = 'Zeitüberschreitung';
+      logger?.warn?.({ msg: 'pricing stage timed out', itemId, timeoutMs: PRICING_TIMEOUT_MS });
+      return { state: 'failed', price: null, trace };
     }
-    if (!raceResult) {
-      return null;
-    }
-    pricingRes = raceResult;
+    raw = stringifyLangChainContent(response.content, { context: 'itemFlow.pricing', logger });
   } catch (err) {
-    if (timeoutId) {
-      clearTimeout(timeoutId);
-    }
+    trace.note = 'KI-Aufruf fehlgeschlagen';
     logger?.error?.({ err, msg: 'pricing llm invocation failed', itemId });
-    return null;
+    return { state: 'failed', price: null, trace };
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
   }
-
-  const raw = stringifyLangChainContent(pricingRes?.content, {
-    context: 'itemFlow.pricing',
-    logger
-  });
-
-  // TODO(agentic-pricing-contract): Remove prefix check once providers expose guaranteed JSON response-format contracts.
-  if (!raw.trimStart().startsWith('{')) {
-    logger?.warn?.({ msg: 'pricing response violated json-object contract', itemId, preview: raw.slice(0, 160) });
-  }
-
-  const transcriptPayload: TranscriptSectionPayload = {
-    request: payloadForPricing,
-    messages: pricingMessages,
-    response: raw
-  };
 
   try {
-    await appendTranscriptSection(transcriptWriter, 'pricing', transcriptPayload, raw, logger, itemId);
+    await appendTranscriptSection(transcriptWriter, 'pricing', { request, messages, response: raw }, raw, logger, itemId);
   } catch (err) {
     logger?.warn?.({ err, msg: 'failed to append pricing transcript section', itemId });
   }
 
-  let parsed: unknown;
+  let parsed: ReturnType<typeof parsePlacement> = null;
   try {
-    parsed = parseJsonWithSanitizer(raw, {
-      loggerInstance: logger,
-      context: { itemId, stage: 'pricing-agent' }
-    });
+    parsed = parsePlacement(parseJsonWithSanitizer(raw, { loggerInstance: logger, context: { itemId, stage: 'pricing' } }), ladder.length);
   } catch (err) {
     logger?.warn?.({ err, msg: 'pricing response contained invalid json', itemId });
-
-    const repairParseError = err instanceof Error ? err.message : String(err);
-    const repairedRaw = await repairPricingJsonResponse({
-      llm,
-      logger,
-      itemId,
-      pricingPrompt,
-      requestPayload: userPayload,
-      invalidResponse: raw,
-      parseError: repairParseError
-    });
-    if (!repairedRaw) {
-      return null;
-    }
-
-    try {
-      parsed = parseJsonWithSanitizer(repairedRaw, {
-        loggerInstance: logger,
-        context: { itemId, stage: 'pricing-agent-repair' }
-      });
-      logger?.info?.({ msg: 'pricing json repair succeeded', itemId });
-    } catch (repairErr) {
-      logger?.warn?.({ err: repairErr, msg: 'pricing json repair output remained invalid', itemId });
-      return null;
-    }
+  }
+  if (!parsed) {
+    trace.note = 'Antwort der KI nicht verwertbar';
+    logger?.info?.({ msg: 'pricing stage returned no usable placement', itemId, preview: raw.slice(0, 160) });
+    return { state: 'failed', price: null, trace };
   }
 
-  let validated = PricingResponseSchema.safeParse(parsed);
-  if (!validated.success) {
-    logger?.warn?.({ msg: 'pricing response validation failed', itemId, issues: validated.error.issues });
-    return null;
-  }
-
-  if (!hasRecognizedPricingShape(validated.data)) {
-    logger?.warn?.({
-      msg: 'pricing response used unrecognized shape; attempting repair',
-      itemId,
-      responseKeys: Object.keys(validated.data as Record<string, unknown>)
-    });
-
-    const repairedRaw = await repairPricingJsonResponse({
-      llm,
-      logger,
-      itemId,
-      pricingPrompt,
-      requestPayload: userPayload,
-      invalidResponse: raw,
-      parseError: 'response used unrecognized key shape (no known pricing fields found)'
-    });
-
-    if (repairedRaw) {
-      try {
-        const repairedParsed = parseJsonWithSanitizer(repairedRaw, {
-          loggerInstance: logger,
-          context: { itemId, stage: 'pricing-agent-shape-repair' }
-        });
-        const repairedValidated = PricingResponseSchema.safeParse(repairedParsed);
-        if (repairedValidated.success && hasRecognizedPricingShape(repairedValidated.data)) {
-          logger?.info?.({ msg: 'pricing shape repair succeeded', itemId });
-          validated = repairedValidated;
-        } else {
-          logger?.warn?.({ msg: 'pricing shape repair did not produce recognizable fields', itemId });
-        }
-      } catch (repairParseErr) {
-        logger?.warn?.({ err: repairParseErr, msg: 'pricing shape repair output invalid json', itemId });
-      }
-    }
-  }
-
-  let decision;
-  try {
-    decision = resolvePricingDecision(validated.data);
-  } catch (err) {
-    logger?.error?.({
-      err,
-      msg: 'pricing parse/normalize failed',
-      itemId,
-      sourceUrl: validated.data.sourceUrl ?? null,
-      parseStatus: validated.data.parseStatus ?? 'normalization-exception'
-    });
-    return null;
-  }
-
-  if (!isUsablePrice(decision.normalizedPrice)) {
-    logger?.info?.({
-      msg: 'pricing stage returned no usable price',
-      itemId,
-      sourceUrl: validated.data.sourceUrl ?? null,
-      parseStatus: validated.data.parseStatus ?? 'parsed',
-      selectedSource: decision.selectedSource,
-      confidence: decision.confidence,
-      evidenceCount: decision.evidenceCount
-    });
-    return null;
-  }
-
-  logger?.info?.({
-    msg: 'pricing stage resolved price',
-    itemId,
-    Verkaufspreis: decision.normalizedPrice,
-    selectedSource: decision.selectedSource,
-    confidence: decision.confidence,
-    evidenceCount: decision.evidenceCount,
-    sourceUrl: validated.data.sourceUrl ?? null,
-    parseStatus: validated.data.parseStatus ?? 'parsed'
-  });
-  return { Verkaufspreis: decision.normalizedPrice };
+  trace.placement = parsed.placement;
+  trace.reason = parsed.reason;
+  const resolved = resolvePlacementPrice(ladder, parsed.placement);
+  trace.rule = resolved.rule;
+  trace.note = resolved.note;
+  logger?.info?.({ msg: 'pricing stage placed item', itemId, placement: parsed.placement, price: resolved.price, note: resolved.note });
+  // Out of range still counts as "suggested" (without a price) so a person sees it and sets the price.
+  return { state: 'suggested', price: resolved.price, trace };
 }

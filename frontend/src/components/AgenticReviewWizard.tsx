@@ -22,6 +22,8 @@ export interface AgenticReviewWizardData {
   hoehe: string;
   gewicht: string;
   price: string;
+  // Ladder pricing: where the suggested price comes from ("zwischen A (60) und B (100)"), shown under the field.
+  priceHint?: string | null;
   specFields: ReviewWizardSpecField[];
   // Review-by-exception: machine-surfaced things to check (banned phrases, missing-required, intake
   // conflicts). Shown as a persistent panel so the reviewer knows where to look instead of scanning
@@ -419,6 +421,7 @@ export function AgenticReviewWizard({ data, onResolve }: Props) {
       body = (
         <div className="review-dialog__contract-fields">
           {numberField('preis', 'Basispreis neuwertig', price, setPrice, 'z. B. 199.99')}
+          {data.priceHint ? <p className="muted">KI-Vorschlag: {data.priceHint}</p> : null}
         </div>
       );
     }

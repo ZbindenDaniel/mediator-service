@@ -24,6 +24,11 @@ export interface AgenticRun {
   StandardsVersion?: number | null;
   // Serialized `Finding[]` snapshot from the run's output at completion (history). JSON string or null.
   FindingsJson?: string | null;
+  // Ladder pricing: the AI's price suggestion, kept apart from the confirmed price (item_refs.Verkaufspreis).
+  // PriceState: suggested | no_ladder | failed | confirmed | rejected (models/price-suggestion.ts).
+  PriceSuggestion?: number | null;
+  PriceState?: string | null;
+  PriceTraceJson?: string | null;
   // Transient (never persisted): deterministic findings computed from the item's CURRENT stored
   // content on read, so review surfaces reflect live content + manual edits, not the last run's output.
   CurrentFindings?: import('./agentic-findings').Finding[];

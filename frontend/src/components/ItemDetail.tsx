@@ -94,6 +94,8 @@ import DetailTabBar from './DetailTabBar';
 import ItemReferenceTab from './item-tabs/ItemReferenceTab';
 import ItemKiTab from './item-tabs/ItemKiTab';
 import { type AgenticReviewWizardData, type AgenticReviewWizardResult, type ReviewWizardSpecField } from './AgenticReviewWizard';
+import { PriceSuggestionPanel } from './PriceSuggestionPanel';
+import { describePriceTrace, parsePriceTrace } from '../../../models/price-suggestion';
 import type { Finding } from '../../../models/agentic-findings';
 import ItemInstanceTab from './item-tabs/ItemInstanceTab';
 import type { RemovalChoice } from './item-tabs/RemovalReasonForm';
@@ -1704,7 +1706,13 @@ export default function ItemDetail({ itemId }: Props) {
       breite: item?.Breite_mm != null ? String(item.Breite_mm) : '',
       hoehe: item?.Höhe_mm != null ? String(item.Höhe_mm) : '',
       gewicht: item?.Gewicht_kg != null ? String(item.Gewicht_kg) : '',
-      price: typeof item?.Verkaufspreis === 'number' && Number.isFinite(item.Verkaufspreis) ? String(item.Verkaufspreis) : '',
+      // No price yet → pre-fill the AI's suggestion; approving with it confirms it (ladder pricing).
+      price: typeof item?.Verkaufspreis === 'number' && Number.isFinite(item.Verkaufspreis) && item.Verkaufspreis > 0
+        ? String(item.Verkaufspreis)
+        : agentic?.PriceState === 'suggested' && typeof agentic.PriceSuggestion === 'number'
+          ? String(agentic.PriceSuggestion)
+          : '',
+      priceHint: agentic?.PriceState === 'suggested' ? describePriceTrace(parsePriceTrace(agentic.PriceTraceJson)) : null,
       specFields,
       findings
     };
@@ -2827,6 +2835,15 @@ export default function ItemDetail({ itemId }: Props) {
         tabContent = (
           <ItemKiTab
             agenticCardProps={agenticCardProps}
+            priceSuggestionPanel={item?.Artikel_Nummer ? (
+              <PriceSuggestionPanel
+                artikelNummer={item.Artikel_Nummer}
+                run={agentic}
+                currentPrice={item.Verkaufspreis}
+                canEdit={permissions.canEditReference}
+                onChanged={() => load({ showSpinner: false })}
+              />
+            ) : null}
             findings={agenticFindings}
             onFixFinding={handleFixFinding}
             dataQuality={agenticDataQuality}

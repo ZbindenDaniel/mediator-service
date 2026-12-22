@@ -570,6 +570,7 @@ const agenticServiceEnabled = isFeatureEnabled('agentic');
 
 const agenticInvoker = new AgenticModelInvoker({ logger: console });
 const boundAgenticInvokeModel = agenticInvoker.invoke.bind(agenticInvoker);
+const boundAgenticSuggestPrice = agenticInvoker.suggestPrice.bind(agenticInvoker);
 
 let agenticDependenciesLogged = false;
 
@@ -1183,6 +1184,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
           PREVIEW_DIR,
           agenticServiceEnabled,
           agenticInvokeModel: boundAgenticInvokeModel,
+          agenticSuggestPrice: boundAgenticSuggestPrice,
           registerCsvIngestionOptions,
           clearCsvIngestionOptions,
           getAgenticRequestLog,

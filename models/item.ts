@@ -142,6 +142,8 @@ export type Item = ItemInstance & Partial<ItemRef> & {
   AgenticReviewState?: string | null;
   // Timestamp of the most recent agentic run attempt (agentic_runs.LastAttemptAt); null when never run.
   AgenticLastRunAt?: string | null;
+  // Ladder pricing state of the ref's run (agentic_runs.PriceState); 'suggested' = a price waits for confirmation.
+  PriceState?: string | null;
   /** Derived from relation tables: 'connected' = instance relation exists, 'available' = ref-level compatibility only */
   ZubehoerMode?: 'connected' | 'available' | null;
   /** UUID of the parent item if this item is stored as an accessory of another item */

@@ -6,7 +6,7 @@ AI enrichment pipeline — queues, orchestrates, and supervises LLM-driven metad
 ## Contents
 - `index.ts` — public API: `beginRun`, `cancelRun`, `deleteRun`, `restartRun`, `dispatchQueuedAgenticRuns`, `resumeStaleAgenticRuns`
 - `invoker.ts` — spawns individual run execution; wires together flow stages
-- `result-handler.ts` — persists LLM results (specs, pricing, shop fields) back to item/run records
+- `result-handler.ts` — persists LLM results (specs, shop fields) back to item/run records; price suggestions go to the run only, never to `Verkaufspreis`
 - `review-automation-signals.ts` — derives auto-approve/reject signals from reviewer answers
 - `config.ts` — concurrency limits, timeout thresholds, model config
 - `example-selector.ts` — selects relevant few-shot examples to inject into prompts
@@ -30,6 +30,7 @@ Orchestration, prompting, and LLM interaction only. Item DB persistence belongs 
 - Run state transitions use the status constants from `../../models/agentic-statuses.ts`
 
 ## Decisions
+- **Ladder pricing, suggestions only** (agentic #1111): the model places an item among priced, person-confirmed items of its subcategory instead of guessing web prices (new, used and asking prices can't be told apart); code turns the position into a price. The result is a suggestion on the run, so auto-approval of the item stays while the price waits for one click.
 - **Async queue dispatch**: enrichment takes 30–120 s; blocking an HTTP response was not acceptable; runs are queued and dispatched in background
 - **Transcript-based observability**: each run writes a structured transcript (via `flow/transcript.ts`) so failures can be diagnosed without re-running
 - **Supervisor stage**: added after extraction quality was inconsistent; supervisor validates extracted data and can trigger re-extraction before committing

@@ -914,6 +914,7 @@ export async function findByMaterial(artikelNummer: string): Promise<any[]> {
   const rows = await query(
     `${itemSelectColumns(LOCATION_WITH_BOX_FALLBACK, [
       "COALESCE(ar.\"Status\", 'notStarted') AS \"AgenticStatus\"",
+      "ar.\"PriceState\" AS \"PriceState\"",
       "COALESCE(ar.\"ReviewState\", 'not_required') AS \"AgenticReviewState\""
     ])}${ITEM_JOIN_WITH_BOX}
      LEFT JOIN agentic_runs ar ON ar."Artikel_Nummer" = NULLIF(i."Artikel_Nummer", '')
@@ -946,6 +947,7 @@ export async function listItems(): Promise<any[]> {
   const rows = await query(
     `${itemSelectColumns(LOCATION_WITH_BOX_FALLBACK, [
       "COALESCE(ar.\"Status\", 'notStarted') AS \"AgenticStatus\"",
+      "ar.\"PriceState\" AS \"PriceState\"",
       "COALESCE(ar.\"ReviewState\", 'not_required') AS \"AgenticReviewState\"",
       "ar.\"LastAttemptAt\" AS \"AgenticLastRunAt\""
     ])}${ITEM_JOIN_WITH_BOX}
@@ -968,6 +970,7 @@ export async function listItemsWithFilters(filters: {
   const rows = await query(
     `${itemSelectColumns(LOCATION_WITH_BOX_FALLBACK, [
       "COALESCE(ar.\"Status\", 'notStarted') AS \"AgenticStatus\"",
+      "ar.\"PriceState\" AS \"PriceState\"",
       "COALESCE(ar.\"ReviewState\", 'not_required') AS \"AgenticReviewState\"",
       "ar.\"LastAttemptAt\" AS \"AgenticLastRunAt\""
     ])}${ITEM_JOIN_WITH_BOX}
@@ -1011,6 +1014,7 @@ export async function listItemReferencesWithFilters(filters: {
       r."Veröffentlicht_Status",r."Shopartikel",r."Artikeltyp",r."Einheit",r."EntityType",r."EAN",r."ShopwareProductId",r."Mietware",
       r."LastSyncedAt",
       COALESCE(ar."Status",'notStarted') AS "AgenticStatus",
+      ar."PriceState" AS "PriceState",
       COALESCE(ar."ReviewState",'not_required') AS "AgenticReviewState",
       ar."LastAttemptAt" AS "AgenticLastRunAt"
      FROM item_refs r
@@ -1064,6 +1068,7 @@ export async function listItemsForExport(filters: Partial<ListItemsForExportFilt
 
   let sql = `${itemSelectColumns(LOCATION_WITH_BOX_FALLBACK, [
     "COALESCE(ar.\"Status\", 'notStarted') AS \"AgenticStatus\"",
+    "ar.\"PriceState\" AS \"PriceState\"",
     "COALESCE(ar.\"ReviewState\", 'not_required') AS \"AgenticReviewState\""
   ])}${ITEM_JOIN_WITH_BOX}
    LEFT JOIN agentic_runs ar ON ar."Artikel_Nummer" = NULLIF(i."Artikel_Nummer", '')
@@ -2136,10 +2141,14 @@ export async function upsertAgenticRun(params: {
   SpecContractVersion?: number | null;
   StandardsVersion?: number | null;
   FindingsJson?: string | null;
+  // Ladder pricing. null → COALESCE keeps the prior suggestion (paths that don't price, e.g. close/restart).
+  PriceSuggestion?: number | null;
+  PriceState?: string | null;
+  PriceTraceJson?: string | null;
 }): Promise<void> {
   await execute(
-    `INSERT INTO agentic_runs ("Artikel_Nummer","SearchQuery","LastSearchLinksJson","Status","LastModified","ReviewState","ReviewedBy","LastReviewDecision","LastReviewNotes","Confidence","SpecContractVersion","FindingsJson","StandardsVersion")
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+    `INSERT INTO agentic_runs ("Artikel_Nummer","SearchQuery","LastSearchLinksJson","Status","LastModified","ReviewState","ReviewedBy","LastReviewDecision","LastReviewNotes","Confidence","SpecContractVersion","FindingsJson","StandardsVersion","PriceSuggestion","PriceState","PriceTraceJson")
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
      ON CONFLICT("Artikel_Nummer") DO UPDATE SET
        "SearchQuery"=COALESCE(EXCLUDED."SearchQuery",agentic_runs."SearchQuery"),
        "LastSearchLinksJson"=COALESCE(EXCLUDED."LastSearchLinksJson",agentic_runs."LastSearchLinksJson"),
@@ -2153,21 +2162,92 @@ export async function upsertAgenticRun(params: {
        "SpecContractVersion"=COALESCE(EXCLUDED."SpecContractVersion",agentic_runs."SpecContractVersion"),
        "StandardsVersion"=COALESCE(EXCLUDED."StandardsVersion",agentic_runs."StandardsVersion"),
        "FindingsJson"=COALESCE(EXCLUDED."FindingsJson",agentic_runs."FindingsJson"),
+       -- A new state replaces the whole suggestion (a run without a price clears the old one).
+       "PriceSuggestion"=CASE WHEN EXCLUDED."PriceState" IS NULL THEN agentic_runs."PriceSuggestion" ELSE EXCLUDED."PriceSuggestion" END,
+       "PriceState"=COALESCE(EXCLUDED."PriceState",agentic_runs."PriceState"),
+       "PriceTraceJson"=CASE WHEN EXCLUDED."PriceState" IS NULL THEN agentic_runs."PriceTraceJson" ELSE EXCLUDED."PriceTraceJson" END,
        "RetryCount"=CASE WHEN EXCLUDED."Status"='queued' THEN 0 ELSE agentic_runs."RetryCount" END,
        "NextRetryAt"=CASE WHEN EXCLUDED."Status"='queued' THEN NULL ELSE agentic_runs."NextRetryAt" END,
        "LastError"=CASE WHEN EXCLUDED."Status"='queued' THEN NULL ELSE agentic_runs."LastError" END,
        "LastAttemptAt"=CASE WHEN EXCLUDED."Status"='queued' THEN NULL ELSE agentic_runs."LastAttemptAt" END`,
-    [params.Artikel_Nummer, params.SearchQuery ?? null, params.LastSearchLinksJson ?? null, params.Status, params.LastModified, params.ReviewState, params.ReviewedBy ?? null, params.LastReviewDecision ?? null, params.LastReviewNotes ?? null, params.Confidence ?? null, params.SpecContractVersion ?? null, params.FindingsJson ?? null, params.StandardsVersion ?? null]
+    [params.Artikel_Nummer, params.SearchQuery ?? null, params.LastSearchLinksJson ?? null, params.Status, params.LastModified, params.ReviewState, params.ReviewedBy ?? null, params.LastReviewDecision ?? null, params.LastReviewNotes ?? null, params.Confidence ?? null, params.SpecContractVersion ?? null, params.FindingsJson ?? null, params.StandardsVersion ?? null, params.PriceSuggestion ?? null, params.PriceState ?? null, params.PriceTraceJson ?? null]
   );
 }
 
 export async function getAgenticRun(artikelNummer: string): Promise<AgenticRun | null> {
   return queryOne<AgenticRun>(
     `SELECT "Id","Artikel_Nummer","SearchQuery","LastSearchLinksJson","Status","LastModified","ReviewState","ReviewedBy",
-            "LastReviewDecision","LastReviewNotes","RetryCount","NextRetryAt","LastError","LastAttemptAt","Confidence","SpecContractVersion","StandardsVersion","FindingsJson"
+            "LastReviewDecision","LastReviewNotes","RetryCount","NextRetryAt","LastError","LastAttemptAt","Confidence","SpecContractVersion","StandardsVersion","FindingsJson",
+            "PriceSuggestion","PriceState","PriceTraceJson"
      FROM agentic_runs WHERE "Artikel_Nummer"=$1`,
     [artikelNummer]
   );
+}
+
+// Ladder pricing: stores a suggestion on the run. A ref without a run gets a 'notStarted' row first, so a
+// price-only run never changes the run's status or review state.
+export async function setAgenticRunPriceSuggestion(params: {
+  Artikel_Nummer: string;
+  PriceSuggestion: number | null;
+  PriceState: string;
+  PriceTraceJson: string | null;
+  now: string;
+}): Promise<void> {
+  await execute(
+    `INSERT INTO agentic_runs ("Artikel_Nummer","SearchQuery","Status","LastModified","ReviewState","PriceSuggestion","PriceState","PriceTraceJson")
+     SELECT r."Artikel_Nummer", TRIM(COALESCE(r."Artikelbeschreibung",'')), 'notStarted', $5, 'not_required', $2, $3, $4
+       FROM item_refs r WHERE r."Artikel_Nummer" = $1
+     ON CONFLICT("Artikel_Nummer") DO UPDATE SET
+       "PriceSuggestion"=EXCLUDED."PriceSuggestion",
+       "PriceState"=EXCLUDED."PriceState",
+       "PriceTraceJson"=EXCLUDED."PriceTraceJson"`,
+    [params.Artikel_Nummer, params.PriceSuggestion, params.PriceState, params.PriceTraceJson, params.now]
+  );
+}
+
+export async function setAgenticRunPriceState(artikelNummer: string, priceState: string): Promise<void> {
+  await execute(`UPDATE agentic_runs SET "PriceState"=$2 WHERE "Artikel_Nummer"=$1`, [artikelNummer, priceState]);
+}
+
+// Ladder pricing candidates: same subcategory, a price, and that price trusted — the run was approved by
+// a person (auto_approved doesn't count) or the price itself was confirmed. Most recently reviewed first,
+// because selectPriceLadder keeps the first item it sees per price level.
+export async function listPriceLadderCandidates(artikelNummer: string): Promise<Array<{
+  Artikel_Nummer: string;
+  Artikelbeschreibung: string | null;
+  Hersteller: string | null;
+  Kurzbeschreibung: string | null;
+  Langtext: unknown;
+  Verkaufspreis: number;
+}>> {
+  const rows = await query<{
+    Artikel_Nummer: string;
+    Artikelbeschreibung: string | null;
+    Hersteller: string | null;
+    Kurzbeschreibung: string | null;
+    Langtext: string | null;
+    Verkaufspreis: number | string;
+  }>(
+    `SELECT r."Artikel_Nummer", r."Artikelbeschreibung", r."Hersteller", r."Kurzbeschreibung", r."Langtext", r."Verkaufspreis"
+       FROM item_refs r
+       JOIN agentic_runs ar ON ar."Artikel_Nummer" = r."Artikel_Nummer"
+      WHERE ROUND(NULLIF(r."Unterkategorien_A", '')::NUMERIC)::INTEGER = (
+              SELECT ROUND(NULLIF(base."Unterkategorien_A", '')::NUMERIC)::INTEGER
+                FROM item_refs base WHERE base."Artikel_Nummer" = $1)
+        AND r."Artikel_Nummer" <> $1
+        AND r."Verkaufspreis" > 0
+        AND (ar."Status" = 'approved' OR ar."PriceState" = 'confirmed')
+      ORDER BY ar."LastModified" DESC, ar."Id" DESC
+      LIMIT 500`,
+    [artikelNummer]
+  );
+  return rows.map((row) => {
+    let langtext: unknown = row.Langtext;
+    if (typeof row.Langtext === 'string') {
+      try { langtext = JSON.parse(row.Langtext); } catch { langtext = row.Langtext; }
+    }
+    return { ...row, Langtext: langtext, Verkaufspreis: Number(row.Verkaufspreis) };
+  });
 }
 
 // Idle self-heal sweeper: settled runs joined to their item ref, oldest-first, with the stored contract

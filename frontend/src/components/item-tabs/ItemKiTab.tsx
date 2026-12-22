@@ -16,6 +16,8 @@ import type { DataQualityGrade } from '../../../../models/data-quality';
 
 interface Props {
   agenticCardProps: AgenticStatusCardProps;
+  // Ladder pricing: the price suggestion panel, shown under the status card.
+  priceSuggestionPanel?: React.ReactNode;
   // Persistent findings for the current run ("Zu prüfen") — shown in the tab, not only during review.
   findings?: Finding[];
   // Lever L5a: resolve a surfaced finding by regenerating its field (replaces the blind field-picker as
@@ -48,6 +50,7 @@ interface Props {
 
 export default function ItemKiTab({
   agenticCardProps,
+  priceSuggestionPanel,
   findings,
   onFixFinding,
   dataQuality,
@@ -161,6 +164,7 @@ export default function ItemKiTab({
 
       <div className="ki-section" role="tabpanel">
         {section === 'status' ? <AgenticStatusCard {...agenticCardProps} noCollapse hideInlineActions /> : null}
+        {section === 'status' ? priceSuggestionPanel ?? null : null}
         {section === 'findings' ? <FindingsPanel findings={findingsList} onFix={onFixFinding} busy={actionPending} /> : null}
         {section === 'changes' && snapshotArtikelNummer ? (
           <AgenticSnapshotsPanel

@@ -27,6 +27,7 @@ import { buildFindings, isAutoApprovable } from '../findings';
 import { computeReferenceDataQuality } from '../data-quality';
 import { autoApproveConfig } from '../config';
 import { runWordingStage } from './item-flow-wording';
+import { isUsablePrice, runPricingStage, type PriceLadderCandidate, type PriceSuggestionResult } from './item-flow-pricing';
 import type { Finding } from '../../../models/agentic-findings';
 import type { DataQualityGrade } from '../../../models/data-quality';
 
@@ -102,6 +103,8 @@ export interface ItemFlowDependencies {
   // Persist retrieved search results immediately (before extraction), so a later failure still leaves
   // them stored for a search-free automatic retry.
   persistSearchLinks?: (itemId: string, sources: SearchSource[]) => Promise<void> | void;
+  // Ladder pricing: priced, person-confirmed items of the same subcategory. Absent → pricing skipped.
+  loadPriceLadder?: (artikelNummer: string) => Promise<PriceLadderCandidate[]>;
 }
 
 export interface RunItemFlowInput {
@@ -281,7 +284,8 @@ function buildCallbackPayload({
   autoApprovable,
   specContractVersion,
   standardsVersion,
-  findings
+  findings,
+  priceSuggestion
 }: {
   artikelNummer: string;
   itemData: AgenticTarget;
@@ -299,6 +303,7 @@ function buildCallbackPayload({
   specContractVersion?: number | null;
   standardsVersion?: number | null;
   findings?: Finding[];
+  priceSuggestion?: PriceSuggestionResult | null;
 }): AgenticResultPayload {
   const resolvedStatus = status ?? (needsReview ? 'needs_review' : 'completed');
   const resolvedNeedsReview = typeof needsReview === 'boolean' ? needsReview : resolvedStatus !== 'completed';
@@ -333,7 +338,8 @@ function buildCallbackPayload({
     autoApprovable: autoApprovable === true,
     specContractVersion: specContractVersion ?? null,
     standardsVersion: standardsVersion ?? null,
-    findings: Array.isArray(findings) ? findings : []
+    findings: Array.isArray(findings) ? findings : [],
+    priceSuggestion: priceSuggestion ?? null
   };
 }
 
@@ -735,7 +741,6 @@ export async function runItemFlow(input: RunItemFlowInput, deps: ItemFlowDepende
     const extractionResult = await runExtractionAttempts({
       llm: deps.llm,
       logger,
-      // TODO(agent): Revisit whether pricing summary reuse is needed once supervisor feedback loops expand.
       itemId,
       maxAttempts: input.maxAttempts && input.maxAttempts > 0 ? Math.min(input.maxAttempts, 3) : 3,
       searchContexts,
@@ -747,7 +752,6 @@ export async function runItemFlow(input: RunItemFlowInput, deps: ItemFlowDepende
       targetFormat: format,
       supervisorPrompt: supervisor,
       categorizerPrompt: categorizer,
-      pricingPrompt: pricing,
       searchInvoker,
       target,
       searchTerm,
@@ -823,6 +827,9 @@ export async function runItemFlow(input: RunItemFlowInput, deps: ItemFlowDepende
     const finalData: AgenticTarget = reworkMode
       ? applyReworkPartialUpdate(target, extractionResult.data, reworkSpecFields, itemId)
       : { ...target, ...extractionResult.data, Artikel_Nummer: itemId };
+    // The AI never writes the price field itself: it only suggests one (ladder pricing below, stored on
+    // the run). Whatever extraction returned there is discarded, the stored price stays.
+    finalData.Verkaufspreis = target.Verkaufspreis ?? null;
     // Canonicalize spec keys on the final output so any variant the model emitted (e.g. "CPU") is
     // folded onto the canonical contract key ("Prozessor") before persistence — one name, no dupes.
     if (finalData.Langtext && typeof finalData.Langtext === 'object' && !Array.isArray(finalData.Langtext)) {
@@ -863,6 +870,27 @@ export async function runItemFlow(input: RunItemFlowInput, deps: ItemFlowDepende
     const autoApproveDataQuality = computeReferenceDataQuality(finalData as Record<string, unknown>, findings, specContractVersion);
     const autoApprovable = extractionResult.success && isAutoApprovable(findings) && gradeClearsAutoApprove(autoApproveDataQuality, false);
 
+    // Ladder pricing: only when the item has no price yet and extraction produced data. Skipped in rework
+    // mode (targeted field regeneration). A failure never blocks the run, it just leaves no suggestion.
+    let priceSuggestion: PriceSuggestionResult | null = null;
+    if (!reworkMode && extractionResult.data && !isUsablePrice(target.Verkaufspreis) && deps.loadPriceLadder) {
+      try {
+        checkCancellation();
+        priceSuggestion = await runPricingStage({
+          llm: deps.llm,
+          logger,
+          itemId,
+          pricingPrompt: pricing,
+          candidate: finalData,
+          ladderCandidates: await deps.loadPriceLadder(itemId),
+          transcriptWriter
+        });
+      } catch (err) {
+        if (err instanceof FlowError && err.code === 'RUN_CANCELLED') throw err;
+        logger.warn?.({ err, msg: 'pricing stage failed; no price suggestion', itemId });
+      }
+    }
+
     const payload = buildCallbackPayload({
       artikelNummer: itemId,
       itemData: finalData,
@@ -880,7 +908,8 @@ export async function runItemFlow(input: RunItemFlowInput, deps: ItemFlowDepende
       autoApprovable,
       specContractVersion,
       standardsVersion,
-      findings
+      findings,
+      priceSuggestion
     });
 
     await dispatchAgenticResult({

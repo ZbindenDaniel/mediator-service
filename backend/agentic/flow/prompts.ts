@@ -4,7 +4,6 @@ import { FlowError } from './errors';
 import type { ItemFlowLogger } from './item-flow';
 
 // TODO(agent): Revisit prompt loading cache strategy once planner usage stabilizes.
-// TODO(agent): Validate pricing rule prompt composition once pricing telemetry is available.
 const PROMPTS_DIR = path.resolve(__dirname, '../prompts');
 const FORMAT_PATH = path.join(PROMPTS_DIR, 'item-format.json');
 const EXTRACT_PROMPT_PATH = path.join(PROMPTS_DIR, 'extract.md');
@@ -13,7 +12,6 @@ const SHOPWARE_PROMPT_PATH = path.join(PROMPTS_DIR, 'shopware-verify.md');
 const CATEGORIZER_PROMPT_PATH = path.join(PROMPTS_DIR, 'categorizer.md');
 const JSON_CORRECTION_PROMPT_PATH = path.join(PROMPTS_DIR, 'json-correction.md');
 const PRICING_PROMPT_PATH = path.join(PROMPTS_DIR, 'pricing.md');
-const PRICING_RULES_PATH = path.join(PROMPTS_DIR, 'pricing-rules.md');
 const WORDING_PROMPT_PATH = path.join(PROMPTS_DIR, 'wording.md');
 const SEARCH_PLANNER_PROMPT_PATH = path.join(PROMPTS_DIR, 'search-planner.md');
 const SEARCH_SOURCES_PROMPT_PATH = path.join(PROMPTS_DIR, 'search-sources.md');
@@ -444,13 +442,12 @@ export interface LoadChatPromptOptions {
 export async function loadPrompts({ itemId, logger, includeShopware }: LoadPromptsOptions): Promise<LoadPromptsResult> {
   try {
     // TODO(agent): Revisit whether optional source context still improves planner quality telemetry.
-    const [format, extractTemplate, supervisorTemplate, categorizerTemplate, pricingTemplate, pricingRules, wordingTemplate, searchPlannerTemplate, searchSources] = await Promise.all([
+    const [format, extractTemplate, supervisorTemplate, categorizerTemplate, pricingTemplate, wordingTemplate, searchPlannerTemplate, searchSources] = await Promise.all([
       readPromptFile(FORMAT_PATH, { itemId, prompt: 'format', logger }),
       readPromptFile(EXTRACT_PROMPT_PATH, { itemId, prompt: 'extract', logger }),
       readPromptFile(SUPERVISOR_PROMPT_PATH, { itemId, prompt: 'supervisor', logger }),
       readPromptFile(CATEGORIZER_PROMPT_PATH, { itemId, prompt: 'categorizer', logger }),
       readPromptFile(PRICING_PROMPT_PATH, { itemId, prompt: 'pricing', logger }),
-      readPromptFile(PRICING_RULES_PATH, { itemId, prompt: 'pricing-rules', logger }),
       readPromptFile(WORDING_PROMPT_PATH, { itemId, prompt: 'wording', logger }),
       readPromptFile(SEARCH_PLANNER_PROMPT_PATH, { itemId, prompt: 'search-planner', logger }),
       readPromptFile(SEARCH_SOURCES_PROMPT_PATH, { itemId, prompt: 'search-sources', logger })
@@ -477,8 +474,6 @@ export async function loadPrompts({ itemId, logger, includeShopware }: LoadPromp
       itemId,
       logger
     });
-
-    const composedPricing = `${pricing.trim()}\n\n<pricing_rules>\n${pricingRules.trim()}\n</pricing_rules>\n`;
 
     const searchPlanner = `${searchPlannerComposedTemplate.trim()}\n\n<optional_sources_context>\n${searchSources.trim()}\n\nDo not force site filters or domain constraints from this list; use it only as optional context when needed.\n</optional_sources_context>\n`;
 
@@ -522,12 +517,11 @@ export async function loadPrompts({ itemId, logger, includeShopware }: LoadPromp
       itemId,
       includeShopware: Boolean(includeShopware),
       hasJsonCorrection: Boolean(jsonCorrection),
-      pricingRulesLength: pricingRules.length,
       hasShopware: shopware != null,
       promptTemplateVersions: PROMPT_TEMPLATE_VERSIONS
     });
 
-    return { format, extract, supervisor, categorizer, pricing: composedPricing, wording, jsonCorrection, searchPlanner, shopware };
+    return { format, extract, supervisor, categorizer, pricing, wording, jsonCorrection, searchPlanner, shopware };
   } catch (err) {
     if (err instanceof FlowError) {
       throw err;
@@ -569,6 +563,12 @@ export async function loadChatPrompt({ logger }: LoadChatPromptOptions = {}): Pr
   }
 }
 
+// The pricing step alone (price-only runs on existing items): no other prompt is needed there.
+export async function loadPricingPrompt({ itemId, logger }: { itemId: string; logger?: ItemFlowLogger }): Promise<string> {
+  const template = await readPromptFile(PRICING_PROMPT_PATH, { itemId, prompt: 'pricing', logger });
+  return composePromptTemplate({ promptName: 'pricing', promptTemplate: template, itemId, logger });
+}
+
 export {
   FORMAT_PATH,
   EXTRACT_PROMPT_PATH,
@@ -576,7 +576,6 @@ export {
   SHOPWARE_PROMPT_PATH,
   CATEGORIZER_PROMPT_PATH,
   PRICING_PROMPT_PATH,
-  PRICING_RULES_PATH,
   JSON_CORRECTION_PROMPT_PATH,
   SEARCH_PLANNER_PROMPT_PATH,
   CHAT_PROMPT_PATH

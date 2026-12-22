@@ -16,11 +16,15 @@ import {
   pruneAgenticRunSnapshots,
   saveAgenticRequestPayload,
   markAgenticRequestNotificationSuccess,
-  markAgenticRequestNotificationFailure
+  markAgenticRequestNotificationFailure,
+  listPriceLadderCandidates,
+  setAgenticRunPriceSuggestion
 } from '../db';
 import { query as dbQuery } from '../db-client';
 import { modelConfig, searchConfig } from './config';
 import { runItemFlow } from './flow/item-flow';
+import { isUsablePrice, runPricingStage } from './flow/item-flow-pricing';
+import { loadPricingPrompt } from './flow/prompts';
 import { selectExampleItemBlock, STATIC_EXAMPLE_ITEM_BLOCK } from './example-selector';
 import type { ItemFlowLogger } from './flow/item-flow';
 import type { ChatModel } from './flow/item-flow-extraction';
@@ -797,6 +801,39 @@ export class AgenticModelInvoker {
     };
   }
 
+  // Price-only run (ladder pricing for an existing item): no search, extraction or wording, and the run's
+  // status and review state stay as they are. Only the suggestion columns on the run are written.
+  public async suggestPrice(artikelNummer: string): Promise<{ ok: boolean; message: string; state?: string; price?: number | null }> {
+    const id = artikelNummer.trim();
+    if (!id) return { ok: false, message: 'missing-item-id' };
+    try {
+      const reference = await getItemReference(id);
+      if (!reference) return { ok: false, message: 'not-found' };
+      if (isUsablePrice(reference.Verkaufspreis)) return { ok: false, message: 'has-price' };
+      const llm = await this.ensureChatModel();
+      const pricingPrompt = await loadPricingPrompt({ itemId: id, logger: this.logger });
+      const result = await runPricingStage({
+        llm,
+        logger: this.logger,
+        itemId: id,
+        pricingPrompt,
+        candidate: reference,
+        ladderCandidates: await listPriceLadderCandidates(id)
+      });
+      await setAgenticRunPriceSuggestion({
+        Artikel_Nummer: id,
+        PriceSuggestion: result.price,
+        PriceState: result.state,
+        PriceTraceJson: JSON.stringify(result.trace),
+        now: new Date().toISOString()
+      });
+      return { ok: true, message: result.state, state: result.state, price: result.price };
+    } catch (err) {
+      this.logger.error?.({ err, msg: 'price-only run failed', itemId: id });
+      return { ok: false, message: err instanceof Error ? err.message : 'price-suggestion-failed' };
+    }
+  }
+
   public async invoke(input: AgenticModelInvocationInput): Promise<AgenticModelInvocationResult> {
     const trimmedItemId = input.itemId.trim();
     if (!trimmedItemId) {
@@ -1010,6 +1047,7 @@ export class AgenticModelInvoker {
           markNotificationSuccess: markAgenticRequestNotificationSuccess,
           markNotificationFailure: markAgenticRequestNotificationFailure,
           persistLastError: this.persistAgenticRunError,
+          loadPriceLadder: listPriceLadderCandidates,
           persistSearchLinks: async (id: string, sources: SearchSource[]) => {
             try {
               await persistAgenticSearchLinks(id, serializeSearchSourcesForReuse(sources));
