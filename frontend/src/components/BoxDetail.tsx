@@ -828,7 +828,7 @@ export default function BoxDetail({ boxId }: Props) {
                 className="btn mobile-only"
                 onClick={() => navigate(`/placement/${encodeURIComponent(box.BoxID)}?mode=items`)}
               >
-                Einscannen
+                Inventur
               </button>
             )}
             <QrScanButton
