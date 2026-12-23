@@ -34,6 +34,9 @@ services:
     environment:
       MEDIA_ROOT_DIR: /app/dist/backend/webDav
       DATABASE_URL: postgres://mediator:mediator@postgres:5432/mediator
+      # Installation look (landing.html, header-logo.svg): ./branding from the installation's branch of
+      # erfassung-configs. Missing folder = neutral landing page + default wordmark.
+      BRANDING_DIR: /srv/branding
     container_name: mediator
     expose:
       - "8080"
@@ -41,6 +44,7 @@ services:
       - mediator-data:/var/lib/mediator
       - mediator-media:/app/dist/backend/media
       - /mnt:/app/dist/backend/webDav
+      - ./branding:/srv/branding:ro
     restart: unless-stopped
     logging:
       driver: "json-file"

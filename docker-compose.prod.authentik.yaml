@@ -124,11 +124,12 @@ services:
     volumes:
       - authentik-media:/media
       - authentik-templates:/templates
-      # Branding only (the deploy workflow ships these dirs). Directory mounts, not file mounts: a
-      # missing source then becomes an empty dir instead of a dir posing as branding.yaml.
+      # Branding only. The blueprint is shipped by the deploy workflow; the images (logo, favicon, background)
+      # come from the installation's branch of erfassung-configs (./branding/authentik). Directory mounts, not
+      # file mounts: a missing source then becomes an empty dir instead of a dir posing as branding.yaml.
       # mediator.yaml / dev-users.yaml are deliberately NOT mounted here (prod provider is hand-made).
       - ./config/authentik/prod-blueprints:/blueprints/custom/mediator:ro
-      - ./config/authentik/branding:/media/public/branding:ro
+      - ./branding/authentik:/media/public/branding:ro
     restart: unless-stopped
     logging: *logging
     healthcheck:

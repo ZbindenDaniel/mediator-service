@@ -38,3 +38,6 @@ coverage/*
 secrets/
 dist_old*
 data/mediator.sqlite*
+
+# Installation look, from erfassung-configs (branding/ of the installation's branch); never committed here
+/branding/

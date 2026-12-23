@@ -59,9 +59,10 @@ jobs:
           scp $SSH_OPTS docker-compose.prod.authentik.yaml "$SSH_USER@$SSH_HOST:$DEPLOY_DIR/docker-compose.prod.authentik.yaml"
           scp $SSH_OPTS docker-compose.prod.printing.yaml "$SSH_USER@$SSH_HOST:$DEPLOY_DIR/docker-compose.prod.printing.yaml"
           # Login branding for Authentik (only branding.yaml: the provider on prod is configured by hand).
-          ssh $SSH_OPTS "$SSH_USER@$SSH_HOST" "mkdir -p '$DEPLOY_DIR/config/authentik/prod-blueprints' '$DEPLOY_DIR/config/authentik/branding'"
+          # The images and the landing page are NOT shipped: they live in $DEPLOY_DIR/branding, from the
+          # installation's branch of erfassung-configs, so this workflow carries no installation's look.
+          ssh $SSH_OPTS "$SSH_USER@$SSH_HOST" "mkdir -p '$DEPLOY_DIR/config/authentik/prod-blueprints'"
           scp $SSH_OPTS config/authentik/blueprints/branding.yaml "$SSH_USER@$SSH_HOST:$DEPLOY_DIR/config/authentik/prod-blueprints/branding.yaml"
-          scp $SSH_OPTS config/authentik/branding/* "$SSH_USER@$SSH_HOST:$DEPLOY_DIR/config/authentik/branding/"
 
           # Unquoted heredoc: values expand on the runner and travel over the encrypted
           # SSH channel, so the registry token is never placed in the host's process args.

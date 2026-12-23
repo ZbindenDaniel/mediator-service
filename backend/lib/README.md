@@ -24,6 +24,7 @@ Domain service utilities — the shared logic layer between action handlers and 
 - `features.ts` — deployment feature flags: parses `FEATURES`/`FEATURES_FILE` (fail-fast on typos), `isFeatureEnabled()` for the action gate and background jobs
 - `userDocs.ts` — feature gating for `docs/user/*.md`: page/section markers, server-side stripping, numeric sort
 - `identity.ts` — resolves forward-auth headers into `{ username, groups, tenant, role }`
+- `branding.ts` — installation look from `BRANDING_DIR` (erfassung-configs): landing page file with neutral fallback, header logo file + aspect ratio
 - `viewer-access.ts` — allowlist for the read-only customer login (role `viewer`), enforced in `server.ts` ahead of all routes
 - `ownership.ts` — tenancy rules: `owner = TenantId ?? defaultTenant`, `canWrite`/`canCreate`, unrestricted for no-login requests + platform admins + background jobs; request context (`runWithIdentity`) for the DB safety net; `canSeePrivate` for reads
 - `redaction.ts` — applies the read rule to row shapes: another org's item location → owner name, its boxes/stubs filtered out, person fields cleared; no-op when unrestricted

@@ -7,8 +7,9 @@
 # Standalone on purpose (does NOT depend on mediator.yaml): production configures the provider by
 # hand and mounts only this file. Safe to mount on every host.
 #
-# Assets live in config/authentik/branding/, mounted read-only at /media/public/branding (served by
-# Authentik at /media/public/branding/...). Swap a file in place to change the look; no re-apply needed.
+# Assets (logo.svg, favicon.svg, background.svg) live in the installation's branch of erfassung-configs
+# (branding/authentik/), mounted read-only at /media/public/branding (served by Authentik at
+# /media/public/branding/...). Swap a file in place to change the look; no re-apply needed.
 #
 # Env (authentik containers):
 #   MEDIATOR_BRAND_TITLE   shown in the tab title and the welcome line (default "revamp-IT")

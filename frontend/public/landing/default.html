@@ -1,0 +1,49 @@
+<!doctype html>
+<!--
+  Neutral public landing page: shown to visitors who aren't logged in when the installation has no
+  BRANDING_DIR/landing.html of its own (its branch of erfassung-configs). Deliberately unbranded: the
+  image is shared by every installation. Self-contained (inline CSS and script) because it is served in
+  place of other URLs, so any extra asset would need its own public route. Public: no internal data here.
+-->
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Anmeldung</title>
+  <style>
+    :root { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #0f172a; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f8fafc; padding: 24px; }
+    main { max-width: 420px; width: 100%; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 32px; text-align: center; }
+    h1 { font-size: 22px; margin: 0 0 8px; }
+    p { margin: 0 0 24px; color: #475569; line-height: 1.6; }
+    .btn { display: inline-block; padding: 12px 28px; border-radius: 8px; font-size: 16px; font-weight: 600;
+      background: #2563eb; color: #fff; text-decoration: none; }
+    .btn:hover, .btn:focus-visible { background: #1d4ed8; }
+    @media (prefers-color-scheme: dark) {
+      :root { color: #e2e8f0; }
+      body { background: #0f172a; }
+      main { background: #1e293b; border-color: #334155; }
+      p { color: #94a3b8; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Bitte anmelden</h1>
+    <p>Diese Anwendung ist nur nach der Anmeldung zugänglich.</p>
+    <a class="btn js-login" href="/outpost.goauthentik.io/start">Anmelden</a>
+  </main>
+  <script>
+    // Send the visitor back to the URL they opened (this page is shown in its place) after login.
+    // From /landing itself, return to the app root instead, or login would land here again.
+    (function () {
+      var back = location.pathname === '/landing' ? location.origin + '/' : location.href;
+      var href = '/outpost.goauthentik.io/start?rd=' + encodeURIComponent(back);
+      var links = document.querySelectorAll('.js-login');
+      for (var i = 0; i < links.length; i++) links[i].setAttribute('href', href);
+    })();
+  </script>
+</body>
+</html>

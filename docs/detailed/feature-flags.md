@@ -16,8 +16,8 @@
   start, and the UI doesn't show it.
 - **Typos stop the app at startup** (`Unknown feature "item-atachments"`), as does invalid JSON.
   This is deliberate: a silently ignored typo would leave a feature on.
-- The catalogue deployment's manifest, based on the meeting of 2026-10-13:
-  [`config/features.catalogue.example.json`](../../config/features.catalogue.example.json).
+- The catalogue deployment's manifest, based on the meeting of 2026-10-13: `features.catalogue.example.json`
+  in the `zuerich-repair` branch of erfassung-configs (installation files don't live in this repo).
 
 ## The features
 

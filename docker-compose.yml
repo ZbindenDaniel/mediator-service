@@ -70,6 +70,9 @@ services:
     environment:
       MEDIA_ROOT_DIR: /app/dist/backend/webDav
       DATABASE_URL: postgres://mediator:mediator@postgres:5432/mediator
+      # Installation look: copy or link an installation's branding/ from erfassung-configs to ./branding
+      # (gitignored). Without it: neutral landing page + default wordmark.
+      BRANDING_DIR: /srv/branding
       # CUPS 2.4 removed CUPS-Get-Devices/CUPS-Get-PPDs over TCP. Use the Unix socket
       # (shared volume) for lpinfo/lpadmin. Set printer.server in Admin UI for a remote server.
       CUPS_SERVER: /run/cups/cups.sock
@@ -87,6 +90,7 @@ services:
       - mediator-data:/var/lib/mediator
       - mediator-media:/app/dist/backend/media
       - /mnt:/app/dist/backend/webDav
+      - ./branding:/srv/branding:ro
       # Shared CUPS socket from the cups service — not :ro because lpadmin writes to socket
       - cups-socket:/run/cups
       - ./config/alt-doc-dirs.json:/etc/mediator/alt-doc-dirs.json:ro

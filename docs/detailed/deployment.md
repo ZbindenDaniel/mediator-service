@@ -44,14 +44,16 @@ Without `MEDIATOR_IMAGE` the compose file falls back to the old `ghcr.io/…:3.0
 **Paths in `.env` are paths inside the container**, not on the host. The container only sees its
 volumes: `/var/lib/mediator` (persistent `mediator-data`, writable), `/app/dist/backend/media` and the
 WebDAV mount (host setup: [webdav-mounts.md](webdav-mounts.md)). Don't copy a `.env` from a non-Docker install (e.g. `/opt/<something>/data/inbox`) or from
-the dev override (`/srv/catalogue/…` exists only with `docker-compose.catalogue.yml`):
+another installation's compose file (`/srv/catalogue/…` exists only where a catalogue folder is mounted):
 ```bash
 INBOX_DIR=/var/lib/mediator/inbox
 ARCHIVE_DIR=/var/lib/mediator/archive
 ```
-**Catalogue deployment:** don't set `TAXONOMY_SEED_FILE`/`FEATURES_FILE`/`CONTRACTS_OVERLAY_DIR` in `.env`. Put
-`catalogue/` + `contracts-overlay/` next to the compose files and add `-f docker-compose.prod.catalogue.yaml`,
-which mounts them and sets the paths (steps in `config/catalogue/README.md`).
+**Installation files** (catalogue, feature manifest, landing page, logos) are not in this repo: each installation
+has a branch in **erfassung-configs** (`revamp`, `zuerich-repair`, …). Check it out next to the compose files on the
+host: `branding/` is mounted by `docker-compose.prod.yaml` (`BRANDING_DIR`) and `docker-compose.prod.authentik.yaml`
+(login images). The catalogue host (et.zuerich.repair) runs the compose file from its branch, which mounts
+`catalogue/` + `contracts-overlay/` and sets the paths (steps in that branch's `catalogue/README.md`).
 
 ## 2. Release (laptop)
 

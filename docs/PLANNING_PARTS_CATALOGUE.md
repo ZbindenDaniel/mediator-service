@@ -1,7 +1,7 @@
 # Planning: Laptop Parts Catalogue (nested assemblies + percentage quality)
 
 **Status:** Phases 1–4 built (#980, #982, #984). Catalogue taxonomy, contracts and specs **drafted** in
-[`config/catalogue/`](../config/catalogue/README.md) for rework on the test environment. Before the live refurbishment
+`catalogue/` of the `zuerich-repair` branch of erfassung-configs (moved out of this repo 2026-12-23) for rework on the test environment. Before the live refurbishment
 system gets this: calibrate the grade bands (C1). **Phase 6 planned (§11, 2026-10-20):** device-first creation,
 Einzelteile page grouped by work steps, stable readable part IDs — replaces the drill-down modal and the Zerlegen card.
 **Parent plan:** [PLANNING_NEW_USE_CASE.md](PLANNING_NEW_USE_CASE.md) §7–8 (spare-part cataloguing deployment).
@@ -212,8 +212,8 @@ What it checks:
 ### 4.6 Taxonomy apply + deployment config (#985)
 - `npm run taxonomy:apply -- <seed>` (`backend/lib/taxonomy-apply.ts`): upserts the seed into an existing DB and
   deactivates everything else (soft — items keep their codes); refuses reparenting. Startup only seeds an empty DB.
-- `docker-compose.catalogue.yml`: sets `TAXONOMY_SEED_FILE`, `CONTRACTS_OVERLAY_DIR` (bind-mounted
-  `config/catalogue/contracts`) and `FEATURES_FILE` for the catalogue stack.
+- The catalogue stack's compose file (now in the `zuerich-repair` branch of erfassung-configs) sets
+  `TAXONOMY_SEED_FILE`, `CONTRACTS_OVERLAY_DIR` and `FEATURES_FILE`.
 - `contracts:check` lists contracts for subcategories outside the taxonomy as unused instead of failing
   (`skipUnknownCodes`), so the shipped refurbishment files don't block a catalogue deployment.
 

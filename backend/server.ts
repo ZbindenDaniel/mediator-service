@@ -35,8 +35,10 @@ import {
   ERP_SYNC_ENABLED,
   ERP_NIGHTLY_SYNC_ENABLED,
   ERP_NIGHTLY_SYNC_HOUR,
-  LANDING_PAGE
+  BRANDING_DIR,
+  HEADER_LOGO
 } from './config';
+import { headerLogoFile, HEADER_LOGO_URL, resolveLandingFile } from './lib/branding';
 import type { ShopwareConfig } from './config';
 import { ingestAgenticRunsCsv, ingestCsvFile, type IngestCsvFileOptions } from './importer';
 import { computeChecksum, findArchiveDuplicate, normalizeCsvFilename } from './utils/csv-utils';
@@ -223,9 +225,14 @@ try {
     previewDir: PREVIEW_DIR,
     source: PREVIEW_DIR_SOURCE
   });
-  // Warn at startup, not on the first visitor: a mistyped LANDING_PAGE would otherwise only show as a 404.
-  if (!fs.existsSync(path.join(PUBLIC_DIR, 'landing', `${LANDING_PAGE}.html`))) {
-    console.warn(`[server] Landing page "${LANDING_PAGE}" not found in ${path.join(PUBLIC_DIR, 'landing')} (LANDING_PAGE)`);
+  // Log at startup, not on the first visitor: a wrong mount would otherwise only show as the neutral page.
+  console.info('[server] Branding', {
+    brandingDir: BRANDING_DIR,
+    landingPage: resolveLandingFile(BRANDING_DIR, PUBLIC_DIR),
+    headerLogo: HEADER_LOGO ? headerLogoFile(BRANDING_DIR) : null
+  });
+  if (BRANDING_DIR && !fs.existsSync(BRANDING_DIR)) {
+    console.warn(`[server] BRANDING_DIR ${BRANDING_DIR} does not exist; using the neutral landing page and wordmark`);
   }
 } catch (err) {
   console.error('Failed to initialise directories', err);
@@ -819,12 +826,28 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     // URL that fails forward-auth. Static, no data, so it stays outside PROTECTED_PREFIXES. no-store
     // (no ETag): it is also served under other URLs' 401s, where conditional caching makes no sense.
     if (url.pathname === '/landing' && req.method === 'GET') {
+      const file = resolveLandingFile(BRANDING_DIR, PUBLIC_DIR);
       try {
-        const data = fs.readFileSync(path.join(PUBLIC_DIR, 'landing', `${LANDING_PAGE}.html`));
+        const data = fs.readFileSync(file);
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
         return res.end(data);
       } catch (err) {
-        console.error(`Failed to serve landing page "${LANDING_PAGE}" (LANDING_PAGE)`, err);
+        console.error(`Failed to serve landing page ${file}`, err);
+        res.writeHead(404); return res.end('Not found');
+      }
+    }
+
+    // Header logo from the installation's branding folder. Only reached after login (the proxy guards every
+    // route but /landing), like the app shell that shows it. no-cache: a swapped file shows on the next load.
+    if (url.pathname === HEADER_LOGO_URL && req.method === 'GET') {
+      const file = headerLogoFile(BRANDING_DIR);
+      if (!file) { res.writeHead(404); return res.end('Not found'); }
+      try {
+        const data = fs.readFileSync(file);
+        res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
+        return res.end(data);
+      } catch (err) {
+        console.error(`Failed to serve header logo ${file}`, err);
         res.writeHead(404); return res.end('Not found');
       }
     }

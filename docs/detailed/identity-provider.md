@@ -197,18 +197,20 @@ brand. It is branded by configuration, not by a page in the app.
   its own login flow `mediator-login` ("Willkommen bei …", dark background) that reuses
   Authentik's default login steps (username, password, MFA). It is a separate flow because
   Authentik resets its own default flow on upgrades.
-- **Assets:** [`config/authentik/branding/`](../../config/authentik/branding/) (`logo.svg`,
-  `favicon.svg`, `background.svg`), served at `/media/public/branding/…`. The logo is a
-  placeholder wordmark: replace the file with the real logo, same name. The logo sits on the dark
-  background, so it needs light colours. Swapping a file needs no restart.
+- **Assets:** `branding/authentik/` (`logo.svg`, `favicon.svg`, `background.svg`) in the
+  installation's branch of **erfassung-configs**, not in this repo. On the host they sit in
+  `./branding/authentik` next to the compose files, served at `/media/public/branding/…`. The logo
+  sits on the dark background, so it needs light colours. Swapping a file needs no restart.
 - **Title:** `MEDIATOR_BRAND_TITLE` in `.env` (default `revamp-IT`), used for the tab title and
   the welcome line.
-- **Locally:** applied automatically by `docker-compose.authentik.yml`.
+- **Locally:** applied automatically by `docker-compose.authentik.yml`; copy or link an
+  installation's `branding/` folder from erfassung-configs to `./branding` (gitignored) to see its images.
   ✔ *Admin → System → Blueprints* lists "Mediator - login branding" as **successful**; a private
   window on `https://localhost` shows the branded login.
-- **On the server:** the deploy workflow copies `branding.yaml` and the assets to
-  `config/authentik/prod-blueprints/` and `config/authentik/branding/` on the host (only this
-  blueprint: the server's provider was set up by hand). The deploy only restarts `mediator`, so
+- **On the server:** the deploy workflow copies `branding.yaml` to
+  `config/authentik/prod-blueprints/` on the host (only this blueprint: the server's provider was set
+  up by hand). The images come from the installation's branch of erfassung-configs into
+  `./branding/authentik`; the workflow does not ship them. The deploy only restarts `mediator`, so
   **once**, after the first deploy with this change, recreate Authentik to pick up the mounts:
   `docker compose -f docker-compose.prod.yaml -f docker-compose.prod.authentik.yaml up -d authentik-server authentik-worker`.
   After that, later changes to the files are picked up without a restart.
@@ -221,12 +223,11 @@ Anyone who isn't logged in first sees a landing page (project description, foote
 URL they opened. Its **Anmelden** button starts the login and brings them back to that URL
 afterwards. One domain, no extra host.
 
-- **The page:** one per installation in
-  [`frontend/public/landing/`](../../frontend/public/landing/), picked by `LANDING_PAGE`
-  (`revamp`, the default, or `catalogue` for et.zuerich.repair). A new installation adds
-  `<name>.html` there and sets `LANDING_PAGE=<name>`. Each page is one
-  self-contained file (inline CSS, logo, script), served by the backend at `/landing`. It is
-  public: never put internal data in it. Content is placeholder text for now ("Platzhalter").
+- **The page:** `branding/landing.html` in the installation's branch of **erfassung-configs**,
+  mounted at `BRANDING_DIR` (`./branding` next to the compose files → `/srv/branding`). Without one
+  the backend serves the neutral [`frontend/public/landing/default.html`](../../frontend/public/landing/default.html)
+  (just a sign-in button). Each page is one self-contained file (inline CSS, logo, script), served
+  by the backend at `/landing`. It is public: never put internal data in it.
 - **How it's shown:** the proxy swaps it in when the login check fails on a page route. The
   status stays 401 and the URL stays the same. `/api/` is unchanged: it still redirects straight
   to the login.

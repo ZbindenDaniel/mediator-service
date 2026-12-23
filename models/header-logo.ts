@@ -1,9 +1,18 @@
-// Header wordmark per deployment (HEADER_LOGO). Shared so the backend can reject an unknown name at
-// startup and the frontend must supply the drawing for every name (components/HeaderLogo.tsx).
-export const HEADER_LOGO_NAMES = ['zuerich-repair'] as const;
+// Header logo of this installation, read from BRANDING_DIR/header-logo.svg (backend/lib/branding.ts) and
+// sent to the frontend in /api/app-config. Null = no logo file, the header shows the default wordmark.
+export interface HeaderLogo {
+  /** Served by the backend; the file itself lives in the installation's config repo branch. */
+  url: string;
+  /** width / height from the SVG's viewBox: the logo is drawn as a CSS mask, which has no intrinsic size. */
+  aspectRatio: number;
+  /** Accessible name (the logo is the home link). */
+  label: string;
+}
 
-export type HeaderLogoName = typeof HEADER_LOGO_NAMES[number];
-
-export function isHeaderLogoName(value: unknown): value is HeaderLogoName {
-  return (HEADER_LOGO_NAMES as readonly unknown[]).includes(value);
+export function isHeaderLogo(value: unknown): value is HeaderLogo {
+  if (!value || typeof value !== 'object') return false;
+  const v = value as Record<string, unknown>;
+  return typeof v.url === 'string' && v.url.startsWith('/')
+    && typeof v.aspectRatio === 'number' && Number.isFinite(v.aspectRatio) && v.aspectRatio > 0
+    && typeof v.label === 'string' && v.label.length > 0;
 }

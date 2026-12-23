@@ -29,3 +29,6 @@ yarn-error.log*
 .env
 .env.*
 secrets/
+
+# Installation look is mounted at runtime (BRANDING_DIR), never baked into the image
+branding

@@ -22,13 +22,16 @@ describe('contract validator', () => {
     expect(validateContractSet({ ...loadContractSetFromDisk(), knownSubcategories: known })).toEqual([]);
   });
 
-  it('accepts the catalogue draft (config/catalogue) as an overlay on the shipped set', () => {
-    const repo = path.resolve(__dirname, '../../..');
-    const seed = JSON.parse(fs.readFileSync(path.join(repo, 'config/catalogue/taxonomy.seed.json'), 'utf8'));
+  // The catalogue lives in its installation's branch of erfassung-configs, not here: point CATALOGUE_DIR at a
+  // checkout's catalogue/ folder to check it against this code (CI and plain runs skip it).
+  const catalogueDir = process.env.CATALOGUE_DIR ? path.resolve(process.env.CATALOGUE_DIR) : null;
+  (catalogueDir ? it : it.skip)('accepts the catalogue (CATALOGUE_DIR) as an overlay on the shipped set', () => {
+    const dir0 = catalogueDir as string;
+    const seed = JSON.parse(fs.readFileSync(path.join(dir0, 'taxonomy.seed.json'), 'utf8'));
     const known = new Set(parseTaxonomySeed(seed).flatMap((c) => c.subcategories.map((s) => s.code)));
     const shipped = loadContractSetFromDisk();
     for (const type of ['quality', 'specs', 'assembly'] as const) {
-      const dir = path.join(repo, 'config/catalogue/contracts', type);
+      const dir = path.join(dir0, 'contracts', type);
       for (const f of fs.readdirSync(dir)) shipped[type].set(f.replace(/\.json$/, ''), JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
     }
     expect(validateContractSet({ ...shipped, knownSubcategories: known, parentCodes: parentCodeMap(parseTaxonomySeed(seed)), skipUnknownCodes: true })).toEqual([]);

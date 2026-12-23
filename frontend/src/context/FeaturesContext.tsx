@@ -25,7 +25,7 @@ export function FeaturesProvider({ children }: PropsWithChildren) {
     let cancelled = false;
     void fetch('/api/app-config')
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then((data: { features?: Partial<FeatureSet>; sites?: SiteDefinition[]; headerLogo?: string | null }) => {
+      .then((data: { features?: Partial<FeatureSet>; sites?: SiteDefinition[]; headerLogo?: unknown }) => {
         if (cancelled) return;
         // The same boot config carries the warehouse sites (shelf labels + shelf creation).
         if (Array.isArray(data.sites)) setShelfLocations(data.sites);

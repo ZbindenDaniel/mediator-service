@@ -26,7 +26,7 @@ services:
     volumes:
       - ./config/authentik/blueprints:/blueprints/custom/mediator:ro
       # Login-page logo/favicon/background (branding.yaml); the server serves /media, the worker doesn't.
-      - ./config/authentik/branding:/media/public/branding:ro
+      - ./branding/authentik:/media/public/branding:ro
   authentik-worker:
     environment: *authentik-blueprint-env
     volumes:

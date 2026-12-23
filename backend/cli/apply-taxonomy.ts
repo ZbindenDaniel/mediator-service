@@ -1,6 +1,6 @@
 // Makes the database taxonomy match a seed file on an existing database (startup only seeds an empty
 // one). Upserts the file, deactivates (hides) every other category — nothing is deleted.
-//   npm run taxonomy:apply -- config/catalogue/taxonomy.seed.json
+//   npm run taxonomy:apply -- <erfassung-configs checkout>/catalogue/taxonomy.seed.json
 //   (defaults to TAXONOMY_SEED_FILE; add --keep-others to leave the rest active)
 // Restart the server afterwards: it caches the taxonomy at startup.
 import { readFileSync } from 'fs';

@@ -620,6 +620,11 @@ textarea {
     width: auto;
 }
 
+// Logo file drawn as a mask (HeaderLogo.tsx): the fill is the text colour, so it follows light/dark.
+.header-logo--mask {
+    background-color: currentColor;
+}
+
 #printlabelbutton {
     width: 100%;
 }

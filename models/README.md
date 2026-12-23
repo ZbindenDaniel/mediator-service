@@ -5,7 +5,7 @@ Shared TypeScript type definitions — the single source of truth for data shape
 
 ## Contents
 - `item.ts` — Item, ItemRef, ItemInstance, field definitions
-- `header-logo.ts` — names of the customer logos `HEADER_LOGO` may pick (drawings in `frontend/src/components/HeaderLogo.tsx`)
+- `header-logo.ts` — shape of the installation's header logo in `/api/app-config` (file `BRANDING_DIR/header-logo.svg`, read by `backend/lib/branding.ts`)
 - `features.ts` — the list of deployment feature keys (shared by backend gate and frontend hiding)
 - `item-detail.ts` — ItemDetail view shape (joined query result)
 - `item-relation.ts` — accessory / spare-part relationships between items

@@ -39,9 +39,8 @@ The backend does not read them — forward-auth is not wired yet (todo 33c).
 | `AUTHENTIK_BOOTSTRAP_PASSWORD` | (unset) | First-boot password for the initial `akadmin` account. Ignored once the account exists. |
 | `AUTHENTIK_BOOTSTRAP_EMAIL` | (unset) | First-boot email for `akadmin`. |
 | `AUTHENTIK_BOOTSTRAP_TOKEN` | (unset) | First-boot API token for `akadmin` (optional). |
-| `LANDING_PAGE` | `revamp` | Public landing page shown before login: `frontend/public/landing/<name>.html` (`revamp`, `catalogue`). One page per installation; the catalogue compose files set `catalogue`. A missing page logs a warning at startup. |
-| `HEADER_LOGO` | (unset = revamp-IT wordmark) | Customer logo in the app header. Known: `zuerich-repair` (`models/header-logo.ts`). Unknown names log a warning and use the default. |
-| `MEDIATOR_BRAND_TITLE` | `revamp-IT` | Login page tab title and welcome line (Authentik branding blueprint `config/authentik/blueprints/branding.yaml`). |
+| `BRANDING_DIR` | (unset) | Folder with the installation's look: `landing.html` (public page before login) and `header-logo.svg` (app header, drawn in the text colour). Comes from `branding/` of the installation's branch in erfassung-configs; the compose files mount `./branding` at `/srv/branding`. Missing files fall back to the neutral `frontend/public/landing/default.html` and the revamp-IT wordmark; the resolved files are logged at startup. |
+| `MEDIATOR_BRAND_TITLE` | `revamp-IT` | Login page tab title and welcome line (Authentik branding blueprint `config/authentik/blueprints/branding.yaml`); also the accessible name of the header logo. |
 
 ## Database and file storage
 

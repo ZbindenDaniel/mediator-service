@@ -37,6 +37,7 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 
 ## Recent changes (last 10)
 
+1119. ✅ Installation files out of the image: catalogue, feature manifest, landing page, logos now live per installation in erfassung-configs (`BRANDING_DIR`) → [docs-infra]
 1118. ✅ Stats API integration guide for external apps: fetching, caching, errors, CO₂ wording, recipes → [ui]
 1117. ✅ Artikelnummern canonical as 6-digit padded ("14002" → "014002") on every write/lookup; `artikelnummer:reconcile` merges existing duplicates → [item-lifecycle]
 1116. ✅ Ladder pricing: AI places the item among confirmed-price items of its subcategory, suggestion lives on the run and is confirmed in review / KI tab / bulk "Preis"; parts price fallback removed → [agentic]
@@ -46,4 +47,3 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 1112. ✅ Feature-flag audit for zuerich.repair: new `inventory` flag, shop switches/Mietware follow `shopware`, public-stats switch follows `statistics` → [docs-infra]
 1111. ✅ Merged `preview/landing-and-banner`: public landing page per installation, branded login, LLM-key banner → [docs-infra]
 1110. ✅ Validate-only escalates: clear items settle, unclear ones (gap, banned phrase, grade < 5) fall through into a full run; intake conflicts stay in review → [agentic]
-1109. ✅ Fix validate-only ("Prüfen" bulk / enrol triage) landing in human `approved`: `triage` now passes the auto-approve gate → [agentic]

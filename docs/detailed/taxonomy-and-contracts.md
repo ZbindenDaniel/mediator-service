@@ -47,10 +47,10 @@ before anyone has identified it.
 | `contracts/` in the repo | shipped defaults | built into the image |
 | `CONTRACTS_OVERLAY_DIR` | per-deployment contracts | a file here **replaces** the shipped file of the same name; Admin uploads write here; must be writable + persistent |
 | `config/taxonomy.seed.json` / `TAXONOMY_SEED_FILE` | the categories | **only fills an empty database** — see §6 |
-| `FEATURES_FILE` | which features are on | e.g. `config/features.catalogue.example.json` |
+| `FEATURES_FILE` | which features are on | per installation, in its erfassung-configs branch |
 
-The catalogue deployment bundles all three in [`config/catalogue/`](../../config/catalogue/README.md) and
-[`docker-compose.catalogue.yml`](../../docker-compose.catalogue.yml).
+The catalogue deployment bundles all three in `catalogue/` of the `zuerich-repair` branch of **erfassung-configs**
+(with its compose file). To check them against this code: `CATALOGUE_DIR=<checkout>/catalogue npx jest backend/contracts`.
 
 ---
 
@@ -180,7 +180,7 @@ After **any** contract edit: `npm run contracts:check` (with the deployment's `C
   `--keep-others` leaves the rest active. Applying the other seed again switches back.
 - Restart the mediator afterwards — it caches the taxonomy at startup.
 - Inside a container (no npm/ts-node there): `node dist/backend/cli/apply-taxonomy.js <seed>` — likewise
-  `check-contracts.js` and `recompute-quality-scores.js` (see `config/catalogue/README.md` for staging).
+  `check-contracts.js` and `recompute-quality-scores.js` (see `catalogue/README.md` in the erfassung-configs branch for staging).
 - `taxonomy:apply` refuses to move an existing subcategory to another main category (codes and parents are
   permanent).
 
