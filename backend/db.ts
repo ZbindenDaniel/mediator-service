@@ -2214,6 +2214,8 @@ export async function setAgenticRunPriceState(artikelNummer: string, priceState:
 // Ladder pricing candidates: same subcategory, a price, and that price trusted — the run was approved by
 // a person (auto_approved doesn't count) or the price itself was confirmed. Most recently reviewed first,
 // because selectPriceLadder keeps the first item it sees per price level.
+// A person's approval is also read from the event log: self-heal / rework re-runs flip a human-approved run
+// to auto_approved, but they never touch Verkaufspreis, so the price the person approved is still trusted.
 export async function listPriceLadderCandidates(artikelNummer: string): Promise<Array<{
   Artikel_Nummer: string;
   Artikelbeschreibung: string | null;
@@ -2238,7 +2240,10 @@ export async function listPriceLadderCandidates(artikelNummer: string): Promise<
                 FROM item_refs base WHERE base."Artikel_Nummer" = $1)
         AND r."Artikel_Nummer" <> $1
         AND r."Verkaufspreis" > 0
-        AND (ar."Status" = 'approved' OR ar."PriceState" = 'confirmed')
+        AND (ar."Status" = 'approved' OR ar."PriceState" = 'confirmed'
+             OR EXISTS (SELECT 1 FROM events e
+                         WHERE e."EntityType" = 'Item' AND e."EntityId" = r."Artikel_Nummer"
+                           AND e."Event" = 'AgenticReviewApproved'))
       ORDER BY ar."LastModified" DESC, ar."Id" DESC
       LIMIT 500`,
     [artikelNummer]
