@@ -6440,3 +6440,10 @@ details[open] > .ptree__step::before {
     border: 1px solid var(--line);
     font-style: italic;
 }
+
+// Customer view (role viewer): the purchase request above the item tabs (PurchaseRequestButton.tsx).
+.purchase-request {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 0.75rem;
+}

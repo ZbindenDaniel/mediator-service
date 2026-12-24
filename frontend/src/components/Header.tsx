@@ -285,6 +285,34 @@ export default function Header() {
             )}
           </form>
         </nav>}
+        {identity.isViewer && (
+          // Customers have no nav and /api/search is staff-only (it also finds boxes), so their search
+          // filters the item list they may see, through the list's own ?q= parameter.
+          <form
+            className="header-search"
+            role="search"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const term = searchQuery.trim();
+              navigate(term ? `/items?q=${encodeURIComponent(term)}` : '/items');
+            }}
+          >
+            <label htmlFor="header-search-input" className="visually-hidden">Artikel suchen</label>
+            <input
+              id="header-search-input"
+              type="search"
+              className="header-search__input"
+              placeholder="Artikel suchen…"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label="Artikel suchen"
+              autoComplete="off"
+            />
+            <button type="submit" className="header-search__btn" aria-label="Suche starten" title="Suche starten">
+              <GoSearch aria-hidden="true" />
+            </button>
+          </form>
+        )}
       </div>
       <div className="right">
         {/* A real button on single click: the double-click <div> was invisible as a control and

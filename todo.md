@@ -438,6 +438,7 @@
 ---
 
 ## Open Questions
+- **Customer access without a login (2026-12-24, ui #1121):** zuerich.repair customers should browse without their own account, but bots must not overrun the site. Options: (a) Authentik guest flow — a "Als Gast ansehen" link on the landing page runs a flow with a captcha stage that logs the visitor in as the shared `mediator-viewer` user; no app change, the viewer allowlist stays the security boundary, but Authentik's captcha needs a provider (Turnstile, hCaptcha, reCAPTCHA). (b) A proof-of-work gate (e.g. Anubis) in front of a public route; self-hosted, but needs a public read path in the app (see "Public item list without login" in Priority 3). Plus rate limiting in Traefik either way. Decide which.
 - **Which compose file runs revamp prod? (2026-12-23, docs-infra #1119):** the Gitea deploy workflow rolls this repo's `docker-compose.prod*.yaml` in `/opt/mediator`, but the `revamp` branch of erfassung-configs has its own `docker-compose.yaml` (image 4.4, infra Authentik). Both now mount `./branding`; one of them should go.
 
 - **Ladder pricing: trust prices no person approved? (2026-12-23, agentic #1120):** of 370 priced items, ~150 were never approved by a person (mostly `auto_approved`, prices from ERP or old AI web pricing). Counting them would fill many more ladders, but old AI web prices can't be told apart without a price-source field. Decide: keep excluded, trust all (AI no longer writes the price since #1116), or add the price-source field.

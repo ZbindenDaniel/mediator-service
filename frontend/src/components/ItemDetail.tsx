@@ -91,6 +91,7 @@ import ShopBadge from './ShopBadge';
 import ZubehoerBadge, { type ZubehoerMode } from './ZubehoerBadge';
 import { buildAgenticReviewMetricRows } from './AgenticReviewMetricsRows';
 import DetailTabBar from './DetailTabBar';
+import PurchaseRequestButton from './PurchaseRequestButton';
 import ItemReferenceTab from './item-tabs/ItemReferenceTab';
 import ItemKiTab from './item-tabs/ItemKiTab';
 import { type AgenticReviewWizardData, type AgenticReviewWizardResult, type ReviewWizardSpecField } from './AgenticReviewWizard';
@@ -2954,6 +2955,7 @@ export default function ItemDetail({ itemId }: Props) {
 
     return (
       <>
+        {identity.isViewer && <PurchaseRequestButton item={item} />}
         <DetailTabBar agenticNeedsReview={agenticNeedsReview} isMarked={isMarked(item.ItemUUID)} />
         <div className="panel-tab-body">{tabContent}</div>
       </>
