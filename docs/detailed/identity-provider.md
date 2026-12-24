@@ -249,6 +249,31 @@ afterwards. One domain, no extra host.
   it as the mediator provider's *Invalidation flow*.
 - ✔ Log in, then *Abmelden*: you're back on the landing page, and *Anmelden* asks for the password.
 
+## Guest access for customers (mini-game)
+
+Installations that let customers browse without an account (zuerich.repair) put a "Ersatzteile
+ansehen" button on the landing page. The visitor drags a laptop part into the matching slot; the
+browser also solves a small proof of work meanwhile. The app then hands out a 2-minute token, and
+Authentik's `mediator-guest` flow ([`guest.yaml`](../../config/authentik/blueprints/guest.yaml))
+checks it and logs the visitor in as the shared read-only user `gast` (group `mediator-viewer`).
+Code and reasoning: [`backend/lib/guest-access.ts`](../../backend/lib/guest-access.ts), ui changelog #1122.
+
+Setup:
+1. One random secret, e.g. `openssl rand -hex 32`, in `.env` as `GUEST_ACCESS_SECRET`.
+2. App: `GUEST_ACCESS_SECRET` and `GUEST_LOGIN_URL=https://<authentik host>/if/flow/mediator-guest/`.
+   Optional `GUEST_POW_BITS` (default 16; +1 doubles the visitor's wait).
+3. Both Authentik containers: `MEDIATOR_GUEST_SECRET` (same value), `MEDIATOR_EXTERNAL_URL`, and
+   `guest.yaml` among the mounted blueprints. Optional `MEDIATOR_GUEST_USER` (default `gast`).
+4. Proxy: `/api/public/guest/` without forward-auth, identity headers stripped, rate-limited
+   (`location ^~ /api/public/guest/` in nginx, router `erfassung-guest` in Traefik).
+5. Landing page: `<div id="guest-access" data-label="Ersatzteile ansehen"></div>` and
+   `<script src="/api/public/guest/game.js" defer></script>`; colour via `--guest-accent`.
+
+Without the secret every `/api/public/guest/` route answers 404.
+
+- ✔ Private window, `/items` → landing page → button → drag the part → you're on `/items` as `gast`.
+- ✔ `https://<authentik host>/if/flow/mediator-guest/?token=x.y` says the guest access expired.
+
 ## The one security rule
 
 The app **trusts the name-tag headers completely**. That's safe only if users can never set those

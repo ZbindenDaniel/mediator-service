@@ -195,6 +195,13 @@ export const AUTH_REQUIRED = parseBooleanFlag(process.env.AUTH_REQUIRED, 'AUTH_R
 if (AUTH_REQUIRED && !INTAKE_TOKEN) {
   console.warn('[config] AUTH_REQUIRED is on but INTAKE_TOKEN is unset; intake station requests will be rejected.');
 }
+// Guest access (backend/lib/guest-access.ts): customers play the landing page's mini-game instead of logging in.
+// The secret is shared with Authentik's mediator-guest flow (guest.yaml); unset = feature off, routes answer 404.
+export const GUEST_ACCESS_SECRET = (process.env.GUEST_ACCESS_SECRET || '').trim();
+// Proof-of-work bits per challenge: 16 ≈ well under a second in a phone browser, each +1 doubles it.
+export const GUEST_POW_BITS = Math.min(24, Math.max(0, Number.parseInt(process.env.GUEST_POW_BITS || '', 10) || 16));
+// Authentik's guest flow as the browser reaches it; the default fits Authentik on the app's own host.
+export const GUEST_LOGIN_URL = (process.env.GUEST_LOGIN_URL || '').trim() || '/if/flow/mediator-guest/';
 export const LPSTAT_COMMAND = (process.env.LPSTAT_COMMAND || 'lpstat').trim() || 'lpstat';
 // CUPS_HOST: optional explicit TCP override (e.g. cups:631). Leave unset in Docker compose —
 // CUPS_SERVER env var points cups binaries at the Unix socket instead (CUPS 2.4 dropped

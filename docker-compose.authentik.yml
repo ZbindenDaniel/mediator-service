@@ -14,6 +14,8 @@ services:
     environment:
       # Reject data requests that arrive without a forward-auth identity (defence in depth).
       AUTH_REQUIRED: "true"
+      # Guest mini-game: on when GUEST_ACCESS_SECRET is set in .env; the login lives on Authentik's port here.
+      GUEST_LOGIN_URL: http://${PUBLIC_HOSTNAME:-localhost}:${AUTHENTIK_PORT:-9000}/if/flow/mediator-guest/
 
   # Blueprints configure Authentik on every start (provider, app, outpost, groups, test users),
   # so a recreated stack needs no clicks. Both containers mount them, as Authentik's own compose does.
@@ -23,6 +25,8 @@ services:
       AUTHENTIK_EXTERNAL_URL: http://${PUBLIC_HOSTNAME:-localhost}:${AUTHENTIK_PORT:-9000}/
       AUTHENTIK_DEV_PASSWORD: ${AUTHENTIK_DEV_PASSWORD:-${AUTHENTIK_BOOTSTRAP_PASSWORD:-}}
       MEDIATOR_BRAND_TITLE: ${MEDIATOR_BRAND_TITLE:-revamp-IT}
+      # guest.yaml checks the game's token with the app's secret.
+      MEDIATOR_GUEST_SECRET: ${GUEST_ACCESS_SECRET:-}
     volumes:
       - ./config/authentik/blueprints:/blueprints/custom/mediator:ro
       # Login-page logo/favicon/background (branding.yaml); the server serves /media, the worker doesn't.

@@ -6442,8 +6442,10 @@ details[open] > .ptree__step::before {
 }
 
 // Customer view (role viewer): the purchase request above the item tabs (PurchaseRequestButton.tsx).
+/* Sits in the detail panel's column above the tab bar, outside .panel-tab-body, so it brings its own gutter. */
 .purchase-request {
+    flex: 0 0 auto;
     display: flex;
     justify-content: flex-end;
-    margin-bottom: 0.75rem;
+    padding: 12px 12px 4px;
 }

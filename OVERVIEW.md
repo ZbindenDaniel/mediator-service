@@ -37,6 +37,8 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 
 ## Recent changes (last 10)
 
+1123. ✅ Customer "Kaufanfrage per E-Mail" button gets the panel's gutter (sat flush against the right edge) → [ui]
+1122. ✅ Guest access without an account: drag-the-part mini-game + proof of work on the landing page logs customers in as shared viewer `gast` (opt-in `GUEST_ACCESS_SECRET`) → [ui]
 1121. ✅ Customer view: "Kaufanfrage per E-Mail" on the item, header search, quality/images/price filters; "Vorschlag offen" only with AI → [ui]
 1121. ✅ `npm run docker:publish` builds the image and pushes it to the Gitea registry, tagged with the package version → [docs-infra]
 1120. ✅ Ladder pricing: a person's past approval counts even after self-heal re-ran the item to auto_approved (ladders were empty) → [agentic]
@@ -46,5 +48,3 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 1116. ✅ Ladder pricing: AI places the item among confirmed-price items of its subcategory, suggestion lives on the run and is confirmed in review / KI tab / bulk "Preis"; parts price fallback removed → [agentic]
 1115. ✅ Item list shows the unit's price by condition, same as the detail page (was the as-new price); "ab" when units differ → [item-lifecycle]
 1114. ✅ Read-only customer login: Authentik group `mediator-viewer` sees only item list + detail of items in stock → [ui]
-1113. ✅ Customer logo in the header per deployment: `HEADER_LOGO=zuerich-repair` (unset = revamp wordmark), follows light/dark → [ui]
-1112. ✅ Feature-flag audit for zuerich.repair: new `inventory` flag, shop switches/Mietware follow `shopware`, public-stats switch follows `statistics` → [docs-infra]

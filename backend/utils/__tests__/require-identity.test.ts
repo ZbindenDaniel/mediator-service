@@ -20,6 +20,15 @@ describe('isRequestAllowed', () => {
     }
   });
 
+  it('opens only the guest game prefix, not its neighbours', () => {
+    for (const p of ['/api/public/guest/challenge', '/api/public/guest/verify', '/api/public/guest/game.js']) {
+      expect(isRequestAllowed(req(), p, ON)).toBe(true);
+    }
+    for (const p of ['/api/public/guest', '/api/public/guests', '/api/public/other']) {
+      expect(isRequestAllowed(req(), p, ON)).toBe(false);
+    }
+  });
+
   it('allows data routes with a forward-auth username', () => {
     expect(isRequestAllowed(req({ 'x-authentik-username': 'alice' }), '/api/items', ON)).toBe(true);
     expect(isRequestAllowed(req({ 'x-authentik-username': '  ' }), '/api/items', ON)).toBe(false);
