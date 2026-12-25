@@ -58,7 +58,13 @@ host: `branding/` is mounted by `docker-compose.prod.yaml` (`BRANDING_DIR`) and 
 ## 2. Release (laptop)
 
 ```bash
-V=4.2
+npm run docker:publish      # = docker:build + docker:push; needs the one-time docker login (§1)
+```
+The image tag is the `version` in `package.json` (e.g. `gitea.revamp-it.ch/revamp-it/mediator-service:4.5.0`).
+Bump it first: publishing the same version again overwrites that tag in the registry. The scripts need a
+POSIX shell (on Windows: WSL). By hand:
+```bash
+V=4.5.0
 docker build -t gitea.revamp-it.ch/revamp-it/mediator-service:$V .
 docker push gitea.revamp-it.ch/revamp-it/mediator-service:$V
 ```
