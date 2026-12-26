@@ -23,7 +23,7 @@ all tenants, so every org's dashboard shows global numbers. Event feeds already 
 (`eventScopeClause` + `writeScopeParams()`). Fix the overview queries with the same pattern before any
 number leaves the app.
 
-Rule for every stats query: **start from the tenant's own rows** (`items`, `boxes`, `box_stubs`,
+Rule for every stats query: **start from the tenant's own rows** (`items`, `boxes`,
 `quality_assessments`, `events`), join `item_refs` only for attributes. `item_refs` is a shared catalogue
 (`ContributedByTenant`), so counting refs directly would count other tenants' contributions.
 
@@ -73,8 +73,8 @@ details (AI pipeline, storage hygiene) that mean nothing outside the warehouse.
 | `ai.staleness` | stat tiles: behind current contract / standards version | `SpecContractVersion`, `StandardsVersion` |
 
 ### Storage & hygiene (internal)
-`storage.shelfFill` (items / kg per shelf), `storage.noLocation`, `storage.openStubs` + age
-(`box_stubs.CreatedAt/ClosedAt`), `storage.untouchedBoxes` (`boxes.UpdatedAt` older than N months).
+`storage.shelfFill` (items / kg per shelf), `storage.noLocation`, `storage.openUnkatalogisiert` + age
+(`U-` boxes' `CreatedAt`), `storage.untouchedBoxes` (`boxes.UpdatedAt` older than N months).
 
 ### Later / blocked
 - **Hardware spec distribution** (RAM, CPU generation, SSD/HDD of stocked devices) from

@@ -1,0 +1,148 @@
+# yaml-language-server: $schema=https://goauthentik.io/blueprints/schema.json
+#
+# Guest login for customers without an account (backend/lib/guest-access.ts). The landing page's
+# mini-game gets a short-lived token from the app and opens this flow with ?token=…; the policy below
+# checks the token and logs the visitor in as the shared read-only guest user, then sends them to the app.
+# No password, no prompt: the token is the only way into this user.
+#
+# Only for installations that offer guest access (zuerich.repair). Needs in BOTH Authentik containers:
+#   MEDIATOR_GUEST_SECRET   the app's GUEST_ACCESS_SECRET (same value)
+#   MEDIATOR_GUEST_USER     guest username (default gast)
+#   MEDIATOR_EXTERNAL_URL   where to send the guest after login (as in mediator.yaml)
+# The app points the game at this flow via GUEST_LOGIN_URL = <authentik>/if/flow/mediator-guest/.
+version: 1
+metadata:
+  name: Mediator - guest login
+entries:
+  # Self-contained (no dependency on mediator.yaml): servers deploy only some blueprints. Creates the
+  # viewer group if missing, leaves it alone otherwise.
+  - model: authentik_core.group
+    id: group-mediator-viewer
+    identifiers:
+      name: mediator-viewer
+
+  # Shared customer account; the viewer group gives it the item list + detail only. No password is
+  # set, so it can't log in through the normal flow.
+  - model: authentik_core.user
+    id: guest-user
+    identifiers:
+      username: !Env [MEDIATOR_GUEST_USER, gast]
+    attrs:
+      name: Gast
+      is_active: true
+      groups:
+        - !KeyOf group-mediator-viewer
+
+  - model: authentik_flows.flow
+    id: guest-flow
+    identifiers:
+      slug: mediator-guest
+    attrs:
+      designation: authentication
+      name: Mediator guest login
+      title: Gastzugang
+      authentication: none
+
+  # Checks the token (HMAC-SHA256 over "guest-token.<payload>", see guest-access.ts isValidToken) and,
+  # when it is valid, makes the guest user the one the login stage signs in. Reads the secret from the
+  # environment at run time, so it never lands in Authentik's database or admin UI.
+  - model: authentik_policies_expression.expressionpolicy
+    id: guest-token-policy
+    identifiers:
+      name: mediator-guest-token
+    attrs:
+      expression: |
+        import base64, hashlib, hmac, json, os, time
+        from urllib.parse import parse_qs
+
+        secret = os.environ.get("MEDIATOR_GUEST_SECRET", "").strip()
+        http = request.http_request
+        if not secret or http is None:
+            return False
+        # The flow executor API gets the page's query string as ?query=…
+        token = (parse_qs(http.GET.get("query", "")).get("token") or [""])[0]
+        if token.count(".") != 1:
+            return False
+        body, sig = token.split(".")
+        mac = hmac.new(secret.encode(), ("guest-token." + body).encode(), hashlib.sha256).digest()
+        expected = base64.urlsafe_b64encode(mac).rstrip(b"=").decode()
+        if not hmac.compare_digest(sig, expected):
+            return False
+        try:
+            payload = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
+        except Exception:
+            return False
+        if not isinstance(payload.get("e"), int) or payload["e"] < time.time():
+            return False
+        user = ak_user_by(username=os.environ.get("MEDIATOR_GUEST_USER", "gast"))
+        if user is None or not user.is_active:
+            return False
+        plan = request.context.get("flow_plan")
+        if plan is not None:
+            plan.context["pending_user"] = user
+        return True
+
+  # Missing, forged or expired token: stop here with a message instead of skipping the login and
+  # landing on the app's landing page again without a word.
+  - model: authentik_stages_deny.denystage
+    id: guest-deny
+    identifiers:
+      name: mediator-guest-deny
+    attrs:
+      deny_message: Der Gastzugang ist abgelaufen. Bitte auf der Startseite nochmals spielen.
+  - model: authentik_stages_user_login.userloginstage
+    id: guest-login
+    identifiers:
+      name: mediator-guest-login
+    attrs:
+      session_duration: hours=8
+      # One account for all guests: logging in must never end the other guests' sessions.
+      terminate_other_sessions: false
+  - model: authentik_stages_redirect.redirectstage
+    id: guest-redirect
+    identifiers:
+      name: mediator-guest-redirect
+    attrs:
+      mode: static
+      # Through the outpost's start, like the landing page's "Anmelden": the app's own URL would hit the
+      # proxy without an app session yet and show the landing page again.
+      target_static: !Format ["%s/outpost.goauthentik.io/start?rd=%s/", !Env [MEDIATOR_EXTERNAL_URL, "https://localhost"], !Env [MEDIATOR_EXTERNAL_URL, "https://localhost"]]
+      keep_context: false
+
+  # Policies run when the stage is reached (not at plan time), because only then is there a plan to
+  # put the guest user into.
+  - model: authentik_flows.flowstagebinding
+    id: guest-deny-binding
+    identifiers:
+      target: !KeyOf guest-flow
+      stage: !KeyOf guest-deny
+      order: 0
+    attrs:
+      evaluate_on_plan: false
+      re_evaluate_policies: true
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf guest-deny-binding
+      policy: !KeyOf guest-token-policy
+      order: 0
+    attrs:
+      negate: true
+  - model: authentik_flows.flowstagebinding
+    id: guest-login-binding
+    identifiers:
+      target: !KeyOf guest-flow
+      stage: !KeyOf guest-login
+      order: 10
+    attrs:
+      evaluate_on_plan: false
+      re_evaluate_policies: true
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf guest-login-binding
+      policy: !KeyOf guest-token-policy
+      order: 0
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf guest-flow
+      stage: !KeyOf guest-redirect
+      order: 20

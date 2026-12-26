@@ -9,6 +9,7 @@ import { emitMediaAudit } from '../lib/media-audit';
 import { assertPathWithinRoot, resolvePathWithinRoot } from '../lib/path-guard';
 import { withTransaction } from '../db-client';
 import { guardWrite } from '../utils/write-guard';
+import { isUnkatalogisiertBoxId } from '../../models/box';
 
 const BOX_MEDIA_PREFIX = '/media/';
 const BOX_MEDIA_FOLDER = 'boxes';
@@ -285,6 +286,13 @@ const action = defineHttpAction({
           ? (box as any).Location.trim().toUpperCase()
           : '';
       const effectiveLocationId = hasLocation ? locationRaw : existingLocationId;
+      // Unkatalogisiert boxes hold no catalogued content, so nothing goes into them, and they only sit on shelves.
+      if (hasLocation && isUnkatalogisiertBoxId(locationRaw)) {
+        return sendJson(res, 400, { error: 'In einen unkatalogisierten Behälter kann nichts eingelagert werden' });
+      }
+      if (hasLocation && isUnkatalogisiertBoxId(id) && !locationRaw.startsWith('S-')) {
+        return sendJson(res, 400, { error: 'Unkatalogisierte Behälter können nur auf ein Regal (S-…) gestellt werden' });
+      }
       // Placing a box onto another org's shelf would put it into that org's warehouse.
       if (hasLocation && locationRaw && !(await guardWrite(ctx, res, 'box', locationRaw))) return;
       const fallbackLabel = typeof box.Label === 'string' && box.Label.trim()
@@ -302,8 +310,12 @@ const action = defineHttpAction({
       if (hasLocation && !nextLabel) {
         console.warn('[move-box] Missing label mapping for location', { boxId: id, locationId: locationRaw });
       }
-      const notes = (data.notes ?? '').toString().trim();
       const hasNotesField = Object.prototype.hasOwnProperty.call(data, 'notes');
+      // Only overwrite Notes when the caller sent them: relocate/scan-in send just the location, and
+      // used to blank the notes — fatal for unkatalogisiert boxes whose contents live there.
+      const notes = hasNotesField
+        ? (data.notes ?? '').toString().trim()
+        : (typeof box.Notes === 'string' ? box.Notes : '');
       const hasColorField = Object.prototype.hasOwnProperty.call(data, 'color');
       const rawColor = typeof data.color === 'string' ? data.color.trim() : '';
       // Strict #rrggbb: the value lands in an inline style, so anything looser is a CSS-injection foothold.

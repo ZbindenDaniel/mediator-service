@@ -36,6 +36,7 @@ import {
   ERP_NIGHTLY_SYNC_ENABLED,
   ERP_NIGHTLY_SYNC_HOUR,
   BRANDING_DIR,
+  GUEST_ACCESS_SECRET,
   HEADER_LOGO
 } from './config';
 import { headerLogoFile, HEADER_LOGO_URL, resolveLandingFile } from './lib/branding';
@@ -110,9 +111,6 @@ import {
   setShopwareProductId,
   setItemShopwareVariantId,
   insertAgenticRunReviewHistoryEntry,
-  listStubs,
-  createStub,
-  closeStub,
   initDb,
   seedTenant,
   countTenantSites,
@@ -560,9 +558,6 @@ type ActionContext = {
   listItemReferencesWithFilters: typeof listItemReferencesWithFilters;
   listItemsForExport: typeof listItemsForExport;
   updateAgenticReview: typeof updateAgenticReview;
-  listStubs: typeof listStubs;
-  createStub: typeof createStub;
-  closeStub: typeof closeStub;
   INBOX_DIR: typeof INBOX_DIR;
   PUBLIC_DIR: typeof PUBLIC_DIR;
   PREVIEW_DIR: typeof PREVIEW_DIR;
@@ -833,6 +828,20 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
         return res.end(data);
       } catch (err) {
         console.error(`Failed to serve landing page ${file}`, err);
+        res.writeHead(404); return res.end('Not found');
+      }
+    }
+
+    // Guest mini-game widget for the landing page (lib/guest-access.ts). Lives under the anonymous guest prefix
+    // because the landing page is shown to logged-out visitors, for whom every other URL answers 401.
+    if (url.pathname === '/api/public/guest/game.js' && req.method === 'GET') {
+      if (!GUEST_ACCESS_SECRET) { res.writeHead(404); return res.end('Not found'); }
+      try {
+        const data = fs.readFileSync(path.join(PUBLIC_DIR, 'guest', 'game.js'));
+        res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
+        return res.end(data);
+      } catch (err) {
+        console.error('Failed to serve guest game script', err);
         res.writeHead(404); return res.end('Not found');
       }
     }
@@ -1228,9 +1237,6 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
           listItemsWithFilters,
           updateAgenticReview,
           insertAgenticRunReviewHistoryEntry,
-          listStubs,
-          createStub,
-          closeStub,
           INBOX_DIR,
           PUBLIC_DIR,
           PREVIEW_DIR,

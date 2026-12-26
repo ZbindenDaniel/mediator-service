@@ -1284,15 +1284,16 @@ export default function ItemListPage() {
             </label>
           </div>
         </div>
-        {/* Rarely used / staff-internal filters stay collapsed; the count keeps active ones from being forgotten. */}
-        {!isViewer && <details
+        {/* Rarely used / staff-internal filters stay collapsed; the count keeps active ones from being forgotten.
+            Customers get the ones about the article itself (quality, images, price), not the warehouse work ones. */}
+        <details
           className="filter-panel filter-more"
           open={moreFiltersOpen}
           onToggle={(event) => setMoreFiltersOpen(event.currentTarget.open)}
         >
           <summary>Weitere Filter{advancedFilterCount > 0 ? ` (${advancedFilterCount} aktiv)` : ''}</summary>
           <div className="filter-grid">
-            <div className="filter-grid__item">
+            {!isViewer && <div className="filter-grid__item">
               <label className="filter-control">
                 <span>Typ</span>
                 <select
@@ -1305,8 +1306,8 @@ export default function ItemListPage() {
                   <option value="references">Referenzen</option>
                 </select>
               </label>
-            </div>
-            <div className="filter-grid__item">
+            </div>}
+            {!isViewer && <div className="filter-grid__item">
               <label className="filter-control">
                 <span>Platzierung</span>
                 <select
@@ -1319,7 +1320,7 @@ export default function ItemListPage() {
                   <option value="placed">platziert</option>
                 </select>
               </label>
-            </div>
+            </div>}
             <div className="filter-grid__item">
               <label className="filter-control">
                 <span>Qualität</span>
@@ -1358,12 +1359,12 @@ export default function ItemListPage() {
                 >
                   <option value="all">Alle</option>
                   <option value="noPrice">Ohne Preis</option>
-                  <option value="suggested">Vorschlag offen</option>
+                  {features.agentic && <option value="suggested">Vorschlag offen</option>}
                   <option value="hasPrice">Mit Preis</option>
                 </select>
               </label>
             </div>
-            <div className="filter-grid__item">
+            {!isViewer && <div className="filter-grid__item">
               <label className="filter-control">
                 <span>Maße</span>
                 <select
@@ -1376,7 +1377,7 @@ export default function ItemListPage() {
                   <option value="complete">Vollständig</option>
                 </select>
               </label>
-            </div>
+            </div>}
             {features.agentic && (
             <div className="filter-grid__item">
               <div className="filter-control">
@@ -1438,7 +1439,7 @@ export default function ItemListPage() {
             </div>
             )}
           </div>
-        </details>}
+        </details>
       </div>
       {error ? (
         <div aria-live="assertive" className="alert alert-error" role="alert">

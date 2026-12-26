@@ -72,6 +72,17 @@ services:
       - "traefik.http.routers.erfassung-machine.tls=true"
       - "traefik.http.routers.erfassung-machine.service=erfassung"
       - "traefik.http.routers.erfassung-machine.middlewares=ak-strip@docker"
+      # Guest mini-game (backend/lib/guest-access.ts): played before any login, so no forward-auth; the
+      # backend answers 404 unless GUEST_ACCESS_SECRET is set. Own router for the rate limit — each try
+      # costs the visitor a proof of work, this caps what's left. Behind another proxy all visitors may
+      # share one source IP, so the limit is sized for the whole site, not one person.
+      - "traefik.http.routers.erfassung-guest.rule=Host(`${MEDIATOR_DOMAIN:-erfassung.${VM_IP}.nip.io}`) && PathPrefix(`/api/public/guest/`)"
+      - "traefik.http.routers.erfassung-guest.priority=100"
+      - "traefik.http.routers.erfassung-guest.tls=true"
+      - "traefik.http.routers.erfassung-guest.service=erfassung"
+      - "traefik.http.routers.erfassung-guest.middlewares=ak-strip@docker,guest-ratelimit@docker"
+      - "traefik.http.middlewares.guest-ratelimit.ratelimit.average=5"
+      - "traefik.http.middlewares.guest-ratelimit.ratelimit.burst=30"
       # An empty value makes Traefik delete the request header.
       - "traefik.http.middlewares.ak-strip.headers.customrequestheaders.X-authentik-username="
       - "traefik.http.middlewares.ak-strip.headers.customrequestheaders.X-authentik-groups="

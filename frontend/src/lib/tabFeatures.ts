@@ -15,8 +15,7 @@ export const ITEM_TAB_FEATURES: Record<string, FeatureKey> = {
 export const BOX_TAB_FEATURES: Record<string, FeatureKey> = {
   notizen: 'box-notes',
   items: 'box-items',
-  events: 'logs',
-  stubs: 'stubs'
+  events: 'logs'
 };
 
 export function isTabEnabled(

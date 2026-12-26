@@ -33,7 +33,7 @@ Die Navigation ist oben. Auf dem Handy öffnest du sie über das **#**-Symbol.
 | Log-Symbol | Protokoll aller Aktionen ([Aktivitäten](/hilfe?doc=9_Aktivitaeten)) |
 <!-- end-feature -->
 <!-- if-feature: stubs -->
-| Geschenk-Symbol | Notizen zu noch nicht erfassten Sachen im Lager ([Fundsachen](/hilfe?doc=8_Fundsachen)) |
+| Lastwagen-Symbol | Kisten, deren Inhalt nur als Text beschrieben ist ([Unkatalogisiert](/hilfe?doc=8_Unkatalogisiert)) |
 <!-- end-feature -->
 | Werkzeug-Symbol | Administration, nur für Admins ([Administration](/hilfe?doc=7_Administration)) |
 | Fragezeichen | Diese Hilfe |
@@ -82,9 +82,6 @@ Ein **Behälter** oder **Regal** hat diese Tabs:
 <!-- end-feature -->
 <!-- if-feature: logs -->
 | **Aktivitäten** | Alle Aktionen an diesem Behälter |
-<!-- end-feature -->
-<!-- if-feature: stubs -->
-| **Fundsachen** | Nur bei Regalen: notierte, noch nicht erfasste Sachen |
 <!-- end-feature -->
 
 ---
@@ -278,9 +275,9 @@ Jede Umlagerung wird mit deinem Benutzernamen gespeichert. Ist noch keiner geset
 ---
 
 <!-- if-feature: stubs -->
-## Fundsachen
+## Unkatalogisiert
 
-Sachen ohne QR-Code, die noch nicht erfasst sind, notierst du als **Fundsache**: Geschenk-Symbol → **was gefunden?** → Regal-ID, Beschreibung und ungefähre Anzahl → **Speichern**. Details: [Fundsachen](/hilfe?doc=8_Fundsachen).
+Kisten, die du jetzt nicht erfassen kannst, beschreibst du kurz als Text: Lastwagen-Symbol → **Inhalt** eintippen → **Speichern & drucken** → Label auf die Kiste. Details: [Unkatalogisiert](/hilfe?doc=8_Unkatalogisiert).
 
 ---
 <!-- end-feature -->

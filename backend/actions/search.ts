@@ -421,7 +421,8 @@ function scoreItem(
 }
 
 function scoreBox(term: string, tokens: string[], box: any): number {
-  const fields = [box?.BoxID, box?.LocationId, box?.Label];
+  // Notes count so unkatalogisiert (U-) boxes are found by their free-text contents.
+  const fields = [box?.BoxID, box?.LocationId, box?.Label, box?.Notes];
   let best = 0;
   for (const field of fields) {
     const similarity = computeSimilarityScore(term, tokens, field);
@@ -1012,7 +1013,7 @@ const action = defineHttpAction({
     CASE WHEN (
       lower(b."BoxID")    LIKE ?
       OR lower(b."Label") LIKE ?
-      OR lower(COALESCE(b."Label", '')) LIKE ?
+      OR lower(COALESCE(b."Notes", '')) LIKE ?
     ) THEN 1 ELSE 0 END
   `).join(" + ");
 
@@ -1028,7 +1029,7 @@ const action = defineHttpAction({
     SELECT *
     FROM (
       SELECT
-        b."BoxID", b."Label", b."Label",
+        b."BoxID", b."Label", b."LocationId", b."Notes",
         (${boxTokenPresenceTerms}) AS token_hits,
         ${boxExactMatchExpr} AS exact_match,
         CASE

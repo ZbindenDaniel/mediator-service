@@ -51,6 +51,25 @@
       color: #111827;
     }
 
+    /* Unkatalogisiert (U-) boxes print their contents text; the ~25 mm below the QR fit ~5 lines. */
+    .label--with-contents {
+      gap: 3mm;
+    }
+
+    .contents {
+      width: 100%;
+      max-height: 25mm;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 5;
+      -webkit-box-orient: vertical;
+      font-size: 10pt;
+      line-height: 1.2;
+      color: #111827;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
     .qr {
       flex: 1;
       display: flex;
@@ -107,6 +126,7 @@
       <img id="qrImage" alt="QR-Code" href="testQR.png" />
       <canvas id="qrCanvas" hidden></canvas>
     </div>
+    <div class="contents" id="contents" hidden></div>
   </div>
   <div class="error" id="error" hidden></div>
   <script>
@@ -117,6 +137,7 @@
       const qrCanvas = document.getElementById('qrCanvas');
 
       const boxIdEl = document.getElementById('boxId');
+      const contentsEl = document.getElementById('contents');
 
       const errorEl = document.getElementById('error');
 
@@ -167,7 +188,17 @@
             boxIdEl.textContent = 'BOX-UNKNOWN';
             console.warn('Box label payload missing box id', payload);
           }
-          if (labelEl) labelEl.hidden = false;
+          // Only U- boxes show their notes: for B- boxes the notes are internal remarks, not label text.
+          const description = typeof payload.description === 'string' ? payload.description.trim() : '';
+          const showContents = /^U-/i.test(`${boxId || ''}`) && description.length > 0;
+          if (contentsEl) {
+            contentsEl.textContent = showContents ? description : '';
+            contentsEl.hidden = !showContents;
+          }
+          if (labelEl) {
+            labelEl.classList.toggle('label--with-contents', showContents);
+            labelEl.hidden = false;
+          }
 
           const hasDataUri = typeof payload.qrDataUri === 'string' && payload.qrDataUri.startsWith('data:image/');
           if (qrImage) {

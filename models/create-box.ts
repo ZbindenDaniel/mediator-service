@@ -10,6 +10,14 @@ export interface CreateShelfPayload {
   notes?: string;
 }
 
+// Packed-but-uncatalogued box (U- prefix): contents live as free text in Notes until it is resolved.
+export interface CreateUnkatalogisiertPayload {
+  type: 'unkatalogisiert';
+  actor: string;
+  notes: string;
+}
+
 export type CreateBoxPayload =
   | { actor: string; type?: 'box'; boxId?: string }
-  | CreateShelfPayload;
+  | CreateShelfPayload
+  | CreateUnkatalogisiertPayload;

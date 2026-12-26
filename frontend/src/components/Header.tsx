@@ -5,7 +5,9 @@ import { getSimpleMode, setSimpleMode } from '../lib/simpleMode';
 import UserSettingsDialog from './UserSettingsDialog';
 import { useIdentity } from '../context/IdentityContext';
 import { Feature } from '../context/FeaturesContext';
-import { GoArchive, GoListUnordered, GoPlus, GoLog, GoSearch, GoGift, GoHash, GoTools, GoQuestion, GoPerson, GoChevronDown, GoHubot, GoGraph } from 'react-icons/go';
+import { GoArchive, GoListUnordered, GoPlus, GoLog, GoSearch, GoHash, GoTools, GoQuestion, GoPerson, GoChevronDown, GoHubot, GoGraph } from 'react-icons/go';
+// Octicons has no truck; Lucide's outline style matches the other nav icons.
+import { LuTruck } from 'react-icons/lu';
 import { logError } from '../utils/logger';
 import { usePanelContext } from '../context/PanelContext';
 import type { Item } from '../../../models';
@@ -21,7 +23,7 @@ function resolveDirectTarget(term: string): { type: 'item' | 'box'; id: string }
   if (!t) return null;
   const prefix = t.slice(0, 2).toUpperCase();
   if (prefix === 'I-') return { type: 'item', id: t };
-  if (prefix === 'B-' || prefix === 'S-') return { type: 'box', id: t };
+  if (prefix === 'B-' || prefix === 'S-' || prefix === 'U-') return { type: 'box', id: t };
   return null;
 }
 
@@ -176,7 +178,7 @@ export default function Header() {
 
           {/* Nav items — always visible on desktop, toggled on mobile.
               simple-keep marks the items kept in simple mode; unmarked items
-              (Fundsachen, Administration) are hidden, and any future nav item
+              (Unkatalogisiert, Administration) are hidden, and any future nav item
               is hidden by default until it opts in with simple-keep. */}
           <div className={`header-nav__items${navOpen ? ' header-nav__items--open' : ''}`}>
             <button
@@ -210,8 +212,8 @@ export default function Header() {
               </Link>
             </Feature>
             <Feature name="stubs">
-              <Link to="/stubs" aria-label="Fundsachen" title="Fundsachen" onClick={() => { setNavOpen(false); setMobileShowDetail(false); }}>
-                <GoGift aria-hidden="true" />
+              <Link to="/unkatalogisiert" aria-label="Unkatalogisiert" title="Unkatalogisiert" onClick={() => { setNavOpen(false); setMobileShowDetail(false); }}>
+                <LuTruck aria-hidden="true" />
               </Link>
             </Feature>
             {showAdminLink && (
@@ -285,6 +287,34 @@ export default function Header() {
             )}
           </form>
         </nav>}
+        {identity.isViewer && (
+          // Customers have no nav and /api/search is staff-only (it also finds boxes), so their search
+          // filters the item list they may see, through the list's own ?q= parameter.
+          <form
+            className="header-search"
+            role="search"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const term = searchQuery.trim();
+              navigate(term ? `/items?q=${encodeURIComponent(term)}` : '/items');
+            }}
+          >
+            <label htmlFor="header-search-input" className="visually-hidden">Artikel suchen</label>
+            <input
+              id="header-search-input"
+              type="search"
+              className="header-search__input"
+              placeholder="Artikel suchen…"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label="Artikel suchen"
+              autoComplete="off"
+            />
+            <button type="submit" className="header-search__btn" aria-label="Suche starten" title="Suche starten">
+              <GoSearch aria-hidden="true" />
+            </button>
+          </form>
+        )}
       </div>
       <div className="right">
         {/* A real button on single click: the double-click <div> was invisible as a control and
