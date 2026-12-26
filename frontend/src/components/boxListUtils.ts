@@ -3,7 +3,7 @@ import { logError, logger } from '../utils/logger';
 import type { BoxSortKey } from './BoxList';
 
 // TODO(agent): Revisit whether box list sorting should expose ascending/descending controls alongside the selected date field.
-export type BoxTypeFilter = 'all' | 'shelves' | 'boxes';
+export type BoxTypeFilter = 'all' | 'shelves' | 'boxes' | 'unkatalogisiert';
 export type BoxInventoryFilter = 'all' | 'pending';
 
 export interface PrepareBoxesOptions {
@@ -38,7 +38,8 @@ function parseTimestamp(value: unknown, context: { boxId: string; field: string 
 
 function buildSearchCandidates(box: Box): string[] {
   try {
-    return [box.BoxID, box.LocationId, box.Label, box.ShelfLabel]
+    // Notes included so unkatalogisiert (U-) boxes are found by their contents text.
+    return [box.BoxID, box.LocationId, box.Label, box.ShelfLabel, box.Notes]
       .filter((value): value is string => typeof value === 'string' && value.trim() !== '')
       .map((value) => value.toLowerCase());
   } catch (error) {
@@ -58,7 +59,9 @@ export function prepareBoxesForDisplay(boxes: Box[], options: PrepareBoxesOption
   if (typeFilter === 'shelves') {
     filtered = filtered.filter((box) => box.BoxID.slice(0, 2).toUpperCase() === 'S-');
   } else if (typeFilter === 'boxes') {
-    filtered = filtered.filter((box) => box.BoxID.slice(0, 2).toUpperCase() !== 'S-');
+    filtered = filtered.filter((box) => !['S-', 'U-'].includes(box.BoxID.slice(0, 2).toUpperCase()));
+  } else if (typeFilter === 'unkatalogisiert') {
+    filtered = filtered.filter((box) => box.BoxID.slice(0, 2).toUpperCase() === 'U-');
   }
 
   if (locationFilter !== 'all') {

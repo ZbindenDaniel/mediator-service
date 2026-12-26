@@ -150,7 +150,7 @@ Once logged in, `/api/whoami` shows the real user, their tenant, and role.
 - `whoami`'s `tenant` is exactly what a create *would* stamp right now — so it doubles as a
   "what will this become" probe.
 
-Not yet stamped (deferred with Phase 3, where their scoping lands): `box_stubs`, `item_relations`,
+Not yet stamped (deferred with Phase 3, where their scoping lands): `item_relations`,
 `quality_assessments`, and the agentic/bulk/intake create paths.
 
 ## What is enforced (Phase 3a: writes)
@@ -170,7 +170,7 @@ Rule: `owner(row) = row.TenantId ?? defaultTenant` (`backend/lib/ownership.ts`).
   may change (checked in SQL). A blocked overwrite logs `[tenancy] Blocked overwrite…`.
 - An org can stock items of **another org's catalogue entry**: the item is its own, the entry stays
   untouched (read-only for it).
-- Rows created from a parent (spare parts, in-device components, relations, Fundsachen) inherit the
+- Rows created from a parent (spare parts, in-device components, relations) inherit the
   parent's owner.
 - **Joining tenancy later** (e.g. revamp): set `defaultTenant` and all unowned rows belong to that
   org, with no data migration.
@@ -185,7 +185,7 @@ admins see everything, as before.
 | Data | Another org sees |
 |---|---|
 | Item location (box, shelf, location) | the **owner org's name** instead (`Location`/`ShelfLabel`, `BoxID` empty, `LocationRedacted: true`) |
-| Boxes, shelves, Fundsachen | nothing: "not found" (detail, QR scan, lists, search, overview) |
+| Boxes (incl. U-), shelves | nothing: "not found" (detail, QR scan, lists, search, overview) |
 | Item log (history tab), box log, activity feeds | nothing: only events about your own items/boxes |
 | Marks on the item | only your own mark |
 | AI review "reviewed by" on a catalogue entry | hidden unless your org contributed the entry |
@@ -196,7 +196,7 @@ admins see everything, as before.
 
 Where it happens: the shared reads in `db.ts` (`getItem`, `findByMaterial`, `itemsByBox`,
 `listItems*`, `listItemsForExport`, `getBox`, `boxesByLocation`, `listBoxes`, `listRecentBoxes`,
-`listStubs`, event queries) plus the handlers with their own SQL (`search`, item relations in
+event queries) plus the handlers with their own SQL (`search`, item relations in
 `item-relations` + `save-item`, `user-marks`, exports). New read paths that return `BoxID`,
 `Location` or people must go through the same helpers.
 

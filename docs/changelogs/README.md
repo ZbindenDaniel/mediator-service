@@ -11,7 +11,7 @@ Topic-based changelogs — one file per major domain. Each entry records what ch
 | [erp-sync.md](erp-sync.md) | ERP import/export, CSV sync, Langtext formatting, Shopware |
 | [printing.md](printing.md) | Label printing, CUPS integration, printer setup, print queues |
 | [media.md](media.md) | Photos, file attachments, external docs, WebDAV storage |
-| [storage.md](storage.md) | Boxes, locations, relocation, stubs, inventory |
+| [storage.md](storage.md) | Boxes, locations, relocation, unkatalogisiert (U-) boxes, inventory |
 | [intake.md](intake.md) | Device intake station, cataloguing flow, netboot |
 | [scanning.md](scanning.md) | QR codes, scanner workflows, scan audit |
 | [ui.md](ui.md) | Frontend UI/UX: layout, navigation, cross-cutting UI changes |

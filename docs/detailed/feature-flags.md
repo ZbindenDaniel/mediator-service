@@ -27,7 +27,7 @@
 | `printing` | label/print buttons, auto-print, printer admin cards | print APIs 404; print worker not started |
 | `shopware` | shop badges, column, filter, buttons, admin card, shop switches + Mietware in the item form | shopware APIs 404; sync worker not started |
 | `erp-sync` | "Kivi Sync" bulk button, sync-date sorting, nightly-sync card | `sync-erp` + admin APIs 404; nightly sync skipped |
-| `stubs` | Fundsachen page, nav link, shelf tab | stub APIs 404 |
+| `stubs` | Unkatalogisiert page + nav link (key name predates the rename) | creating U- boxes 404s; existing U- boxes stay reachable as boxes |
 | `statistics` | overview panel (empty state shows a hint instead), CO₂ values | none (`/api/overview` also feeds other cards) |
 | `help` | help page, nav link, first-steps redirect | `/api/user-docs` 404 |
 

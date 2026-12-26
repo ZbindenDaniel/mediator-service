@@ -153,6 +153,7 @@ export default function BoxList({ boxes, searchValue, sortKey, typeFilter, locat
                   <option value="all">Alle</option>
                   <option value="shelves">Regale</option>
                   <option value="boxes">Behälter</option>
+                  <option value="unkatalogisiert">Unkatalogisiert</option>
                 </select>
               </label>
             </div>

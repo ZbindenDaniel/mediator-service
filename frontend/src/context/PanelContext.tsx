@@ -10,32 +10,31 @@ import React, {
 } from 'react';
 import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 
-export type MainView = 'items' | 'boxes' | 'transports' | 'stubs' | 'activities';
+export type MainView = 'items' | 'boxes' | 'transports' | 'unkatalogisiert' | 'activities';
 
 const MAIN_VIEW_PATHS: Record<MainView, string> = {
   items: '/items',
   boxes: '/boxes',
   transports: '/transports',
-  stubs: '/stubs',
+  unkatalogisiert: '/unkatalogisiert',
   activities: '/activities',
 };
 
 function pathToMainView(pathname: string): MainView {
   if (pathname.startsWith('/boxes')) return 'boxes';
   if (pathname.startsWith('/transports')) return 'transports';
-  if (pathname.startsWith('/stubs')) return 'stubs';
+  if (pathname.startsWith('/unkatalogisiert')) return 'unkatalogisiert';
   if (pathname.startsWith('/activities')) return 'activities';
   return 'items'; // / and /items both map to items
 }
 
-export type EntityType = 'item' | 'box' | 'transport' | 'stub';
+export type EntityType = 'item' | 'box' | 'transport';
 
 // Default tab to activate when selecting an entity — avoids the legacy full-page fallback.
 const DEFAULT_TAB: Record<EntityType, string> = {
   item: 'instance',
   box: 'info',
   transport: 'info',
-  stub: 'info',
 };
 
 export interface PanelState {
@@ -62,7 +61,7 @@ export interface PanelContextValue extends PanelState {
   setPanelDetailLabel: (label: string | null) => void;
 }
 
-const VALID_ENTITY_TYPES: EntityType[] = ['item', 'box', 'transport', 'stub'];
+const VALID_ENTITY_TYPES: EntityType[] = ['item', 'box', 'transport'];
 
 const PanelContext = createContext<PanelContextValue | undefined>(undefined);
 

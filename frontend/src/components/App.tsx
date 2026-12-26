@@ -23,7 +23,7 @@ import AdminPage from './AdminPage';
 import TaxonomyAdminPage from './admin/TaxonomyAdminPage';
 import OrganisationsAdminPage from './admin/OrganisationsAdminPage';
 import PlacementScanView from './PlacementScanView';
-import StubListPage from './StubListPage';
+import UnkatalogisiertPage from './UnkatalogisiertPage';
 import HilfePage from './HilfePage';
 import StatsPage from './stats/StatsPage';
 import EinzelteilePage from './einzelteile/EinzelteilePage';
@@ -95,7 +95,7 @@ export function AppRoutes() {
       <Route path="/scan" element={gate(features['qr-scan'], <QrScannerPage />)} />
       <Route path="/stats" element={gate(features.statistics, <StatsPage />)} />
       <Route path="/activities" element={gate(features.logs, <RecentActivitiesPage />)} />
-      <Route path="/stubs" element={gate(features.stubs, <StubListPage />)} />
+      <Route path="/unkatalogisiert" element={gate(features.stubs, <UnkatalogisiertPage />)} />
       <Route path="/chat" element={gate(features.agentic, <ChatPlaceholder />)} />
       <Route path="/placement/:targetId" element={gate(features['qr-scan'], <PlacementScanView />)} />
       <Route path="/admin" element={<AdminPage />} />

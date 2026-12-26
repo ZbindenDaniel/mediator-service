@@ -37,6 +37,7 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 
 ## Recent changes (last 10)
 
+1122. ✅ Stubs are now unkatalogisiert boxes (U- prefix): text + photo + label in one step, shelve via scan-in, search by contents, resolve = delete; move-box no longer wipes box notes → [storage]
 1124. ✅ Fundsachen nav icon: truck instead of gift (header + help pages) → [ui]
 1123. ✅ Customer "Kaufanfrage per E-Mail" button gets the panel's gutter (sat flush against the right edge) → [ui]
 1122. ✅ Guest access without an account: drag-the-part mini-game + proof of work on the landing page logs customers in as shared viewer `gast` (opt-in `GUEST_ACCESS_SECRET`) → [ui]

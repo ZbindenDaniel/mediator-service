@@ -1339,12 +1339,14 @@ export async function getMaxShelfIndex(prefix: string): Promise<number | null> {
   return row?.MaxIndex != null ? Number(row.MaxIndex) : null;
 }
 
-export async function getMaxBoxId(): Promise<string | null> {
+// Each prefix (B- boxes, U- unkatalogisiert) runs its own sequence.
+export async function getMaxBoxId(prefix: 'B' | 'U' = 'B'): Promise<string | null> {
   const row = await queryOne<{ BoxID: string }>(
     `SELECT "BoxID" FROM boxes
-     WHERE "BoxID" SIMILAR TO 'B-[0-9A-Za-z]{6}-[0-9A-Za-z]{4}'
+     WHERE "BoxID" SIMILAR TO $1
      ORDER BY CAST(SUBSTRING("BoxID", 10) AS INTEGER) DESC
-     LIMIT 1`
+     LIMIT 1`,
+    [`${prefix}-[0-9A-Za-z]{6}-[0-9A-Za-z]{4}`]
   );
   return row?.BoxID ?? null;
 }
@@ -3682,54 +3684,6 @@ export async function updateItemLangtextSpecs(itemUUID: string, derivedSpecs: Re
       [serialized, itemUUID]
     );
   }
-}
-
-// ---------------------------------------------------------------------------
-// Box stubs
-// ---------------------------------------------------------------------------
-
-export type BoxStub = {
-  Id: string;
-  ShelfId: string;
-  Description: string;
-  NumberLooseItems: number;
-  CreatedAt: string;
-  CreatedBy: string;
-  IsActive: number;
-  Notes: string | null;
-};
-
-export const listStubs = {
-  // Fundsachen sit on a shelf: another org's are invisible like its shelves.
-  active: async (): Promise<BoxStub[]> =>
-    visibleBoxRows(await query<BoxStub>(`SELECT * FROM box_stubs WHERE "IsActive" = 1 ORDER BY "CreatedAt" DESC`)),
-  all: async (): Promise<BoxStub[]> => visibleBoxRows(await query<BoxStub>(`SELECT * FROM box_stubs ORDER BY "CreatedAt" DESC`))
-};
-
-export async function createStub(params: {
-  id: string;
-  shelfId: string;
-  description: string;
-  numberLooseItems: number;
-  createdAt: string;
-  createdBy: string;
-  notes: string | null;
-}): Promise<void> {
-  await execute(
-    // A stub belongs to its shelf's owner.
-    `INSERT INTO box_stubs ("Id","ShelfId","Description","NumberLooseItems","NumberLooseBoxes","CreatedAt","CreatedBy","IsActive","Notes","TenantId")
-     VALUES ($1,$2,$3,$4,0,$5,$6,1,$7,(SELECT "TenantId" FROM boxes WHERE "BoxID" = $2))`,
-    [params.id, params.shelfId, params.description, params.numberLooseItems, params.createdAt, params.createdBy, params.notes ?? null]
-  );
-}
-
-export async function closeStub(id: string, closedBy: string, closedAt: string): Promise<boolean> {
-  const rowCount = await execute(
-    `UPDATE box_stubs SET "IsActive" = 0, "ClosedAt" = $2, "ClosedBy" = $3
-     WHERE "Id" = $1 AND "IsActive" = 1`,
-    [id, closedAt, closedBy]
-  );
-  return rowCount > 0;
 }
 
 // ---------------------------------------------------------------------------

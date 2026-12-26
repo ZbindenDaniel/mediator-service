@@ -110,9 +110,6 @@ const INTEGER_COLUMNS: Array<[table: string, column: string]> = [
   ['items', 'Auf_Lager'],
   ['items', 'Quality'],
   ['items', 'QualityId'],
-  ['box_stubs', 'NumberLooseItems'],
-  ['box_stubs', 'NumberLooseBoxes'],
-  ['box_stubs', 'IsActive'],
   ['shopware_sync_queue', 'RetryCount'],
   ['quality_assessments', 'value'],
   ['quality_assessments', 'is_complete'],
@@ -155,7 +152,7 @@ async function resetSequence(tableName: string, idCol: string): Promise<void> {
 
 async function main(): Promise<void> {
   // Ordered to respect foreign key dependencies:
-  //   item_refs, boxes  → must precede items (FK on both) and box_stubs (FK on boxes)
+  //   item_refs, boxes  → must precede items (FK on both)
   //   item_refs         → must also precede agentic_runs
   const tables = [
     'item_refs',
@@ -169,7 +166,6 @@ async function main(): Promise<void> {
     'agentic_request_logs',
     'quality_assessments',
     'shopware_sync_queue',
-    'box_stubs',
     'erp_sync_state',
     'erp_sync_log',
   ];

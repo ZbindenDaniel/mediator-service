@@ -3,6 +3,7 @@ import { GoDependabot, GoFileMedia, GoInfo, GoPaperclip, GoPencil, GoCpu, GoLog,
 import { usePanelContext } from '../context/PanelContext';
 import { useFeatures } from '../context/FeaturesContext';
 import { BOX_TAB_FEATURES, ITEM_TAB_FEATURES, isTabEnabled, resolveTab } from '../lib/tabFeatures';
+import { isUnkatalogisiertBoxId } from '../../../models/box';
 
 interface TabDef {
   id: string;
@@ -44,21 +45,14 @@ const BOX_BASE_TABS: TabDef[] = [
   { id: 'events', label: 'Aktivitäten', icon: <GoLog aria-hidden="true" />, keepInSimple: true },
 ];
 
-const STUBS_TAB: TabDef = { id: 'stubs', label: 'Fundsachen', icon: <GoTag aria-hidden="true" />, keepInSimple: true };
-
-function isShelfId(boxId: string): boolean {
-  try {
-    return boxId.trim().toUpperCase().startsWith('S-');
-  } catch {
-    return false;
-  }
-}
-
 export default function DetailTabBar({ agenticNeedsReview = false, isMarked = false }: Props) {
   const { entityType, entityId, activeTab, setTab } = usePanelContext();
   const features = useFeatures();
   const boxTabsFor = (id: string) =>
-    (isShelfId(id) ? [...BOX_BASE_TABS, STUBS_TAB] : BOX_BASE_TABS).filter((t) => isTabEnabled(t.id, BOX_TAB_FEATURES, features));
+    // U- boxes never hold catalogued items (their contents are the notes text), so the Artikel tab is noise.
+    BOX_BASE_TABS
+      .filter((t) => !(t.id === 'items' && isUnkatalogisiertBoxId(id)))
+      .filter((t) => isTabEnabled(t.id, BOX_TAB_FEATURES, features));
   const itemTabs = ITEM_BASE_TABS.filter((t) => isTabEnabled(t.id, ITEM_TAB_FEATURES, features));
 
   useEffect(() => {

@@ -23,7 +23,7 @@ function resolveDirectTarget(term: string): { type: 'item' | 'box'; id: string }
   if (!t) return null;
   const prefix = t.slice(0, 2).toUpperCase();
   if (prefix === 'I-') return { type: 'item', id: t };
-  if (prefix === 'B-' || prefix === 'S-') return { type: 'box', id: t };
+  if (prefix === 'B-' || prefix === 'S-' || prefix === 'U-') return { type: 'box', id: t };
   return null;
 }
 
@@ -178,7 +178,7 @@ export default function Header() {
 
           {/* Nav items — always visible on desktop, toggled on mobile.
               simple-keep marks the items kept in simple mode; unmarked items
-              (Fundsachen, Administration) are hidden, and any future nav item
+              (Unkatalogisiert, Administration) are hidden, and any future nav item
               is hidden by default until it opts in with simple-keep. */}
           <div className={`header-nav__items${navOpen ? ' header-nav__items--open' : ''}`}>
             <button
@@ -212,7 +212,7 @@ export default function Header() {
               </Link>
             </Feature>
             <Feature name="stubs">
-              <Link to="/stubs" aria-label="Fundsachen" title="Fundsachen" onClick={() => { setNavOpen(false); setMobileShowDetail(false); }}>
+              <Link to="/unkatalogisiert" aria-label="Unkatalogisiert" title="Unkatalogisiert" onClick={() => { setNavOpen(false); setMobileShowDetail(false); }}>
                 <LuTruck aria-hidden="true" />
               </Link>
             </Feature>
