@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 
-// Unkatalogisiert (U-) boxes: plain boxes whose contents are the Notes text (storage #1122).
+// Unkatalogisiert (U-) boxes: plain boxes whose contents are the Notes text (storage #1125).
 const clientQuery = jest.fn(async (..._args: unknown[]) => ({ rows: [], rowCount: 1 }));
 jest.mock('../../db-client', () => ({
   withTransaction: jest.fn(async (fn: (client: any) => Promise<any>) => fn({ query: clientQuery })),

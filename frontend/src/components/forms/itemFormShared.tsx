@@ -44,7 +44,8 @@ function normalizeQualityForForm(value: unknown, context: string): number | null
   }
 }
 
-export function captureMediaStreamFrame(video: HTMLVideoElement): string | null {
+// PNG stays the default for item photos; callers that store whole-box snapshots pass JPEG (a 1080p PNG is ~5 MB).
+export function captureMediaStreamFrame(video: HTMLVideoElement, type: 'image/png' | 'image/jpeg' = 'image/png'): string | null {
   try {
     const width = video.videoWidth;
     const height = video.videoHeight;
@@ -62,7 +63,7 @@ export function captureMediaStreamFrame(video: HTMLVideoElement): string | null 
       return null;
     }
     ctx.drawImage(video, 0, 0, width, height);
-    return canvas.toDataURL('image/png');
+    return type === 'image/jpeg' ? canvas.toDataURL(type, 0.85) : canvas.toDataURL(type);
   } catch (error) {
     console.error('Failed to capture media stream frame', error);
     return null;

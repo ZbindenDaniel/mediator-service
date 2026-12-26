@@ -7,6 +7,7 @@ import { useFeature } from '../context/FeaturesContext';
 import { requestPrintLabel } from '../utils/printLabelRequest';
 import { dialogService } from './dialog';
 import PrintLabelButton from './PrintLabelButton';
+import PhotoCaptureModal from './PhotoCaptureModal';
 
 // Unkatalogisiert boxes (U- prefix): packed boxes described by a short free text, catalogued later or never.
 // Workflow: one person types what goes into the box, saves (+ prints the label); the box is shelved later
@@ -34,7 +35,9 @@ export default function UnkatalogisiertPage() {
   const [error, setError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(true);
   const [notes, setNotes] = useState('');
-  const [photo, setPhoto] = useState<File | null>(null);
+  // Data URL either from the webcam modal or a chosen file; one shape so saving needs no branch.
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [search, setSearch] = useState('');
@@ -103,7 +106,7 @@ export default function UnkatalogisiertPage() {
 
       if (photo) {
         try {
-          const dataUrl = await readFileAsDataUrl(photo);
+          const dataUrl = photo;
           const photoRes = await fetch(`/api/boxes/${encodeURIComponent(boxId)}/move`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -211,15 +214,53 @@ export default function UnkatalogisiertPage() {
               />
             </div>
             <div className="form-row">
-              <label htmlFor="unkat-photo">Foto (optional)</label>
-              <input
-                id="unkat-photo"
-                ref={photoInputRef}
-                type="file"
-                accept="image/*"
-                capture="environment"
-                onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
-                disabled={saving}
+              <span id="unkat-photo-label">Foto (optional)</span>
+              <div className="unkat-photo" role="group" aria-labelledby="unkat-photo-label">
+                {/* Kamera = live webcam (laptop with USB webcam, also phones); Datei keeps the phone's own camera app. */}
+                <button type="button" className="btn" onClick={() => setCameraOpen(true)} disabled={saving}>
+                  {photo ? 'Neu aufnehmen' : 'Kamera'}
+                </button>
+                <button type="button" className="btn" onClick={() => photoInputRef.current?.click()} disabled={saving}>
+                  Datei
+                </button>
+                <input
+                  id="unkat-photo"
+                  ref={photoInputRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  hidden
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    readFileAsDataUrl(file)
+                      .then(setPhoto)
+                      .catch(() => setFeedback({ type: 'error', message: 'Foto konnte nicht gelesen werden.' }));
+                  }}
+                  disabled={saving}
+                />
+                {photo && (
+                  <span className="unkat-photo__preview">
+                    <img src={photo} alt="Foto der Kiste" />
+                    <button
+                      type="button"
+                      className="btn btn--ghost"
+                      aria-label="Foto entfernen"
+                      title="Foto entfernen"
+                      onClick={() => { setPhoto(null); if (photoInputRef.current) photoInputRef.current.value = ''; }}
+                      disabled={saving}
+                    >
+                      <GoX aria-hidden="true" />
+                    </button>
+                  </span>
+                )}
+              </div>
+              <PhotoCaptureModal
+                isOpen={cameraOpen}
+                onClose={() => { setCameraOpen(false); notesRef.current?.focus(); }}
+                onCapture={setPhoto}
+                title="Foto der Kiste"
+                format="image/jpeg"
               />
             </div>
             <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>

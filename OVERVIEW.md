@@ -37,6 +37,9 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 
 ## Recent changes (last 10)
 
+1126. ✅ Unkatalogisiert: photo from a live webcam (laptop + USB webcam, phones), camera picker remembered per browser → [storage]
+1125. ✅ Stubs are now unkatalogisiert boxes (U- prefix): text + photo + label in one step, shelve via scan-in, search by contents, resolve = delete; move-box no longer wipes box notes → [storage]
+1124. ✅ Unkatalogisiert (ex-Fundsachen) nav icon: truck instead of gift (header + help pages) → [ui]
 1122. ✅ Stubs are now unkatalogisiert boxes (U- prefix): text + photo + label in one step, shelve via scan-in, search by contents, resolve = delete; move-box no longer wipes box notes → [storage]
 1124. ✅ Fundsachen nav icon: truck instead of gift (header + help pages) → [ui]
 1123. ✅ Customer "Kaufanfrage per E-Mail" button gets the panel's gutter (sat flush against the right edge) → [ui]

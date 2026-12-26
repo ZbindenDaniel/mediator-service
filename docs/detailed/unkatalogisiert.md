@@ -3,7 +3,7 @@
 ## In short
 - Business goal: pack large amounts of material fast (e.g. for a move) and find it again later, without cataloguing every item.
 - User value: one person types what goes into a box, the label is printed, the box is shelved via scan-in, and the list's search finds it later.
-- Replaces the old shelf-bound stubs (`box_stubs`, storage #1122). Stubs required a shelf, had no QR code, label or photo, and weren't searchable.
+- Replaces the old shelf-bound stubs (`box_stubs`, storage #1125). Stubs required a shelf, had no QR code, label or photo, and weren't searchable.
 
 ## Core concepts
 - An **unkatalogisiert box** is a normal row in `boxes` whose `BoxID` starts with `U-` (`U-DDMMYY-####`, own sequence next to `B-`).

@@ -21,9 +21,12 @@ Kannst du ein Gerät sofort erfassen, lege direkt einen Artikel an (siehe [Erste
 
 Am besten zu zweit: Eine Person legt Sache für Sache in die Kiste und sagt, was es ist. Die andere sitzt am PC und schreibt mit.
 
-1. In der Navigation auf das **Geschenk-Symbol** (**Unkatalogisiert**) klicken. Das Formular ist schon offen.
+1. In der Navigation auf das **Lastwagen-Symbol** (**Unkatalogisiert**) klicken. Das Formular ist schon offen.
 2. Bei **Inhalt** kurz beschreiben, was in der Kiste ist, z. B. „5 Netzteile Lenovo 65W, 2 Dockingstationen, Kabel“.
-3. Optional ein **Foto** der offenen Kiste hinzufügen. Auf dem Handy oder Tablet öffnet sich direkt die Kamera.
+3. Optional ein **Foto** der offenen Kiste hinzufügen:
+   - **Kamera**: zeigt das Live-Bild der Kamera, **Aufnehmen** (oder Enter) macht das Foto. Geht am Handy und am Laptop mit Webcam. Sind mehrere Kameras da (z. B. eingebaute Kamera und USB-Webcam), oben die richtige wählen; der Browser merkt sich die Wahl.
+   - **Datei**: ein vorhandenes Bild wählen; am Handy öffnet sich die Kamera-App.
+   - Beim ersten Mal fragt der Browser, ob die Seite die Kamera benutzen darf: **Erlauben**. Die Kamera geht nur, wenn die Adresse mit `https://` beginnt.
 4. Ist die Kiste voll: **Speichern & drucken** klicken oder **Strg+Enter** drücken.
 5. Das Label auf die Kiste kleben. Es zeigt die U-ID, den QR-Code und den Anfang des Inhaltstexts.
 
