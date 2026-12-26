@@ -5,7 +5,7 @@ Covers: frontend layout, navigation, cross-cutting UI changes, mobile/desktop re
 ---
 
 ## 1124. ✅ Fundsachen nav icon: truck instead of gift
-**Why:** Requested by the user; the gift didn't say "found items waiting to be taken in". Octicons (every other nav icon) has no truck, so `LuTruck` from Lucide, whose outline style matches. Help pages say "Lastwagen-Symbol" now.
+**Why:** Requested by the user; the gift didn't say "found items waiting to be taken in". Octicons (every other nav icon) has no truck, so `LuTruck` from Lucide, whose outline style matches. Help pages say "Lastwagen-Symbol" now. Merged with storage #1125, where the link became "Unkatalogisiert"; the truck stays on it.
 **Deferred:** nothing deferred.
 
 ## 1123. ✅ Customer "Kaufanfrage per E-Mail" button gets the panel's gutter

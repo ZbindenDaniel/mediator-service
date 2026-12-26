@@ -4,7 +4,7 @@ Covers: documentation updates, CLAUDE.md/OVERVIEW.md changes, environment config
 
 ---
 
-## 1121. ✅ `npm run docker:publish`: build the image and push it to the Gitea registry
+## 1127. ✅ `npm run docker:publish`: build the image and push it to the Gitea registry
 **Why:** A laptop release meant typing the long image name and version twice (deployment.md §2). `docker:build`, `docker:push` and `docker:publish` (both) wrap those same commands. The tag comes from `version` in `package.json`, so it can't drift from the version the app was built with. Plain npm scripts instead of a Node wrapper: it's two commands.
 **Deferred:** No `latest` tag (hosts pin a version in `MEDIATOR_IMAGE`), no check for a dirty tree or an already published version, no native Windows shell support. The CI workflow keeps its own registry host and tags.
 
