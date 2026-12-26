@@ -37,6 +37,7 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 
 ## Recent changes (last 10)
 
+1124. ✅ Fundsachen nav icon: truck instead of gift (header + help pages) → [ui]
 1123. ✅ Customer "Kaufanfrage per E-Mail" button gets the panel's gutter (sat flush against the right edge) → [ui]
 1122. ✅ Guest access without an account: drag-the-part mini-game + proof of work on the landing page logs customers in as shared viewer `gast` (opt-in `GUEST_ACCESS_SECRET`) → [ui]
 1121. ✅ Customer view: "Kaufanfrage per E-Mail" on the item, header search, quality/images/price filters; "Vorschlag offen" only with AI → [ui]
@@ -47,4 +48,3 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 1117. ✅ Artikelnummern canonical as 6-digit padded ("14002" → "014002") on every write/lookup; `artikelnummer:reconcile` merges existing duplicates → [item-lifecycle]
 1116. ✅ Ladder pricing: AI places the item among confirmed-price items of its subcategory, suggestion lives on the run and is confirmed in review / KI tab / bulk "Preis"; parts price fallback removed → [agentic]
 1115. ✅ Item list shows the unit's price by condition, same as the detail page (was the as-new price); "ab" when units differ → [item-lifecycle]
-1114. ✅ Read-only customer login: Authentik group `mediator-viewer` sees only item list + detail of items in stock → [ui]

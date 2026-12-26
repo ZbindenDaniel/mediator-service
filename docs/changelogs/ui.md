@@ -4,6 +4,10 @@ Covers: frontend layout, navigation, cross-cutting UI changes, mobile/desktop re
 
 ---
 
+## 1124. ✅ Fundsachen nav icon: truck instead of gift
+**Why:** Requested by the user; the gift didn't say "found items waiting to be taken in". Octicons (every other nav icon) has no truck, so `LuTruck` from Lucide, whose outline style matches. Help pages say "Lastwagen-Symbol" now.
+**Deferred:** nothing deferred.
+
 ## 1123. ✅ Customer "Kaufanfrage per E-Mail" button gets the panel's gutter
 **Why:** The button (#1121) sits in the detail panel's column above the tab bar, outside `.panel-tab-body`, which is what gives the cards their 12px gutter, so it stuck to the right edge with its outline clipped. It now brings the same padding instead of moving into a tab: it stays visible whichever tab is open.
 **Deferred:** nothing deferred.

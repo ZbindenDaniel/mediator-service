@@ -21,7 +21,7 @@ Kannst du das Gerät sofort erfassen, lege direkt einen Artikel an (siehe [Erste
 
 ### Auf der Seite Fundsachen
 
-1. In der Navigation auf das **Geschenk-Symbol** klicken.
+1. In der Navigation auf das **Lastwagen-Symbol** klicken.
 2. **was gefunden?** klicken.
 3. Ausfüllen:
    - **Regal-ID** (Pflicht): wo die Sachen stehen, z. B. `S-12`. Die ID steht auf dem Regal-Label.

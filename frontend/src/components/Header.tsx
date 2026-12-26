@@ -5,7 +5,9 @@ import { getSimpleMode, setSimpleMode } from '../lib/simpleMode';
 import UserSettingsDialog from './UserSettingsDialog';
 import { useIdentity } from '../context/IdentityContext';
 import { Feature } from '../context/FeaturesContext';
-import { GoArchive, GoListUnordered, GoPlus, GoLog, GoSearch, GoGift, GoHash, GoTools, GoQuestion, GoPerson, GoChevronDown, GoHubot, GoGraph } from 'react-icons/go';
+import { GoArchive, GoListUnordered, GoPlus, GoLog, GoSearch, GoHash, GoTools, GoQuestion, GoPerson, GoChevronDown, GoHubot, GoGraph } from 'react-icons/go';
+// Octicons has no truck; Lucide's outline style matches the other nav icons.
+import { LuTruck } from 'react-icons/lu';
 import { logError } from '../utils/logger';
 import { usePanelContext } from '../context/PanelContext';
 import type { Item } from '../../../models';
@@ -211,7 +213,7 @@ export default function Header() {
             </Feature>
             <Feature name="stubs">
               <Link to="/stubs" aria-label="Fundsachen" title="Fundsachen" onClick={() => { setNavOpen(false); setMobileShowDetail(false); }}>
-                <GoGift aria-hidden="true" />
+                <LuTruck aria-hidden="true" />
               </Link>
             </Feature>
             {showAdminLink && (

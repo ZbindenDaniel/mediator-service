@@ -33,7 +33,7 @@ Die Navigation ist oben. Auf dem Handy öffnest du sie über das **#**-Symbol.
 | Log-Symbol | Protokoll aller Aktionen ([Aktivitäten](/hilfe?doc=9_Aktivitaeten)) |
 <!-- end-feature -->
 <!-- if-feature: stubs -->
-| Geschenk-Symbol | Notizen zu noch nicht erfassten Sachen im Lager ([Fundsachen](/hilfe?doc=8_Fundsachen)) |
+| Lastwagen-Symbol | Notizen zu noch nicht erfassten Sachen im Lager ([Fundsachen](/hilfe?doc=8_Fundsachen)) |
 <!-- end-feature -->
 | Werkzeug-Symbol | Administration, nur für Admins ([Administration](/hilfe?doc=7_Administration)) |
 | Fragezeichen | Diese Hilfe |
@@ -280,7 +280,7 @@ Jede Umlagerung wird mit deinem Benutzernamen gespeichert. Ist noch keiner geset
 <!-- if-feature: stubs -->
 ## Fundsachen
 
-Sachen ohne QR-Code, die noch nicht erfasst sind, notierst du als **Fundsache**: Geschenk-Symbol → **was gefunden?** → Regal-ID, Beschreibung und ungefähre Anzahl → **Speichern**. Details: [Fundsachen](/hilfe?doc=8_Fundsachen).
+Sachen ohne QR-Code, die noch nicht erfasst sind, notierst du als **Fundsache**: Lastwagen-Symbol → **was gefunden?** → Regal-ID, Beschreibung und ungefähre Anzahl → **Speichern**. Details: [Fundsachen](/hilfe?doc=8_Fundsachen).
 
 ---
 <!-- end-feature -->
