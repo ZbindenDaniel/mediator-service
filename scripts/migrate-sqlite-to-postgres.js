@@ -77,9 +77,6 @@ const INTEGER_COLUMNS = [
   ["items", "Auf_Lager"],
   ["items", "Quality"],
   ["items", "QualityId"],
-  ["box_stubs", "NumberLooseItems"],
-  ["box_stubs", "NumberLooseBoxes"],
-  ["box_stubs", "IsActive"],
   ["shopware_sync_queue", "RetryCount"],
   ["quality_assessments", "value"],
   ["quality_assessments", "is_complete"],
@@ -125,7 +122,6 @@ async function main() {
     "agentic_request_logs",
     "quality_assessments",
     "shopware_sync_queue",
-    "box_stubs",
     "erp_sync_state",
     "erp_sync_log"
   ];

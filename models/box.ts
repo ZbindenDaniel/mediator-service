@@ -1,5 +1,12 @@
+// Box ID prefixes: B- boxes, S- shelves, U- unkatalogisiert (packed boxes described only by free text).
+export const UNKATALOGISIERT_PREFIX = 'U-';
+
+export function isUnkatalogisiertBoxId(id: string | null | undefined): boolean {
+  return typeof id === 'string' && id.trim().toUpperCase().startsWith(UNKATALOGISIERT_PREFIX);
+}
+
 export interface Box {
-  // BoxID format: boxes use B-DDMMYY-####, shelves use S-<location>-<floor>-<index>.
+  // BoxID format: boxes use B-DDMMYY-####, unkatalogisiert U-DDMMYY-####, shelves S-<location>-<floor>-<index>.
   BoxID: string;
   // TODO(agent): Validate LocationId/Label naming alignment once downstream clients migrate off legacy Standort mappings.
   // TODO(agent): Confirm ShelfLabel stays aligned with shelf label joins for list endpoints.

@@ -15,7 +15,7 @@ const documents = [
   ['5_CO2-Berechnung', 2],
   ['6_Artikel', 7],
   ['7_Administration', 1],
-  ['8_Fundsachen', 0],
+  ['8_Unkatalogisiert', 0],
   ['9_Aktivitaeten', 3],
   ['10_KI-Cockpit', 6],
   ['11_Statistiken', 1]

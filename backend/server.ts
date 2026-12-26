@@ -110,9 +110,6 @@ import {
   setShopwareProductId,
   setItemShopwareVariantId,
   insertAgenticRunReviewHistoryEntry,
-  listStubs,
-  createStub,
-  closeStub,
   initDb,
   seedTenant,
   countTenantSites,
@@ -560,9 +557,6 @@ type ActionContext = {
   listItemReferencesWithFilters: typeof listItemReferencesWithFilters;
   listItemsForExport: typeof listItemsForExport;
   updateAgenticReview: typeof updateAgenticReview;
-  listStubs: typeof listStubs;
-  createStub: typeof createStub;
-  closeStub: typeof closeStub;
   INBOX_DIR: typeof INBOX_DIR;
   PUBLIC_DIR: typeof PUBLIC_DIR;
   PREVIEW_DIR: typeof PREVIEW_DIR;
@@ -1228,9 +1222,6 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
           listItemsWithFilters,
           updateAgenticReview,
           insertAgenticRunReviewHistoryEntry,
-          listStubs,
-          createStub,
-          closeStub,
           INBOX_DIR,
           PUBLIC_DIR,
           PREVIEW_DIR,

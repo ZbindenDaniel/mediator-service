@@ -271,7 +271,7 @@ export default function QrScannerPage() {
     if (prefix === 'I-') {
       return { id: qrId, label: 'Artikel', path: `/items/${encodeURIComponent(qrId)}` };
     }
-    if (prefix === 'B-' || prefix === 'S-') {
+    if (prefix === 'B-' || prefix === 'S-' || prefix === 'U-') {
       return { id: qrId, label: 'Behälter', path: `/boxes/${encodeURIComponent(qrId)}` };
     }
     throw new Error(`Unbekannter QR-Code-Typ: ${qrId}`);

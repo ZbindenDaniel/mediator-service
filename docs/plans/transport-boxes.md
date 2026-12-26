@@ -242,7 +242,6 @@ The "Abschliessen" dialog is the same for all use cases:
 - `confirmedTargetId` is the shelf ID the employee actually chose (scanned or selected).
 - If `confirmedTargetId` equals `TargetId`: normal completion, `ActualTargetId` stays null.
 - If they differ: override is accepted and `ActualTargetId = confirmedTargetId` is persisted. The mismatch is logged with structured context (`plannedTargetId`, `actualTargetId`, `actor`). No 400 error — the frontend already required explicit confirmation before sending.
-- **Stub auto-resolve:** after relocating items, `complete-transport` resolves all active `box_stubs` records for the source shelf (`SourceId` or the shelf containing the source box) by setting `IsActive = 0`, `ResolvedAt = now`, `ResolvedBy = actor`. See `docs/detailed/stubs.md` for stub schema.
 
 **Shelf list with counts** (`GET /api/boxes?type=shelf&counts=1`):
 
@@ -269,7 +268,6 @@ This reuses the existing query and projection; the `counts` flag gates the JOIN 
 |---|---|---|
 | Box detail | "Transport erstellen" button (near "Verschieben") | Whole box contents |
 | Shelf detail | "Transport erstellen" button | Whole shelf contents |
-| Stub detail | "Transport erstellen" button — pre-fills `SourceId = stub.ShelfId` | Whole shelf contents (stub's shelf treated as source, identical to shelf detail flow) |
 | Item list (bulk) | Bulk action bar → "Transport erstellen" | Selected items |
 | Box list (bulk) | Bulk action bar → "Transport erstellen" | Selected boxes |
 | API | `POST /api/transports` | Programmatic (ERP/shop) |

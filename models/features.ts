@@ -5,7 +5,7 @@ export const FEATURE_KEYS = [
   'printing',           // labels + printer admin, print worker
   'shopware',           // shop badges/sync, shopware worker
   'erp-sync',           // kivitendo sync button + nightly ERP sync
-  'stubs',              // Fundsachen page + box tab
+  'stubs',              // Unkatalogisiert page + U- box creation (key kept: installation configs name it)
   'statistics',         // dashboard/overview panels, stats, CO₂ values
   'help',               // help page + start redirect to it
   'intake',             // netboot intake station API

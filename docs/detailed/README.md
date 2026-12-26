@@ -8,7 +8,7 @@ New runbooks can start from [`_template.md`](_template.md).
 |---|---|
 | [items.md](items.md) | References vs instances, fields, item actions |
 | [boxes.md](boxes.md) | Box/shelf hierarchy, relocation, box labels |
-| [stubs.md](stubs.md) | Stubs: markers for uncatalogued shelf content |
+| [unkatalogisiert.md](unkatalogisiert.md) | Unkatalogisiert (U-) boxes: packed boxes described by free text, resolved by deletion |
 | [qr_codes.md](qr_codes.md) | QR payloads, scan routing, search-scan and placement modes |
 | [printing.md](printing.md) | Label rendering, preview, dispatch to CUPS queues |
 | [printer-server-setup.md](printer-server-setup.md) | Raspberry Pi CUPS server install and connection |

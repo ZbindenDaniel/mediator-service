@@ -19,7 +19,7 @@ Die Hilfe zeigt nur Funktionen, die in diesem System eingeschaltet sind.
 <!-- end-feature -->
 | **Administration** | Karten der Administration und wer Zugriff hat |
 <!-- if-feature: stubs -->
-| **Fundsachen** | Noch nicht erfasste Sachen im Lager notieren |
+| **Unkatalogisiert** | Kisten packen und nur kurz beschreiben, z. B. für einen Umzug |
 <!-- end-feature -->
 <!-- if-feature: logs -->
 | **Aktivitäten** | Protokoll: wer hat was wann gemacht |

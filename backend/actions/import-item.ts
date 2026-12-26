@@ -27,6 +27,7 @@ import { getSpecContract } from '../contracts/registry';
 import { applySpecContract } from '../../models/spec-contract';
 import { queryOne, withTransaction } from '../db-client';
 import { guardCreate, guardWrite } from '../utils/write-guard';
+import { isUnkatalogisiertBoxId } from '../../models/box';
 
 const DEFAULT_EINHEIT: ItemEinheit = ItemEinheit.Stk;
 
@@ -487,6 +488,8 @@ const action = defineHttpAction({
       // entry upsert itself is owner-guarded in db.ts, so such an import leaves the entry untouched.
       if (!guardCreate(ctx, res)) return;
       if (BoxID && !(await guardWrite(ctx, res, 'box', BoxID))) return;
+      // U- boxes stay uncatalogued until resolved; catalogued stock would be lost when they are deleted.
+      if (BoxID && isUnkatalogisiertBoxId(BoxID)) return sendJson(res, 400, { error: 'Unkatalogisierte Behälter nehmen keine Artikel auf — Inhalt steht als Text im Behälter' });
       if (incomingItemUUID && !(await guardWrite(ctx, res, 'item', incomingItemUUID))) return;
       const requestPath = resolveRequestPath(req);
       const isUpdateRequest = false;

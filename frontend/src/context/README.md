@@ -6,7 +6,7 @@ React contexts for cross-component state that doesn't belong to a single compone
 - `FeaturesContext.tsx` — deployment feature flags from `GET /api/app-config`; `useFeature()`, `<Feature name>`. Components are gated where they mount (not hidden with CSS) so disabled features never call their blocked APIs
 - `IdentityContext.tsx` — the logged-in Authentik identity from `GET /api/whoami` (username, tenant, role); feeds `getUser()` and role-based admin UI. Anonymous when not logged in
 - `BulkSelectionContext.tsx` — tracks which items are selected for bulk operations (move, delete, agentic trigger)
-- `PanelContext.tsx` — tracks which entity (item/box/stub) is open in the detail panel and its navigation history
+- `PanelContext.tsx` — tracks which entity (item/box/transport) is open in the detail panel and its navigation history
 - `UserMarksContext.tsx` — tracks operator bookmarks/marks on items for personal follow-up
 
 ## Relations

@@ -5,6 +5,7 @@ import { generateShopwareCorrelationId } from '../db';
 import { isIntegratedSlot, recordPartLeftParent } from '../lib/parent-slot';
 import { withTransaction, queryOne } from '../db-client';
 import { guardWrite } from '../utils/write-guard';
+import { isUnkatalogisiertBoxId } from '../../models/box';
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { 'Content-Type': 'application/json' });
@@ -33,6 +34,8 @@ const action = defineHttpAction({
       if (!actor) return sendJson(res, 400, { error: 'actor is required' });
 
       if (!toBoxId) return sendJson(res, 400, { error: 'toBoxId is required' });
+      // U- boxes stay uncatalogued until resolved; catalogued stock would be lost when they are deleted.
+      if (isUnkatalogisiertBoxId(toBoxId)) return sendJson(res, 400, { error: 'Unkatalogisierte Behälter nehmen keine Artikel auf — Inhalt steht als Text im Behälter' });
       // Moving into another org's box would put stock into its warehouse.
       if (!(await guardWrite(ctx, res, 'box', toBoxId))) return;
       const dest = await ctx.getBox(toBoxId);

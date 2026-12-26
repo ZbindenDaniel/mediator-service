@@ -37,6 +37,7 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 
 ## Recent changes (last 10)
 
+1122. ✅ Stubs are now unkatalogisiert boxes (U- prefix): text + photo + label in one step, shelve via scan-in, search by contents, resolve = delete; move-box no longer wipes box notes → [storage]
 1121. ✅ `npm run docker:publish` builds the image and pushes it to the Gitea registry, tagged with the package version → [docs-infra]
 1120. ✅ Ladder pricing: a person's past approval counts even after self-heal re-ran the item to auto_approved (ladders were empty) → [agentic]
 1119. ✅ Installation files out of the image: catalogue, feature manifest, landing page, logos now live per installation in erfassung-configs (`BRANDING_DIR`) → [docs-infra]

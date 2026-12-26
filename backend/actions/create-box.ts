@@ -8,6 +8,7 @@ import type { CreateBoxPayload, CreateShelfPayload } from '../../models';
 import { withTransaction } from '../db-client';
 import { guardCreate } from '../utils/write-guard';
 import { canManageShelves } from '../lib/ownership';
+import { isFeatureEnabled } from '../lib/features';
 
 // TODO(agent): Verify shelf ID padding once the label template specification is clarified.
 // TODO(agent): Remove category-based shelf label fallback assumptions from any remaining admin tooling.
@@ -257,10 +258,24 @@ const action = defineHttpAction({
         return sendJson(res, 200, { ok: true, id: requestedBoxId });
       }
 
-      const lastBoxId = await ctx.getMaxBoxId() as string | null;
+      // Unkatalogisiert boxes are plain boxes with their own U- sequence; their contents text is the
+      // whole point, so it is required up front instead of being edited in later.
+      const isUnkatalogisiert = normalizedType === 'unkatalogisiert';
+      const unkatalogisiertNotes = isUnkatalogisiert && typeof (data as { notes?: unknown }).notes === 'string'
+        ? (data as { notes: string }).notes.trim()
+        : '';
+      if (isUnkatalogisiert && !isFeatureEnabled('stubs')) {
+        return sendJson(res, 404, { error: 'feature disabled' });
+      }
+      if (isUnkatalogisiert && !unkatalogisiertNotes) {
+        return sendJson(res, 400, { error: 'Inhalt (notes) ist erforderlich' });
+      }
+      const idLetter: 'B' | 'U' = isUnkatalogisiert ? 'U' : 'B';
+
+      const lastBoxId = await ctx.getMaxBoxId(idLetter) as string | null;
       let seq = 0;
       if (lastBoxId) {
-        const m = lastBoxId.match(/^B-\d{6}-(\d+)$/);
+        const m = lastBoxId.match(/^[BU]-\d{6}-(\d+)$/);
         if (m) seq = parseInt(m[1], 10);
       }
       const nowDate = new Date();
@@ -268,7 +283,7 @@ const action = defineHttpAction({
       const mm = String(nowDate.getMonth() + 1).padStart(2, '0');
       const yy = String(nowDate.getFullYear()).slice(-2);
       const now = nowDate.toISOString();
-      const prefix = `B-${dd}${mm}${yy}-`;
+      const prefix = `${idLetter}-${dd}${mm}${yy}-`;
       // TODO(agent): Revisit box ID collision retry caps once contention telemetry is available.
       const maxAttempts = 25;
       const id = await withTransaction(async (_client) => {
@@ -297,7 +312,7 @@ const action = defineHttpAction({
               LocationId: null,
               Label: null,
               CreatedAt: payload.now,
-              Notes: null,
+              Notes: unkatalogisiertNotes || null,
               PhotoPath: null,
               PlacedBy: payload.actor,
               PlacedAt: null,
@@ -309,7 +324,7 @@ const action = defineHttpAction({
               EntityType: 'Box',
               EntityId: candidate,
               Event: 'Created',
-              Meta: null
+              Meta: isUnkatalogisiert ? JSON.stringify({ kind: 'unkatalogisiert', notes: unkatalogisiertNotes }) : null
             });
             console.log('Created box', candidate);
             return candidate;
