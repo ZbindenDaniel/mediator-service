@@ -37,6 +37,19 @@ describe('buildPartsTree', () => {
     expect(display.items[0].assembly!.steps).toEqual([]);
   });
 
+  it("carries the part's own condition, part number and stock state", async () => {
+    const before = items.D;
+    items.D = { ...before, Auf_Lager: 1, QualityId: 2, responses: JSON.stringify({ part_condition: 'Gut', part_fru: ' 01YN145 ' }) };
+    try {
+      const display = (await buildPartsTree('L'))!.assembly!.slots[0].items[0];
+      expect(display).toMatchObject({ condition: 'Gut', partNumber: '01YN145', inStock: true });
+      items.D = { ...items.D, Auf_Lager: 0, responses: null };
+      expect((await buildPartsTree('L'))!.assembly!.slots[0].items[0]).toMatchObject({ condition: null, partNumber: null, inStock: false });
+    } finally {
+      items.D = before;
+    }
+  });
+
   it("hides a removed part's box from other orgs and customers, but keeps it removed", async () => {
     items.D = { ...items.D, BoxID: 'B-1', TenantId: 'acme' };
     const boxFor = (tenant: string | null, role: 'normal' | 'viewer') => runWithIdentity(

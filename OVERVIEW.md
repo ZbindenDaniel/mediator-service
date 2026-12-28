@@ -37,6 +37,7 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 
 ## Recent changes (last 10)
 
+1131. ✅ Customers get their own item page (photos, price, provider, single parts to ask for) instead of the staff tabs, from its own trimmed endpoint → [ui]
 1130. ✅ Being only in an org's admin group makes you a member of that org (was: silently the default org, items stamped with the wrong owner) → [docs-infra]
 1129. ✅ Zubehör no longer lists the device's own parts as bare IDs; the parts tree hides other orgs' box IDs → [item-lifecycle]
 1128. ✅ Assessment notes ("Anmerkungen") are shown again and no longer erased by the next save → [item-lifecycle]
@@ -46,4 +47,3 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 1124. ✅ Unkatalogisiert (ex-Fundsachen) nav icon: truck instead of gift (header + help pages) → [ui]
 1123. ✅ Customer "Kaufanfrage per E-Mail" button gets the panel's gutter (sat flush against the right edge) → [ui]
 1122. ✅ Guest access without an account: drag-the-part mini-game + proof of work on the landing page logs customers in as shared viewer `gast` (opt-in `GUEST_ACCESS_SECRET`) → [ui]
-1121. ✅ Customer view: "Kaufanfrage per E-Mail" on the item, header search, quality/images/price filters; "Vorschlag offen" only with AI → [ui]

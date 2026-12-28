@@ -67,7 +67,7 @@ name**:
 | `tenant-revamp` | tenant `revamp`, role **normal** (an ordinary worker) |
 | `tenant-revamp-admin` (the tenant's `superGroup`) | tenant `revamp`, role **super** (the tenant's admin). Enough on its own, the user group isn't needed too |
 | `mediator-admin` (the `platformAdminGroup`) | role **platform-admin** (looks after every tenant) |
-| `mediator-viewer` (the `viewerGroup`) | role **viewer**: a customer who only sees the item list and details of items in stock. Wins over every other group |
+| `mediator-viewer` (the `viewerGroup`) | role **viewer**: a customer who only sees the item list and the customer item page of items in stock (no storage, serial numbers or staff names; request by mail to the org's contact address). Wins over every other group |
 | none of the above | the `defaultTenant` from the map, if one is set |
 
 **To add an organisation:**

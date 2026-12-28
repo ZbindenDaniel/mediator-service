@@ -56,6 +56,17 @@ function ItemRoute() {
   return itemId ? <ItemDetail itemId={itemId} /> : <div>Missing item</div>;
 }
 
+// Customers' links (/items/:id, as in their purchase requests) open the list with the item beside it;
+// the detail itself is the panel's (Layout).
+function CustomerItemRoute() {
+  const { itemId } = useParams();
+  const { setEntity } = usePanelContext();
+  useEffect(() => {
+    if (itemId) setEntity('item', itemId);
+  }, [itemId, setEntity]);
+  return <ItemListPage />;
+}
+
 function ItemEditRoute() {
   const { itemId } = useParams();
   return itemId ? <ItemEdit itemId={itemId} /> : <div>Missing item</div>;
@@ -73,7 +84,7 @@ export function AppRoutes() {
     return (
       <Routes>
         <Route path="/items" element={<ItemListPage />} />
-        <Route path="/items/:itemId" element={<ItemRoute />} />
+        <Route path="/items/:itemId" element={<CustomerItemRoute />} />
         <Route path="*" element={<Navigate to="/items" replace />} />
       </Routes>
     );

@@ -5,6 +5,7 @@ import { ensureUser } from './user';
 import type { QualityScoreChild } from '../../../models/quality-score';
 
 export type { PartsTreeNode, PartsTreeSlot };
+export { groupSlotsBySteps } from '../../../models/parts-tree';
 
 /**
  * What a slot row shows. `assessed`/`open` = a part item is in the device (with/without its own
@@ -62,23 +63,6 @@ export function isSlotDone(slot: PartsTreeSlot): boolean {
 export function isSlotOpenable(slot: PartsTreeSlot): boolean {
   const state = slotState(slot);
   return state === 'unknown' || state === 'present' || state === 'open' || state === 'assessed';
-}
-
-export interface GroupedSlots {
-  key: string;
-  label: string;
-  slots: PartsTreeSlot[];
-}
-
-/** Slots in work-step order; slots without a (known) step go into "Weitere Teile" at the end. */
-export function groupSlotsBySteps(node: PartsTreeNode): GroupedSlots[] {
-  if (!node.assembly) return [];
-  const { steps, slots } = node.assembly;
-  const known = new Set(steps.map((s) => s.key));
-  const groups: GroupedSlots[] = steps.map((s) => ({ key: s.key, label: s.label, slots: slots.filter((sl) => sl.part.step === s.key) }));
-  const rest = slots.filter((sl) => !sl.part.step || !known.has(sl.part.step));
-  if (rest.length > 0) groups.push({ key: '__rest', label: steps.length > 0 ? 'Weitere Teile' : 'Teile', slots: rest });
-  return groups.filter((g) => g.slots.length > 0);
 }
 
 export function findNode(root: PartsTreeNode, itemUUID: string): PartsTreeNode | null {

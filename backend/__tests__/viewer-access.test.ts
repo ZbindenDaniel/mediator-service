@@ -8,16 +8,21 @@ const check = (method: string, path: string, key: string | null) => refuseViewer
 describe('refuseViewerRequest', () => {
   it('lets customers read the list and an item in stock', async () => {
     expect(await check('GET', '/api/items', 'list-items')).toBeNull();
-    expect(await check('GET', '/api/items/I-1', 'save-item')).toBeNull();
+    expect(await check('GET', '/api/customer/items/I-1', 'customer-item')).toBeNull();
     expect(await check('GET', '/media/a/b.jpg', null)).toBeNull();
     expect(await check('GET', '/items/I-1', null)).toBeNull(); // the page itself (app shell)
     expect(await check('GET', '/bundle.js', null)).toBeNull();
   });
 
-  it('answers 404 for items that are not in stock, on every item route', async () => {
-    expect(await check('GET', '/api/items/I-2', 'save-item')).toBe(404);
-    expect(await check('GET', '/api/item/I-2/attachments', 'item-attachments')).toBe(404);
-    expect(await check('GET', '/external-docs/wipe/I-2/report.pdf', null)).toBe(404);
+  it('keeps the staff detail and test reports closed: they name serial numbers, storage and staff', async () => {
+    expect(await check('GET', '/api/items/I-1', 'save-item')).toBe(403);
+    expect(await check('GET', '/api/items/I-1/parts-tree', 'parts-tree')).toBe(403);
+    expect(await check('GET', '/api/item/I-1/attachments', 'item-attachments')).toBe(403);
+    expect(await check('GET', '/external-docs/wipe/I-1/report.pdf', null)).toBe(403);
+  });
+
+  it('answers 404 for items that are not in stock', async () => {
+    expect(await check('GET', '/api/customer/items/I-2', 'customer-item')).toBe(404);
   });
 
   it('refuses every write, also on otherwise readable routes', async () => {
@@ -35,8 +40,8 @@ describe('refuseViewerRequest', () => {
   });
 
   it('treats a malformed item id as unknown', async () => {
-    expect(viewerItemId('/api/items/%E0%A4%A')).toBe('');
-    expect(await check('GET', '/api/items/%E0%A4%A', 'save-item')).toBe(404);
+    expect(viewerItemId('/api/customer/items/%E0%A4%A')).toBe('');
+    expect(await check('GET', '/api/customer/items/%E0%A4%A', 'customer-item')).toBe(404);
   });
 });
 

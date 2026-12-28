@@ -388,7 +388,7 @@ const isSelected = groupItemIds.length > 0 && groupItemIds.every((itemId) => sel
                   ? () => setEntity('box', shelfId)
                   : null;
             const cells: Record<ItemListColumnKey, React.ReactNode> = {
-              price: price ? `${price.max > price.min ? 'ab ' : ''}${price.min.toFixed(2)}` : '—',
+              price: price ? `${price.max > price.min ? 'ab ' : ''}${price.min.toFixed(2)}` : (isViewer ? 'auf Anfrage' : '—'),
               image: (representative?.ImageNames || representative?.Grafikname) ? '✓' : '—',
               box: boxId ? (
                 <button type="button" className="link-btn" onClick={(e) => { e.stopPropagation(); setEntity('box', boxId); }}>

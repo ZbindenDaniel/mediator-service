@@ -17,6 +17,7 @@ interface ItemRow {
   Artikel_Nummer: string | null;
   BoxID: string | null;
   TenantId: string | null;
+  Auf_Lager: number | string | null;
   QualityId: number | null;
   QualityScoreMin: number | null;
   QualityScoreMax: number | null;
@@ -40,7 +41,7 @@ const num = (v: unknown): number | null => (v === null || v === undefined || v =
 
 async function buildNode(itemUUID: string, fallbackLabel: string, depth: number): Promise<PartsTreeNode | null> {
   const row = await queryOne<ItemRow>(
-    `SELECT i."ItemUUID", i."Artikel_Nummer", i."BoxID", i."TenantId", i."QualityId", i."QualityScoreMin", i."QualityScoreMax",
+    `SELECT i."ItemUUID", i."Artikel_Nummer", i."BoxID", i."TenantId", i."Auf_Lager", i."QualityId", i."QualityScoreMin", i."QualityScoreMax",
             i."Quality", r."Artikelbeschreibung", r."Kurzbeschreibung", qa.responses
        FROM items i
        LEFT JOIN item_refs r ON r."Artikel_Nummer" = NULLIF(i."Artikel_Nummer", '')
@@ -51,6 +52,7 @@ async function buildNode(itemUUID: string, fallbackLabel: string, depth: number)
   if (!row) return null;
   const subCategory = await resolveEffectiveSubCategory(itemUUID);
   const contract = subCategory !== null ? getAssemblyContract(subCategory) : null;
+  const answers = parseAnswers(row.responses);
   const node: PartsTreeNode = {
     itemUUID: row.ItemUUID,
     artikelNummer: row.Artikel_Nummer || null,
@@ -58,6 +60,10 @@ async function buildNode(itemUUID: string, fallbackLabel: string, depth: number)
     subCategory,
     // Another org's box id is hidden like in redactItemRow, but stays non-null: null means "still in the device".
     boxId: row.BoxID && !canSeePrivate(currentIdentity(), row.TenantId) ? tenantDisplayName(ownerOf(row.TenantId)) : row.BoxID || null,
+    inStock: Number(row.Auf_Lager ?? 0) > 0,
+    // Ids of the shared part questions (the catalogue's quality/group-210.json).
+    condition: answers.part_condition?.trim() || null,
+    partNumber: answers.part_fru?.trim() || null,
     assessed: row.QualityId !== null,
     scoreMin: num(row.QualityScoreMin),
     scoreMax: num(row.QualityScoreMax),
@@ -66,7 +72,6 @@ async function buildNode(itemUUID: string, fallbackLabel: string, depth: number)
   };
   if (!contract || depth >= MAX_DEPTH) return node;
 
-  const answers = parseAnswers(row.responses);
   const links = await query<{ ChildItemUUID: string; SlotKey: string | null }>(
     `SELECT "ChildItemUUID", "SlotKey" FROM item_relations
       WHERE "ParentItemUUID" = $1 AND "RelationType" = 'Zerlegt_aus' ORDER BY "CreatedAt"`,

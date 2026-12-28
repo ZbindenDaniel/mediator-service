@@ -4,6 +4,7 @@ import { AGENTIC_RUN_STATUSES, type AgenticRunStatus } from '../../models/agenti
 import { groupItemsForResponse } from '../lib/itemGrouping';
 import { currentIdentity } from '../lib/ownership';
 import { isViewer } from '../lib/viewer-access';
+import { customerListRow } from '../lib/customer-item';
 import { getPricingConfig, instancePriceFields } from '../lib/pricing';
 import { defineHttpAction } from './index';
 
@@ -98,7 +99,8 @@ const action = defineHttpAction({
       }
       const filters = parseItemListFilters(_req);
       // References have no stock; customers only see what is there. (Instances are in-stock only anyway.)
-      if (isViewer(currentIdentity())) filters.entityFilter = 'instances';
+      const forCustomer = isViewer(currentIdentity());
+      if (forCustomer) filters.entityFilter = 'instances';
       const searchTerm = filters.searchTerm ? `%${filters.searchTerm.toLowerCase()}%` : null;
       const subcategoryFilter = filters.subcategoryFilter
         ? `%${filters.subcategoryFilter.toLowerCase()}%`
@@ -116,7 +118,8 @@ const action = defineHttpAction({
         filters.entityFilter === 'references' ? [] : await ctx.listItemsWithFilters(bindings);
       // The price of this unit (by condition), same as on the detail page; not the as-new base price.
       const pricing = getPricingConfig();
-      const instanceItems = instanceRows.map((row: Record<string, unknown>) => ({ ...row, ...instancePriceFields(row, pricing) }));
+      const instanceItems = instanceRows.map((row: Record<string, unknown>) => ({ ...row, ...instancePriceFields(row, pricing) }))
+        .map((row: Record<string, unknown>) => (forCustomer ? customerListRow(row) : row));
       const referenceItems =
         filters.entityFilter === 'instances' ? [] : await ctx.listItemReferencesWithFilters(bindings);
       const items = [...instanceItems, ...referenceItems];

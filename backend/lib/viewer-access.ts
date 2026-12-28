@@ -4,24 +4,20 @@ import { queryOne } from '../db-client';
 // What the read-only customer login (role `viewer`) may reach: item list + item detail of items in
 // stock. An allowlist, so a new endpoint is closed to customers until someone adds it here.
 const VIEWER_ACTION_KEYS = new Set([
-  'whoami', 'app-config', 'taxonomy', 'contracts', 'org-info',
-  'list-items', 'save-item', 'item-attachments', 'item-external-docs'
+  'whoami', 'app-config', 'taxonomy', 'list-items', 'customer-item'
 ]);
 
-// The path segment naming the item, on the routes above and on served external documents.
-const ITEM_PATH_RES = [/^\/api\/items?\/([^/]+)/, /^\/external-docs\/[^/]+\/([^/]+)/];
+// The path segment naming the item on the item detail route.
+const ITEM_PATH_RE = /^\/api\/customer\/items\/([^/]+)/;
 
 export function isViewer(identity: RequestIdentity | null | undefined): boolean {
   return identity?.role === 'viewer';
 }
 
 export function viewerItemId(pathname: string): string | null {
-  for (const re of ITEM_PATH_RES) {
-    const match = re.exec(pathname);
-    if (!match) continue;
-    try { return decodeURIComponent(match[1]); } catch { return ''; }
-  }
-  return null;
+  const match = ITEM_PATH_RE.exec(pathname);
+  if (!match) return null;
+  try { return decodeURIComponent(match[1]); } catch { return ''; }
 }
 
 async function isInStock(itemId: string): Promise<boolean> {
@@ -41,7 +37,8 @@ export async function refuseViewerRequest(
   inStock: (itemId: string) => Promise<boolean> = isInStock
 ): Promise<403 | 404 | null> {
   if (method !== 'GET' && method !== 'HEAD') return 403;
-  if (pathname.startsWith('/prints/')) return 403;
+  // External documents are test and wipe reports: they name serial numbers and staff.
+  if (pathname.startsWith('/prints/') || pathname.startsWith('/external-docs/')) return 403;
   if (pathname.startsWith('/api/') && !(actionKey && VIEWER_ACTION_KEYS.has(actionKey))) return 403;
   const itemId = viewerItemId(pathname);
   // 404, not 403: an item that is gone should not reveal that it existed.
