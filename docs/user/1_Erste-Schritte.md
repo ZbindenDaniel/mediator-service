@@ -140,9 +140,11 @@ Drucke anschliessend das Label (Tab **Vorrat** → **Label drucken**).
 2. **Enter** drücken oder auf die **Lupe** klicken.
 3. Treffer anklicken.
 
-Bei Artikeln durchsucht das Feld: **Artikelnummer**, **Artikelbeschreibung**, **Suchbegriff**, **Kurzbeschreibung**, **Referenz-Spezifikationen**, **Hersteller**, **Seriennummer**, **MAC-Adresse**, **EAN**, **ItemUUID** und **Box-ID**. Die Spezifikationen des einzelnen Exemplars (Tab **Vorrat**) werden hier nicht durchsucht.
+Bei Artikeln durchsucht das Feld: **Artikelnummer**, **Artikelbeschreibung**, **Suchbegriff**, **Kurzbeschreibung**, **Referenz-Spezifikationen**, **Hersteller**, **Seriennummer**, **MAC-Adresse**, **EAN**, **ItemUUID**, **Box-ID** und die **Teilenummern** der Einzelteile. Die Spezifikationen des einzelnen Exemplars (Tab **Vorrat**) werden hier nicht durchsucht.
 
 Bei Behältern und Regalen durchsucht es **Box-ID** und **Name**. Für Standort-ID oder Regalname nimm die **Behälterliste**.
+
+**Teilenummer suchen:** Du findest das Gerät, in dem das Teil steckt, mit dem Hinweis **Teil** und der Nummer. Ist das Teil schon ausgebaut, findest du das Teil selbst. Teile, die als nicht vorhanden erfasst sind, werden nicht gefunden.
 
 Gross-/Kleinschreibung spielt keine Rolle. Mehrere Wörter werden einzeln gesucht, die Reihenfolge ist egal. Gibt es keinen genauen Treffer, zeigt die Suche ähnliche Artikel. Prüf vor dem Öffnen die Artikelnummer bzw. Box-ID.
 
@@ -164,7 +166,7 @@ Die ID muss vollständig sein. Für Teile einer ID nimm die Behälterliste, die 
 2. Im Feld **Suche** Begriff eingeben → **Enter**. Feld leeren zeigt wieder alle Artikel.
 3. Weitere Filter: **Behälter**, **Unterkategorie**. Unter **Weitere Filter**: **Qualität**, **Ki-Status**, **Bilder**, **Preis** (Alle / Ohne Preis / Mit Preis) u. a.
 
-Das Feld **Suche** findet Artikel, in denen jedes eingegebene Wort vorkommt, in beliebiger Reihenfolge. Akzente und Umlaute werden ignoriert. Beispiel: `7490 dell` findet ein Dell Latitude 7490. Durchsucht werden Beschreibung, Kurzbeschreibung, Hersteller, Artikelnummer, ItemUUID, Seriennummer, EAN, Suchbegriff, Langtext und die Spezifikationen des Exemplars. MAC-Adressen findest du nur über das Suchfeld oben.
+Das Feld **Suche** findet Artikel, in denen jedes eingegebene Wort vorkommt, in beliebiger Reihenfolge. Akzente und Umlaute werden ignoriert. Beispiel: `7490 dell` findet ein Dell Latitude 7490. Durchsucht werden Beschreibung, Kurzbeschreibung, Hersteller, Artikelnummer, ItemUUID, Seriennummer, EAN, Suchbegriff, Langtext, die Spezifikationen des Exemplars und die Teilenummern seiner Einzelteile. MAC-Adressen findest du nur über das Suchfeld oben.
 
 Beim Sortieren nach **Preis** stehen Artikel ohne Preis am Ende. Filter und Sortierung verwenden den Basispreis.
 

@@ -99,6 +99,13 @@ describe('search action', () => {
     expect(body.relaxed).toBe(false);
   });
 
+  it.each(['', '&deepSearch=true'])('binds one value per placeholder in the item query%s', async (deep) => {
+    await action.handle(createRequest(`/api/search?term=t480%2001av431${deep}`), createMockResponse().res, {});
+    const [sql, params] = mockQuery.mock.calls[0];
+    expect(sql).toContain('part_numbers');
+    expect(Math.max(...[...sql.matchAll(/\$(\d+)/g)].map((m) => Number(m[1])))).toBe(params.length);
+  });
+
   // The 50 % token rule lives in JS now (SQL only requires one hit) so that a term nobody
   // clears still yields the best weaker matches instead of an empty list.
   describe('token threshold relaxation', () => {

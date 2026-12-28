@@ -13,6 +13,7 @@ import { PUBLIC_ORIGIN } from '../config';
 import { defineHttpAction } from './index';
 import { ItemEinheit, normalizeItemEinheit } from '../../models';
 import { writeScopeParams } from '../lib/ownership';
+import { PART_NUMBERS_CTE } from '../lib/part-numbers';
 import { redactItemRows } from '../lib/redaction';
 
 function normalize(value: unknown): string {
@@ -305,7 +306,8 @@ type ItemFieldScores = {
     | 'BoxID'
     | 'SerialNumber'
     | 'MacAddress'
-    | 'EAN';
+    | 'EAN'
+    | 'PartNumbers';
 };
 
 // TODO(search-typing): Revisit search score input types if new search fields are introduced.
@@ -323,6 +325,7 @@ interface SearchScoreItem {
   SerialNumber?: SearchScoreField;
   MacAddress?: SearchScoreField;
   EAN?: SearchScoreField;
+  PartNumbers?: string[] | null;
 }
 
 interface SearchScoreReference {
@@ -399,7 +402,12 @@ function scoreItem(
       { fieldName: 'BoxID', value: item?.BoxID },
       { fieldName: 'SerialNumber', value: item?.SerialNumber },
       { fieldName: 'MacAddress', value: item?.MacAddress },
-      { fieldName: 'EAN', value: item?.EAN }
+      { fieldName: 'EAN', value: item?.EAN },
+      {
+        fieldName: 'PartNumbers',
+        value: item?.PartNumbers?.join(' '),
+        exactMatchValue: item?.PartNumbers?.find((number) => normalize(number) === normalizedTerm)
+      }
     ]
   );
 
@@ -835,8 +843,8 @@ const action = defineHttpAction({
 
       const likeItem = (t: string): string[] => {
         const p = `%${t}%`;
-        // 6 base fields + 2 deep-only (Kurzbeschreibung, Langtext) + 3 identifier fields (SerialNumber, MacAddress, EAN)
-        return deepSearch ? [p, p, p, p, p, p, p, p, p, p, p] : [p, p, p, p, p, p, p, p, p];
+        // 6 base fields + 2 deep-only (Kurzbeschreibung, Langtext) + 4 identifier fields (SerialNumber, MacAddress, EAN, PartNumbers)
+        return new Array<string>(deepSearch ? 12 : 10).fill(p);
       };
       const likeBox = (t: string) => {
         const p = `%${t}%`;
@@ -863,6 +871,7 @@ const action = defineHttpAction({
       OR lower(COALESCE(i."SerialNumber", '')) LIKE ?
       OR lower(COALESCE(i."MacAddress", ''))   LIKE ?
       OR lower(COALESCE(r."EAN", ''))          LIKE ?
+      OR lower(array_to_string(pn."PartNumbers", ' ')) LIKE ?
     ) THEN 1 ELSE 0 END
   `).join(" + ");
 
@@ -879,10 +888,12 @@ const action = defineHttpAction({
       OR lower(COALESCE(i."SerialNumber", '')) = ?
       OR lower(COALESCE(i."MacAddress", ''))   = ?
       OR lower(COALESCE(r."EAN", ''))          = ?
+      OR ? = ANY(lower(pn."PartNumbers"::text)::text[])
     ) THEN 1 ELSE 0 END
   `;
 
         itemSql = `
+    WITH RECURSIVE ${PART_NUMBERS_CTE}
     SELECT *
     FROM (
       SELECT
@@ -917,6 +928,7 @@ const action = defineHttpAction({
         i."MacAddress",
         r."EAN",
         i."TenantId",
+        pn."PartNumbers",
         (${itemTokenPresenceTerms}) AS token_hits,
         ${itemExactMatchExpr} AS exact_match,
         CASE
@@ -926,6 +938,7 @@ const action = defineHttpAction({
       FROM items i
       LEFT JOIN boxes b ON i."BoxID" = b."BoxID"
       LEFT JOIN item_refs r ON i."Artikel_Nummer" = r."Artikel_Nummer"
+      LEFT JOIN part_numbers pn ON pn."ItemUUID" = i."ItemUUID"
       -- Another org's box id must not find its contents (tenancy §2a).
       CROSS JOIN LATERAL (
         SELECT CASE WHEN ? OR COALESCE(i."TenantId", ?) = ? THEN i."BoxID" END AS "VisibleBoxID"
@@ -936,10 +949,8 @@ const action = defineHttpAction({
     LIMIT ?
   `;
 
-        // 6 base fields + 2 deep-only + 3 identifier fields (SerialNumber, MacAddress, EAN)
-        itemExactParams = deepSearch
-          ? [normalized, normalized, normalized, normalized, normalized, normalized, normalized, normalized, normalized, normalized, normalized]
-          : [normalized, normalized, normalized, normalized, normalized, normalized, normalized, normalized, normalized];
+        // One per field, same count as likeItem.
+        itemExactParams = new Array<string>(deepSearch ? 12 : 10).fill(normalized);
 
         itemParams = [
           // token_hits params

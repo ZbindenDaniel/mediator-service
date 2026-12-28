@@ -6443,6 +6443,15 @@ details[open] > .ptree__step::before {
 
 // Customer view (role viewer): the purchase request above the item tabs (PurchaseRequestButton.tsx).
 /* Sits in the detail panel's column above the tab bar, outside .panel-tab-body, so it brings its own gutter. */
+/* Why a device is a search hit: the number of a part inside it. */
+.part-hit {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 /* Item detail for customers (CustomerItemDetail). Lives in the narrow detail panel and on phones. */
 .customer-item {
     display: flex;

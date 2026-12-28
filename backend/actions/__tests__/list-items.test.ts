@@ -1,5 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import action from '../list-items';
+import { loadPartNumbers } from '../../lib/part-numbers';
+
+jest.mock('../../lib/part-numbers', () => ({ loadPartNumbers: jest.fn(async () => new Map()) }));
 
 function createMockResponse() {
   let statusCode: number | undefined;
@@ -67,6 +70,23 @@ describe('list-items action', () => {
         representativeItemId: 'I-ABC-0001'
       })
     );
+  });
+
+  it('adds the numbers of the parts inside a device, and still lists it when they fail to load', async () => {
+    const ctx = {
+      listItemsWithFilters: jest.fn(async () => [{ ItemUUID: 'I-1', Artikel_Nummer: '1' }, { ItemUUID: 'I-2', Artikel_Nummer: '2' }]),
+      listItemReferencesWithFilters: jest.fn(async () => [])
+    };
+    const load = async () => {
+      const { res, getStatus, getBody } = createMockResponse();
+      await action.handle(createRequest('/api/items'), res, ctx);
+      expect(getStatus()).toBe(200);
+      return getBody().items.map((i: any) => i.PartNumbers);
+    };
+    (loadPartNumbers as jest.Mock).mockResolvedValueOnce(new Map([['I-1', ['01AV431']]]));
+    expect(await load()).toEqual([['01AV431'], undefined]);
+    (loadPartNumbers as jest.Mock).mockRejectedValueOnce(new Error('db'));
+    expect(await load()).toEqual([undefined, undefined]);
   });
 
   it('passes multiple agenticStatus params through as an array', async () => {

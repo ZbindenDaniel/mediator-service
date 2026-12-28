@@ -41,6 +41,7 @@ function itemSearchFields(item: Item): string[] {
     item.EAN,
     item.Suchbegriff
   ], out);
+  collectValues(item.PartNumbers, out);
   // Langtext/InstanceSpecs arrive as objects or as raw text; raw text is searchable as is.
   collectValues(item.Langtext, out);
   collectValues(item.InstanceSpecs, out);
@@ -49,6 +50,18 @@ function itemSearchFields(item: Item): string[] {
 
 export function buildSearchHaystack(items: Item[]): string {
   return normalizeSearchText(items.flatMap(itemSearchFields).join('\n'));
+}
+
+/**
+ * Part numbers of the item that a search word matched, to say why a device is a hit. Words under
+ * three characters are ignored: "14" sits in many numbers and explains nothing.
+ */
+export function matchingPartNumbers(item: Pick<Item, 'PartNumbers'>, tokens: string[]): string[] {
+  const words = tokens.filter((token) => token.length >= 3);
+  return (item.PartNumbers ?? []).filter((number) => {
+    const text = normalizeSearchText(number);
+    return words.some((word) => text.includes(word));
+  });
 }
 
 export function matchesSearchTokens(haystack: string, tokens: string[]): boolean {

@@ -1476,6 +1476,7 @@ export default function ItemListPage() {
         onToggleItem={handleToggleItem}
         selectedItemIds={selectedIds}
         someVisibleSelected={someVisibleSelected}
+        searchTerm={searchTerm}
         sortKey={sortKey}
         sortDirection={sortDirection}
         onSort={handleHeaderSort}

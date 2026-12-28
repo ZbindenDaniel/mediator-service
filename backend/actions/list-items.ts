@@ -5,6 +5,7 @@ import { groupItemsForResponse } from '../lib/itemGrouping';
 import { currentIdentity } from '../lib/ownership';
 import { isViewer } from '../lib/viewer-access';
 import { customerListRow } from '../lib/customer-item';
+import { loadPartNumbers } from '../lib/part-numbers';
 import { getPricingConfig, instancePriceFields } from '../lib/pricing';
 import { defineHttpAction } from './index';
 
@@ -118,7 +119,16 @@ const action = defineHttpAction({
         filters.entityFilter === 'references' ? [] : await ctx.listItemsWithFilters(bindings);
       // The price of this unit (by condition), same as on the detail page; not the as-new base price.
       const pricing = getPricingConfig();
-      const instanceItems = instanceRows.map((row: Record<string, unknown>) => ({ ...row, ...instancePriceFields(row, pricing) }))
+      // Only extends the search, so a failure here must not cost the list.
+      const partNumbers = instanceRows.length === 0 ? new Map<string, string[]>() : await loadPartNumbers().catch((err) => {
+        console.error('[list-items] Failed to load part numbers; searching without them', err);
+        return new Map<string, string[]>();
+      });
+      const instanceItems = instanceRows
+        .map((row: Record<string, unknown>) => {
+          const numbers = partNumbers.get(String(row.ItemUUID));
+          return { ...row, ...instancePriceFields(row, pricing), ...(numbers ? { PartNumbers: numbers } : {}) };
+        })
         .map((row: Record<string, unknown>) => (forCustomer ? customerListRow(row) : row));
       const referenceItems =
         filters.entityFilter === 'instances' ? [] : await ctx.listItemReferencesWithFilters(bindings);
