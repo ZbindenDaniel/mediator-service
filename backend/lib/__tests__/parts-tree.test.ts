@@ -21,6 +21,7 @@ jest.mock('../../contracts/registry', () => ({
 }));
 
 import { buildPartsTree } from '../parts-tree';
+import { runWithIdentity } from '../ownership';
 
 describe('buildPartsTree', () => {
   it('lists every slot with its stored answer and nests linked parts with their own slots', async () => {
@@ -34,6 +35,21 @@ describe('buildPartsTree', () => {
     expect(display.items[0]).toMatchObject({ itemUUID: 'D', label: 'Displayassembly', assessed: false, subCategory: 2101 });
     expect(display.items[0].assembly!.slots.map((s) => s.part.key)).toEqual(['webcam']);
     expect(display.items[0].assembly!.steps).toEqual([]);
+  });
+
+  it("hides a removed part's box from other orgs and customers, but keeps it removed", async () => {
+    items.D = { ...items.D, BoxID: 'B-1', TenantId: 'acme' };
+    const boxFor = (tenant: string | null, role: 'normal' | 'viewer') => runWithIdentity(
+      { authenticated: true, username: 'u', groups: [], tenant, role },
+      async () => (await buildPartsTree('L'))!.assembly!.slots[0].items[0].boxId
+    );
+    try {
+      expect(await boxFor('acme', 'normal')).toBe('B-1');
+      expect(await boxFor('other', 'normal')).toBe('acme');
+      expect(await boxFor(null, 'viewer')).toBe('acme');
+    } finally {
+      items.D = { ...items.D, BoxID: null };
+    }
   });
 
   it('returns null for an unknown item', async () => {

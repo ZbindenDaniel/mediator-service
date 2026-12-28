@@ -5,6 +5,8 @@
 import { query, queryOne } from '../db-client';
 import { getAssemblyContract } from '../contracts/registry';
 import { resolveEffectiveSubCategory } from './quality-score';
+import { canSeePrivate, currentIdentity, ownerOf } from './ownership';
+import { tenantDisplayName } from './redaction';
 import type { PartsTreeNode, PartsTreeSlot } from '../../models/parts-tree';
 
 // Assembly trees are a handful of levels deep; the bound only guards against corrupt relation loops.
@@ -14,6 +16,7 @@ interface ItemRow {
   ItemUUID: string;
   Artikel_Nummer: string | null;
   BoxID: string | null;
+  TenantId: string | null;
   QualityId: number | null;
   QualityScoreMin: number | null;
   QualityScoreMax: number | null;
@@ -37,7 +40,7 @@ const num = (v: unknown): number | null => (v === null || v === undefined || v =
 
 async function buildNode(itemUUID: string, fallbackLabel: string, depth: number): Promise<PartsTreeNode | null> {
   const row = await queryOne<ItemRow>(
-    `SELECT i."ItemUUID", i."Artikel_Nummer", i."BoxID", i."QualityId", i."QualityScoreMin", i."QualityScoreMax",
+    `SELECT i."ItemUUID", i."Artikel_Nummer", i."BoxID", i."TenantId", i."QualityId", i."QualityScoreMin", i."QualityScoreMax",
             i."Quality", r."Artikelbeschreibung", r."Kurzbeschreibung", qa.responses
        FROM items i
        LEFT JOIN item_refs r ON r."Artikel_Nummer" = NULLIF(i."Artikel_Nummer", '')
@@ -53,7 +56,8 @@ async function buildNode(itemUUID: string, fallbackLabel: string, depth: number)
     artikelNummer: row.Artikel_Nummer || null,
     label: row.Kurzbeschreibung || row.Artikelbeschreibung || fallbackLabel,
     subCategory,
-    boxId: row.BoxID || null,
+    // Another org's box id is hidden like in redactItemRow, but stays non-null: null means "still in the device".
+    boxId: row.BoxID && !canSeePrivate(currentIdentity(), row.TenantId) ? tenantDisplayName(ownerOf(row.TenantId)) : row.BoxID || null,
     assessed: row.QualityId !== null,
     scoreMin: num(row.QualityScoreMin),
     scoreMax: num(row.QualityScoreMax),

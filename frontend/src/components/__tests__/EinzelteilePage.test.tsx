@@ -109,6 +109,18 @@ describe('Einzelteile page', () => {
     expect(review.body.answers).toEqual({ part_condition: 'Gut' });
   });
 
+  it('shows the stored note again and sends it back on the next save', async () => {
+    const fetchMock = (global as any).fetch as jest.Mock;
+    const base = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => (url === '/api/items/L1/quality-review' && !init
+      ? { ok: true, status: 200, json: async () => ({ responses: {}, notes: 'Kratzer am Deckel' }) }
+      : base(url, init)));
+    renderPage();
+    expect(await screen.findByDisplayValue('Kratzer am Deckel')).toBeTruthy();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Speichern' })); });
+    expect(calls.find((c) => c.url === '/api/items/L1/quality-review' && c.method === 'POST')!.body.notes).toBe('Kratzer am Deckel');
+  });
+
   describe('with an assessed battery in the device', () => {
     const battery = (answer: string | null) => {
       tree.assembly.slots[0] = {

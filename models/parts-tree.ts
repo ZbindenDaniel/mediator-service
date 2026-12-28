@@ -11,7 +11,7 @@ export interface PartsTreeNode {
   label: string;
   /** Effective subcategory (the slot's target for an article-less part). */
   subCategory: number | null;
-  /** Set once the part is out of the device (in a box). */
+  /** Set once the part is out of the device (in a box); for another org's part the owner's name instead. */
   boxId: string | null;
   /** The item has an assessment of its own. */
   assessed: boolean;

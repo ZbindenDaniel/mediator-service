@@ -4,6 +4,10 @@ Covers: documentation updates, CLAUDE.md/OVERVIEW.md changes, environment config
 
 ---
 
+## 1130. ✅ The org's admin group alone counts as membership
+**Why:** Feedback from et.zuerich.repair: items recorded by a member of revamp-it's admin group belonged to Zürich.Repair. `resolveIdentity` matched orgs by the user group only, so someone in just the admin group got `defaultTenant`, and the wrong owner was stamped on everything they created. The admin group now matches too, after the user groups, so a user-group match still decides first. Preferred over documenting "put admins in both groups", because the mistake is silent and ownership is never changed later.
+**Deferred:** not confirmed against the live groups (check `/api/whoami` as that user). Rows already stamped with the wrong org need a one-off correction (todo).
+
 ## 1127. ✅ `npm run docker:publish`: build the image and push it to the Gitea registry
 **Why:** A laptop release meant typing the long image name and version twice (deployment.md §2). `docker:build`, `docker:push` and `docker:publish` (both) wrap those same commands. The tag comes from `version` in `package.json`, so it can't drift from the version the app was built with. Plain npm scripts instead of a Node wrapper: it's two commands.
 **Deferred:** No `latest` tag (hosts pin a version in `MEDIATOR_IMAGE`), no check for a dirty tree or an already published version, no native Windows shell support. The CI workflow keeps its own registry host and tags.

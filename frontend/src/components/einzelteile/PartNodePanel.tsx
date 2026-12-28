@@ -50,6 +50,7 @@ export default function PartNodePanel({ tree, selected, canEdit, refresh, onSele
   const integrated = (home?.slot ?? slot)?.answer === SLOT_INTEGRATED;
 
   const [initialAnswers, setInitialAnswers] = useState<Record<string, string> | null>(node ? null : {});
+  const [initialNotes, setInitialNotes] = useState<string | null>(null);
   const [justSaved] = useState(() => lastSavedKey === draftKey);
   useEffect(() => { if (justSaved) lastSavedKey = null; }, [justSaved]);
   const [saving, setSaving] = useState(false);
@@ -62,7 +63,12 @@ export default function PartNodePanel({ tree, selected, canEdit, refresh, onSele
     let cancelled = false;
     fetch(`/api/items/${encodeURIComponent(node.itemUUID)}/quality-review`)
       .then((res) => (res.ok ? res.json() : { responses: {} }))
-      .then((data: { responses?: Record<string, string> }) => { if (!cancelled) setInitialAnswers(data.responses ?? {}); })
+      .then((data: { responses?: Record<string, string>; notes?: string | null }) => {
+        if (cancelled) return;
+        // Notes first: the form mounts once the answers are set and reads its initial values only then.
+        setInitialNotes(data.notes ?? null);
+        setInitialAnswers(data.responses ?? {});
+      })
       .catch(() => { if (!cancelled) setInitialAnswers({}); });
     return () => { cancelled = true; };
     // Only on (re)mount: the page remounts this panel per node and tree revision.
@@ -151,6 +157,7 @@ export default function PartNodePanel({ tree, selected, canEdit, refresh, onSele
           parts={node ? scoreChildrenOf(node) : undefined}
           draftKey={draftKey}
           initialAnswers={initialAnswers}
+          initialNotes={initialNotes}
           questionScope="none"
           heading={null}
           submitLabel={saving ? 'Speichert…' : 'Speichern'}

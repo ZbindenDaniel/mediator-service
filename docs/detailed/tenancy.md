@@ -67,7 +67,7 @@ Resolution logic (`resolveIdentity`), per request:
 | No `X-authentik-username` header | `defaultTenant` (may be `null`) | `null` (unauthenticated) |
 | In `viewerGroup` (checked first, wins over every other group) | `null` | `viewer` |
 | In `platformAdminGroup` | matched / default | `platform-admin` |
-| In a tenant's `superGroup` | that tenant | `super` |
+| In a tenant's `superGroup` (with or without its `group`) | that tenant | `super` |
 | In a tenant's `group` | that tenant | `normal` |
 | Authenticated but no group matches | `defaultTenant` | `normal` if a tenant resolved, else `null` |
 

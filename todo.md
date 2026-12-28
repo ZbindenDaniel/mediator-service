@@ -18,6 +18,10 @@
 ---
 
 ## Priority 1 — Bugs & Active Work
+0u2. **Correct wrongly owned items on zuerich.repair (docs-infra #1130).** Items recorded by revamp-it admins may carry Zürich.Repair as `TenantId`. Confirm with `/api/whoami` as that user, decide which items move, then fix `TenantId` on the devices **and** their parts, relations and articles (`ContributedByTenant`) once.
+
+0u3. **zuerich.repair feedback (2026-12-28), still open:** customer detail view instead of the staff tabs for role `viewer` (read-only parts list with Zustand, hides n. v., owner as "Anbieter"); search by part number returning the device; Einzelteile tree: presence chips stay on recorded parts (what "fehlt" does then is undecided), Zustand instead of grade/%, toggle for n. v., honour `required`; port counts per type; explain in the UI that a box goes on a shelf, not on a site. Catalogue content (erfassung-configs): "Abdeckung 1–3" + "Zugang zu …", "Display", "Anderes siehe Anmerkungen", step "6 Extras", "Weitere Bezeichnungen" on laptops.
+
 0v. **Deploy the installation-files move (docs-infra #1119).** Both hosts need `./branding` from their erfassung-configs branch next to the compose files *before* the first deploy of this version, else they get the neutral landing page and no login images. zuerich.repair: pull the `zuerich-repair` branch (new catalogue, `catalogue/features.json` with `inventory: false`, branding, landing routing), then `docker compose up -d`. revamp: put `branding/` from the `revamp` branch into the deploy dir, then deploy; recreate `authentik-server authentik-worker` once if the login images are missing.
 
 0w. **Auto "Prüfen" for the review backlog (follow-up to agentic #1110).** Validate-only now settles clear items and escalates unclear ones, but only when someone clicks "Prüfen". Letting the self-heal sweep (`AUTO_REVIEW`) do this for non-stale review items needs a **persisted** per-item attempt counter (e.g. `AutoFixAttempts`, max 1–2), since the in-memory cooldown resets on restart and an item whose sources lack the data would loop. Items at the cap = "really needs a person" and could be listed separately in the review UI.

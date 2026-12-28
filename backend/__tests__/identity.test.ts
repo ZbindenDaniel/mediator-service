@@ -30,6 +30,14 @@ describe('resolveIdentity', () => {
     expect(id).toMatchObject({ tenant: 'revamp', role: 'super' });
   });
 
+  it('makes a member of only the admin group an admin of that org, not of the default one', () => {
+    const map = { ...MAP, defaultTenant: 'acme' };
+    const id = resolveIdentity(req({ 'x-authentik-username': 'carol', 'x-authentik-groups': 'tenant-revamp-admin' }), map);
+    expect(id).toMatchObject({ tenant: 'revamp', role: 'super' });
+    const admin = resolveIdentity(req({ 'x-authentik-username': 'root', 'x-authentik-groups': 'mediator-admin|tenant-revamp-admin' }), map);
+    expect(admin).toMatchObject({ tenant: 'revamp', role: 'platform-admin' });
+  });
+
   it('resolves a platform admin regardless of tenant groups', () => {
     const id = resolveIdentity(req({ 'x-authentik-username': 'root', 'x-authentik-groups': 'mediator-admin|tenant-acme' }), MAP);
     expect(id.role).toBe('platform-admin');

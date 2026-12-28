@@ -35,6 +35,8 @@ interface QualityReviewStepProps {
   subCategory?: number;
   layout?: 'page' | 'embedded';
   initialAnswers?: Record<string, string>;
+  /** The stored note. Saving sends the field as shown, so leaving this out would erase the note. */
+  initialNotes?: string | null;
   disabled?: boolean;
   /**
    * The item's parts (slot, in device, stored range): the preview includes them, and device
@@ -268,6 +270,7 @@ export default function QualityReviewStep({
   subCategory,
   layout,
   initialAnswers,
+  initialNotes,
   disabled,
   parts,
   draftKey,
@@ -304,7 +307,7 @@ export default function QualityReviewStep({
   // A stored draft wins over the saved answers: it is newer (unsaved work from this browser).
   const restoredDraft = useMemo(() => (draftKey ? readQualityDraft(draftKey) : null), [draftKey]);
   const [answers, setAnswers] = useState<Record<string, string>>(restoredDraft?.answers ?? initialAnswers ?? {});
-  const [notes, setNotesState] = useState(restoredDraft?.notes ?? '');
+  const [notes, setNotesState] = useState(restoredDraft?.notes ?? initialNotes ?? '');
   const [touched, setTouched] = useState(false);
   const [draftRestored, setDraftRestored] = useState(!!restoredDraft);
 
@@ -321,7 +324,7 @@ export default function QualityReviewStep({
   const discardDraft = () => {
     if (draftKey) clearQualityDraft(draftKey);
     setAnswers(initialAnswers ?? {});
-    setNotesState('');
+    setNotesState(initialNotes ?? '');
     setTouched(false);
     setDraftRestored(false);
   };

@@ -998,6 +998,8 @@ const action = defineHttpAction({
             JOIN items i ON i."ItemUUID" = ir."ChildItemUUID"
             LEFT JOIN item_refs r ON r."Artikel_Nummer" = i."Artikel_Nummer"
             WHERE ir."ParentItemUUID" = $1
+              -- Slot parts are shown in the device's Einzelteile tree; without an article they'd be bare ids here.
+              AND NOT (ir."RelationType" = 'Zerlegt_aus' AND ir."SlotKey" IS NOT NULL)
             ORDER BY ir."CreatedAt"
           `, [resolvedItemId]);
 

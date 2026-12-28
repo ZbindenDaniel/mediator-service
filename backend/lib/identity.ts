@@ -136,7 +136,11 @@ export function resolveIdentity(
     return { authenticated: true, username, groups, tenant: null, role: 'viewer' };
   }
   const isPlatformAdmin = groups.includes(map.platformAdminGroup);
-  const matched = map.tenants.find((t) => groups.includes(t.group)) ?? null;
+  // The admin group alone also makes a member: otherwise an org admin missing from the user group
+  // silently lands in defaultTenant and stamps their items with the wrong owner.
+  const matched = map.tenants.find((t) => groups.includes(t.group))
+    ?? map.tenants.find((t) => t.superGroup && groups.includes(t.superGroup))
+    ?? null;
   const tenant = matched?.id ?? map.defaultTenant;
   let role: Role | null;
   if (isPlatformAdmin) role = 'platform-admin';
