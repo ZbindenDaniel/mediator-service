@@ -51,6 +51,14 @@ export function isSlotMissingAnswer(answer: string | undefined): boolean {
   return answer === 'false' || answer === SLOT_MISSING;
 }
 
+/**
+ * The part is not in the device although a record of it may still be linked: marking a recorded part
+ * "fehlt" keeps its record (decision 2026-12-28), so the presence answer decides, not the record.
+ */
+export function isSlotGoneAnswer(answer: string | null | undefined): boolean {
+  return isSlotMissingAnswer(answer ?? undefined) || answer === SLOT_NOT_APPLICABLE;
+}
+
 export function isSlotExcludedAnswer(answer: string | undefined): boolean {
   return answer === SLOT_NOT_APPLICABLE || answer === SLOT_INTEGRATED;
 }

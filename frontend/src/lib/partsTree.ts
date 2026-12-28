@@ -1,10 +1,11 @@
 import type { PartsTreeNode, PartsTreeSlot } from '../../../models/parts-tree';
 import type { AssemblyPart } from '../../../models/assembly-contract';
-import { SLOT_PRESENCE_VALUES, isSlotExcludedAnswer, isSlotMissingAnswer } from '../../../models/assembly-contract';
+import { SLOT_PRESENCE_VALUES, SLOT_PRESENT, isSlotExcludedAnswer, isSlotGoneAnswer, isSlotMissingAnswer } from '../../../models/assembly-contract';
 import { ensureUser } from './user';
 import type { QualityScoreChild } from '../../../models/quality-score';
 
 export type { PartsTreeNode, PartsTreeSlot };
+export { groupSlotsBySteps } from '../../../models/parts-tree';
 
 /**
  * What a slot row shows. `assessed`/`open` = a part item is in the device (with/without its own
@@ -26,17 +27,20 @@ export function parseNodeRef(raw: string | null, rootId: string): NodeRef {
   return i > 0 ? { parentUUID: raw.slice(0, i), slotKey: raw.slice(i + 1) } : { itemUUID: raw };
 }
 
-/** The answer as shown: stored, else the contract's display-only default. */
+/** The answer as shown: stored, else implied by a recorded part, else the contract's display-only default. */
 export function effectiveAnswer(slot: PartsTreeSlot): { value: string | null; isDefault: boolean } {
   if (slot.answer !== null && slot.answer !== '') return { value: slot.answer, isDefault: false };
+  if (slot.items.some((n) => !n.boxId)) return { value: slot.part.question?.type === 'boolean' ? 'true' : SLOT_PRESENT, isDefault: true };
   if (slot.part.default) return { value: slot.part.default, isDefault: true };
   return { value: null, isDefault: false };
 }
 
 export function slotState(slot: PartsTreeSlot): SlotState {
+  if (slot.items.length > 0 && slot.items.every((n) => n.boxId)) return 'removed';
+  // "fehlt"/"n. v." win over a part's record, which is kept for when it was a misclick.
+  if (isSlotGoneAnswer(slot.answer)) return isSlotMissingAnswer(slot.answer!) ? 'missing' : 'notApplicable';
   const inDevice = slot.items.filter((n) => !n.boxId);
   if (inDevice.length > 0) return inDevice.every((n) => n.assessed) ? 'assessed' : 'open';
-  if (slot.items.length > 0) return 'removed';
   const { value } = effectiveAnswer(slot);
   if (value === null) return 'unknown';
   if (isSlotMissingAnswer(value)) return 'missing';
@@ -53,6 +57,14 @@ export function isPresenceQuestion(part: AssemblyPart): boolean {
   return q.type === 'select' && q.values.every((v) => (SLOT_PRESENCE_VALUES as readonly string[]).includes(v));
 }
 
+/**
+ * A part recorded with an article is listed as its own item. Marking it "fehlt" here changes only
+ * the device, so the row says that the article is still in stock.
+ */
+export function isPartListed(slot: PartsTreeSlot): boolean {
+  return slot.items.some((n) => !n.boxId && !!n.artikelNummer && n.inStock);
+}
+
 /** A step counts as done when every slot in it has an answer (a contract default counts). */
 export function isSlotDone(slot: PartsTreeSlot): boolean {
   return slotState(slot) !== 'unknown';
@@ -62,23 +74,6 @@ export function isSlotDone(slot: PartsTreeSlot): boolean {
 export function isSlotOpenable(slot: PartsTreeSlot): boolean {
   const state = slotState(slot);
   return state === 'unknown' || state === 'present' || state === 'open' || state === 'assessed';
-}
-
-export interface GroupedSlots {
-  key: string;
-  label: string;
-  slots: PartsTreeSlot[];
-}
-
-/** Slots in work-step order; slots without a (known) step go into "Weitere Teile" at the end. */
-export function groupSlotsBySteps(node: PartsTreeNode): GroupedSlots[] {
-  if (!node.assembly) return [];
-  const { steps, slots } = node.assembly;
-  const known = new Set(steps.map((s) => s.key));
-  const groups: GroupedSlots[] = steps.map((s) => ({ key: s.key, label: s.label, slots: slots.filter((sl) => sl.part.step === s.key) }));
-  const rest = slots.filter((sl) => !sl.part.step || !known.has(sl.part.step));
-  if (rest.length > 0) groups.push({ key: '__rest', label: steps.length > 0 ? 'Weitere Teile' : 'Teile', slots: rest });
-  return groups.filter((g) => g.slots.length > 0);
 }
 
 export function findNode(root: PartsTreeNode, itemUUID: string): PartsTreeNode | null {

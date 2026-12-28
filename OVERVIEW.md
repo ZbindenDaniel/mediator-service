@@ -37,13 +37,13 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 
 ## Recent changes (last 10)
 
+1133. ✅ Einzelteile: da/fehlt/n. v./fest stay on recorded parts ("fehlt" keeps the record), Zustand shown instead of grade, n. v. can be hidden, Zustand required → [item-lifecycle]
+1132. ✅ Searching a part number finds the device the part is in (list and header search) and names the part → [item-lifecycle]
+1131. ✅ Customers get their own item page (photos, price, provider, single parts to ask for) instead of the staff tabs, from its own trimmed endpoint → [ui]
+1130. ✅ Being only in an org's admin group makes you a member of that org (was: silently the default org, items stamped with the wrong owner) → [docs-infra]
+1129. ✅ Zubehör no longer lists the device's own parts as bare IDs; the parts tree hides other orgs' box IDs → [item-lifecycle]
+1128. ✅ Assessment notes ("Anmerkungen") are shown again and no longer erased by the next save → [item-lifecycle]
 1127. ✅ `npm run docker:publish` builds the image and pushes it to the Gitea registry, tagged with the package version → [docs-infra]
 1126. ✅ Unkatalogisiert: photo from a live webcam (laptop + USB webcam, phones), camera picker remembered per browser → [storage]
 1125. ✅ Stubs are now unkatalogisiert boxes (U- prefix): text + photo + label in one step, shelve via scan-in, search by contents, resolve = delete; move-box no longer wipes box notes → [storage]
 1124. ✅ Unkatalogisiert (ex-Fundsachen) nav icon: truck instead of gift (header + help pages) → [ui]
-1123. ✅ Customer "Kaufanfrage per E-Mail" button gets the panel's gutter (sat flush against the right edge) → [ui]
-1122. ✅ Guest access without an account: drag-the-part mini-game + proof of work on the landing page logs customers in as shared viewer `gast` (opt-in `GUEST_ACCESS_SECRET`) → [ui]
-1121. ✅ Customer view: "Kaufanfrage per E-Mail" on the item, header search, quality/images/price filters; "Vorschlag offen" only with AI → [ui]
-1120. ✅ Ladder pricing: a person's past approval counts even after self-heal re-ran the item to auto_approved (ladders were empty) → [agentic]
-1119. ✅ Installation files out of the image: catalogue, feature manifest, landing page, logos now live per installation in erfassung-configs (`BRANDING_DIR`) → [docs-infra]
-1118. ✅ Stats API integration guide for external apps: fetching, caching, errors, CO₂ wording, recipes → [ui]

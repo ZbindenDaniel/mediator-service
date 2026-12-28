@@ -77,7 +77,7 @@ quality  = certain / total  …  possible / total            e.g. "60–85 %"
   them with its own `states`. An answer with no value ("Ungetestet", "?") counts as *not checked*.
   `null` means "doesn't apply" (left out entirely).
 - **Parts** count with their own range: a webcam assessed at 50–90 % in a slot of weight 3 adds 1.5–2.7.
-  A part taken out of the device, or answered "Nicht vorhanden", counts 0. A slot **nobody has looked at
+  A part taken out of the device, or answered "Nicht vorhanden" (even if its record is still there), counts 0. A slot **nobody has looked at
   yet** — unanswered, or "Vorhanden" without an assessed part — is **left out**, like "Nicht vorgesehen" and
   "Fest verbaut". So a device graded at creation keeps its grade while it is taken apart; each assessed
   part only adds detail. (An unanswered *question* still counts as not checked, as in the table.)

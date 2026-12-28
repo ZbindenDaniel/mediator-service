@@ -72,13 +72,15 @@ export default function ItemInstanceTab({
   onQualityReviewDone,
 }: Props) {
   const [existingAnswers, setExistingAnswers] = useState<Record<string, string>>({});
+  const [existingNotes, setExistingNotes] = useState<string | null>(null);
 
   async function handleOpenQualityReview() {
     try {
       const res = await fetch(`/api/items/${encodeURIComponent(item.ItemUUID)}/quality-review`);
       if (res.ok) {
-        const data = await res.json() as { responses?: Record<string, string> };
+        const data = await res.json() as { responses?: Record<string, string>; notes?: string | null };
         setExistingAnswers(data.responses ?? {});
+        setExistingNotes(data.notes ?? null);
       }
     } catch {
       setExistingAnswers({});
@@ -259,6 +261,7 @@ export default function ItemInstanceTab({
           onDone={onQualityReviewDone}
           onCancel={onQualityReviewDone}
           initialAnswers={existingAnswers}
+          initialNotes={existingNotes}
         />
       )}
 

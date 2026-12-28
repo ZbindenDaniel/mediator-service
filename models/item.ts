@@ -84,6 +84,8 @@ export interface ItemInstance {
   InstancePriceSource?: InstancePriceSource;
   // Subcategory the item is assessed with: the reference's, else the slot it sits in (article-less parts).
   EffectiveSubCategory?: number | null;
+  // Numbers of the parts inside this device, or its own once removed; sent by the list and the search.
+  PartNumbers?: string[] | null;
   // Owning tenant for private-logistics isolation (docs/PLANNING_TENANCY.md Phase 2). Nullable:
   // legacy rows and single-tenant deployments leave it null; stamped on create from ctx.tenant.
   TenantId?: string | null;

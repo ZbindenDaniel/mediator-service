@@ -14,6 +14,7 @@ interface Props {
   onDone: () => void;
   onCancel: () => void;
   initialAnswers?: Record<string, string>;
+  initialNotes?: string | null;
 }
 
 async function postQualityReview(itemId: string, actor: string, result: QualityReviewResult, subCategory: number | null): Promise<string | null> {
@@ -32,7 +33,7 @@ async function postQualityReview(itemId: string, actor: string, result: QualityR
   return (data as { error?: string }).error ?? `Fehler ${res.status}`;
 }
 
-export default function QualityReviewModal({ itemId, subCategory, onDone, onCancel, initialAnswers }: Props) {
+export default function QualityReviewModal({ itemId, subCategory, onDone, onCancel, initialAnswers, initialNotes }: Props) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -73,6 +74,7 @@ export default function QualityReviewModal({ itemId, subCategory, onDone, onCanc
           onSkip={onCancel}
           layout="embedded"
           initialAnswers={initialAnswers}
+          initialNotes={initialNotes}
           disabled={saving}
         />
         {saving && <p className="muted" style={{ margin: '0.5rem 1rem' }}>Wird gespeichert…</p>}

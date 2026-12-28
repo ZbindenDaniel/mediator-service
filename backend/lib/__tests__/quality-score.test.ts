@@ -138,6 +138,20 @@ describe('backend quality score', () => {
     expect(byId.get('C-display')).toMatchObject({ QualityScoreMin: 0, QualityScoreMax: 0 });
   });
 
+  it.each([['Nicht vorhanden', 0], ['Nicht vorgesehen', null]])('a recorded part marked %s keeps its record but no longer lifts the parent', async (answer, expected) => {
+    const { db, byId } = makeDb(
+      [
+        { ItemUUID: 'L', Artikel_Nummer: '100', BoxID: 'B1', QualityId: 1, TenantId: 'orgA', QualityScoreMin: null, QualityScoreMax: null },
+        { ItemUUID: 'C-display', Artikel_Nummer: null, BoxID: null, QualityId: null, TenantId: 'orgA', QualityScoreMin: 1, QualityScoreMax: 1 }
+      ],
+      [{ ParentItemUUID: 'L', ChildItemUUID: 'C-display', SlotKey: 'display' }],
+      { '100': 9201 },
+      { 1: { part_display: answer } }
+    );
+    expect((await computeItemQualityScore('L', db))?.max ?? null).toBe(expected);
+    expect(byId.get('C-display')).toMatchObject({ QualityScoreMin: 1, QualityScoreMax: 1 });
+  });
+
   it('stops at a tenant boundary', async () => {
     const { db, byId } = tree('OK', null, 'orgB');
     await recomputeQualityScoreUpward('C-webcam', {}, db);

@@ -1,5 +1,11 @@
 import type { PricingConfig } from './pricing';
 
+/** The questions every part shares (the catalogue's quality/group-210.json); the app reads them by id. */
+export const PART_CONDITION_QUESTION = 'part_condition' as const;
+export const PART_NUMBER_QUESTION = 'part_fru' as const;
+/** Spec field the part number is saved under: by that question, on an article, or typed by hand. */
+export const PART_NUMBER_SPEC = 'FRU' as const;
+
 export type QualityQuestionType = 'select' | 'boolean' | 'text' | 'multi';
 
 /** Makes a question conditionally visible based on another question's answer. */

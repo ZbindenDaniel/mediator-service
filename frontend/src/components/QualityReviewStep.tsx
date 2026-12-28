@@ -35,6 +35,8 @@ interface QualityReviewStepProps {
   subCategory?: number;
   layout?: 'page' | 'embedded';
   initialAnswers?: Record<string, string>;
+  /** The stored note. Saving sends the field as shown, so leaving this out would erase the note. */
+  initialNotes?: string | null;
   disabled?: boolean;
   /**
    * The item's parts (slot, in device, stored range): the preview includes them, and device
@@ -49,6 +51,8 @@ interface QualityReviewStepProps {
   heading?: string | null;
   /** `create` = the device check at creation: only the slots in the contract's askOnCreate. */
   questionScope?: AssemblyQuestionScope;
+  /** Questions that must be answered before saving, if this item asks them. Default: none, all can be skipped. */
+  requiredQuestionIds?: string[];
 }
 
 // Stable empty default for callers without parts.
@@ -268,6 +272,7 @@ export default function QualityReviewStep({
   subCategory,
   layout,
   initialAnswers,
+  initialNotes,
   disabled,
   parts,
   draftKey,
@@ -275,6 +280,7 @@ export default function QualityReviewStep({
   skipLabel = 'Überspringen',
   heading = 'Qualitätsbewertung',
   questionScope = 'all',
+  requiredQuestionIds,
 }: QualityReviewStepProps) {
   const [contracts, setContracts] = useState<{ general: QualityContract | null; assembly: QualityContract | null; subCat: QualityContract | null; assemblyRaw: AssemblyContract | null }>({
     general: null,
@@ -304,7 +310,7 @@ export default function QualityReviewStep({
   // A stored draft wins over the saved answers: it is newer (unsaved work from this browser).
   const restoredDraft = useMemo(() => (draftKey ? readQualityDraft(draftKey) : null), [draftKey]);
   const [answers, setAnswers] = useState<Record<string, string>>(restoredDraft?.answers ?? initialAnswers ?? {});
-  const [notes, setNotesState] = useState(restoredDraft?.notes ?? '');
+  const [notes, setNotesState] = useState(restoredDraft?.notes ?? initialNotes ?? '');
   const [touched, setTouched] = useState(false);
   const [draftRestored, setDraftRestored] = useState(!!restoredDraft);
 
@@ -321,7 +327,7 @@ export default function QualityReviewStep({
   const discardDraft = () => {
     if (draftKey) clearQualityDraft(draftKey);
     setAnswers(initialAnswers ?? {});
-    setNotesState('');
+    setNotesState(initialNotes ?? '');
     setTouched(false);
     setDraftRestored(false);
   };
@@ -362,8 +368,11 @@ export default function QualityReviewStep({
   // What the item will show: pessimistic grade, or "?" when the range is too wide to mean anything (U4).
   const displayGrade = gradeFromRange(scoreRange, gradingFrom(activeContracts));
   const aiPriority = deriveAiPriorityFromAssessment(qualityValue);
-  // All questions are optional — users may skip any they don't know (e.g. RAM on a laptop).
-  const canSubmit = true;
+  // Questions are optional — users may skip any they don't know (e.g. RAM on a laptop) — except the
+  // ones the caller requires. A locked question can't be answered, so it never blocks.
+  const missingRequired = questions.filter((q) => requiredQuestionIds?.includes(q.id)
+    && !locked.has(q.id) && isQuestionVisible(q, answers) && !answers[q.id]?.trim());
+  const canSubmit = missingRequired.length === 0;
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -384,9 +393,11 @@ export default function QualityReviewStep({
     });
   };
 
-  const generalQuestions = general?.questions ?? [];
-  const assemblyQuestions = assembly?.questions ?? [];
-  const subCatQuestions = subCat?.questions ?? [];
+  const withRequired = (contract: QualityContract | null) => (contract?.questions ?? [])
+    .map((q) => (requiredQuestionIds?.includes(q.id) ? { ...q, required: true } : q));
+  const generalQuestions = withRequired(general);
+  const assemblyQuestions = withRequired(assembly);
+  const subCatQuestions = withRequired(subCat);
 
   if (contractsLoading) {
     return (
@@ -493,6 +504,10 @@ export default function QualityReviewStep({
               </span>
             )}
           </div>
+        )}
+
+        {!canSubmit && (
+          <p className="muted" role="status">Zum Speichern bitte noch angeben: {missingRequired.map((q) => q.question.replace(/\?$/, '')).join(', ')}.</p>
         )}
 
         <div className="item-create__step-actions">

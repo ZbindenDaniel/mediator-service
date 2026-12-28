@@ -4,6 +4,7 @@ import { GoBookmark, GoBookmarkFill } from 'react-icons/go';
 import { AGENTIC_RUN_STATUS_NOT_STARTED } from '../../../models';
 import type { Item } from '../../../models';
 import LocationTag from './LocationTag';
+import { matchingPartNumbers, tokenizeSearch } from '../lib/itemSearch';
 import { openOrgInfo } from '../lib/orgInfo';
 import { usePanelContext } from '../context/PanelContext';
 import { useUserMarks } from '../context/UserMarksContext';
@@ -43,6 +44,8 @@ interface Props {
   allVisibleSelected: boolean;
   someVisibleSelected: boolean;
   onSelect?: (id: string) => void;
+  /** The active list search, to name the part that made a device a hit. */
+  searchTerm?: string;
   sortKey?: ItemListSortKey;
   sortDirection?: 'asc' | 'desc';
   onSort?: (key: ItemListSortKey) => void;
@@ -148,8 +151,10 @@ export default function ItemList({
   sortKey,
   sortDirection,
   onSort,
-  visibleColumns
+  visibleColumns,
+  searchTerm = ''
 }: Props) {
+  const searchTokens = useMemo(() => tokenizeSearch(searchTerm), [searchTerm]);
   const features = useFeatures();
   const { isViewer } = useIdentity();
   const { categories } = useTaxonomy();
@@ -317,10 +322,14 @@ const isSelected = groupItemIds.length > 0 && groupItemIds.every((itemId) => sel
             const representativeLabel = representative?.Artikelbeschreibung?.trim() || group.summary.Artikel_Nummer || 'Artikelgruppe';
             const checkboxLabel = `Artikelgruppe ${representativeLabel} auswählen`;
             const rowLabel = `Details für ${representativeLabel} öffnen`;
+            // A row can hold several units: a part number leads to the one that has the part.
+            const partHit = searchTokens.length > 0
+              ? group.items.find((it) => matchingPartNumbers(it, searchTokens).length > 0)
+              : undefined;
             let rowNavigationIdentifier: string | null = null;
             let rowNavigationIdentifierType: 'itemUUID' | 'artikelNummer' | null = null;
             try {
-              const itemUUID = group.summary.representativeItemId?.trim() || representative?.ItemUUID?.trim() || '';
+              const itemUUID = partHit?.ItemUUID || group.summary.representativeItemId?.trim() || representative?.ItemUUID?.trim() || '';
               const artikelNummer = group.summary.Artikel_Nummer?.trim() || representative?.Artikel_Nummer?.trim() || '';
               if (itemUUID) {
                 rowNavigationIdentifier = itemUUID;
@@ -388,7 +397,7 @@ const isSelected = groupItemIds.length > 0 && groupItemIds.every((itemId) => sel
                   ? () => setEntity('box', shelfId)
                   : null;
             const cells: Record<ItemListColumnKey, React.ReactNode> = {
-              price: price ? `${price.max > price.min ? 'ab ' : ''}${price.min.toFixed(2)}` : '—',
+              price: price ? `${price.max > price.min ? 'ab ' : ''}${price.min.toFixed(2)}` : (isViewer ? 'auf Anfrage' : '—'),
               image: (representative?.ImageNames || representative?.Grafikname) ? '✓' : '—',
               box: boxId ? (
                 <button type="button" className="link-btn" onClick={(e) => { e.stopPropagation(); setEntity('box', boxId); }}>
@@ -493,7 +502,10 @@ const isSelected = groupItemIds.length > 0 && groupItemIds.every((itemId) => sel
                   )}
                 </td>}
                 <td className="col-number">{group.summary.Artikel_Nummer?.trim() || representative?.Artikel_Nummer?.trim() || '—'}</td>
-                <td className="col-desc">{representative?.Artikelbeschreibung ?? '—'}</td>
+                <td className="col-desc">
+                  {representative?.Artikelbeschreibung ?? '—'}
+                  {partHit && <span className="part-hit">Teil {matchingPartNumbers(partHit, searchTokens).join(', ')}</span>}
+                </td>
                 {shownColumns.map((key) => (
                   <td key={key} className={COLUMN_LAYOUT[key].className}>{cells[key]}</td>
                 ))}

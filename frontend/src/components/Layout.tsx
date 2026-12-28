@@ -4,6 +4,7 @@ import Header from './Header';
 import { usePanelContext } from '../context/PanelContext';
 import { BulkSelectionProvider, useBulkSelection } from '../context/BulkSelectionContext';
 import ItemDetail from './ItemDetail';
+import CustomerItemDetail from './CustomerItemDetail';
 import BoxDetail from './BoxDetail';
 import ItemCreate from './ItemCreate';
 import MultiItemSummary from './MultiItemSummary';
@@ -106,7 +107,9 @@ export default function Layout({ children }: { children: ReactNode }) {
                   {hasMultiSelection ? (
                     <MultiItemDetailPanel />
                   ) : entityType === 'item' && entityId ? (
-                    <ItemDetail key={`${entityId}-${loadRevision}`} itemId={entityId} />
+                    isViewer
+                      ? <CustomerItemDetail key={`${entityId}-${loadRevision}`} itemId={entityId} />
+                      : <ItemDetail key={`${entityId}-${loadRevision}`} itemId={entityId} />
                   ) : entityType === 'box' && entityId && !isViewer ? (
                     <BoxDetail key={`${entityId}-${loadRevision}`} boxId={entityId} />
                   ) : (

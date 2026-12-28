@@ -12,6 +12,7 @@ import { logError } from '../utils/logger';
 import { usePanelContext } from '../context/PanelContext';
 import type { Item } from '../../../models';
 import QrScanButton from './QrScanButton';
+import { matchingPartNumbers, tokenizeSearch } from '../lib/itemSearch';
 import HeaderLogo from './HeaderLogo';
 
 type SearchResult =
@@ -41,6 +42,7 @@ export default function Header() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const identity = useIdentity();
   // Without a login (Basic Auth) the admin page keeps its own password gate, so the link stays.
+  const partHits = (item: Item) => matchingPartNumbers(item, tokenizeSearch(searchQuery));
   const showAdminLink = !identity.authenticated || identity.isPlatformAdmin;
   const [navOpen, setNavOpen] = useState(false);
   const navRef = useRef<HTMLDivElement | null>(null);
@@ -268,7 +270,9 @@ export default function Header() {
                       onClick={() => handleResultClick(result)}
                     >
                       <span className="header-search__result-pill">{result.item.Artikel_Nummer || '—'}</span>
-                      <span className="header-search__result-desc">{result.item.Artikelbeschreibung || ''}</span>
+                      <span className="header-search__result-desc">{result.item.Artikelbeschreibung || ''}
+                        {partHits(result.item).length > 0 && <span className="part-hit">Teil {partHits(result.item).join(', ')}</span>}
+                      </span>
                     </button>
                   ) : (
                     <button

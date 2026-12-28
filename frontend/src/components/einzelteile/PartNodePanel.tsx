@@ -19,7 +19,8 @@ import {
   scoreChildrenOf,
   slotOf,
 } from '../../lib/partsTree';
-import { SLOT_INTEGRATED, SLOT_PRESENT } from '../../../../models/assembly-contract';
+import { SLOT_INTEGRATED, SLOT_NOT_APPLICABLE, SLOT_PRESENT, isSlotGoneAnswer } from '../../../../models/assembly-contract';
+import { PART_CONDITION_QUESTION, PART_NUMBER_QUESTION } from '../../../../models/quality-contract';
 import { formatQualityScoreRange } from '../../../../models/quality-score';
 
 // Right panel of the Einzelteile page: the selected node's own condition (Zustand) — only its own
@@ -35,6 +36,9 @@ interface Props {
   onSelect: (ref: NodeRef) => void;
 }
 
+// A part without a Zustand tells nobody anything (feedback 2026-12): it can't be saved without one.
+const REQUIRED_FOR_PARTS = [PART_CONDITION_QUESTION];
+
 // Survives the remount after a save (the page remounts this panel per tree revision).
 let lastSavedKey: string | null = null;
 
@@ -49,7 +53,10 @@ export default function PartNodePanel({ tree, selected, canEdit, refresh, onSele
   // Built-in parts are assessed like any part but can never leave the device.
   const integrated = (home?.slot ?? slot)?.answer === SLOT_INTEGRATED;
 
+  const gone = isSlotGoneAnswer(home?.slot.answer);
+
   const [initialAnswers, setInitialAnswers] = useState<Record<string, string> | null>(node ? null : {});
+  const [initialNotes, setInitialNotes] = useState<string | null>(null);
   const [justSaved] = useState(() => lastSavedKey === draftKey);
   useEffect(() => { if (justSaved) lastSavedKey = null; }, [justSaved]);
   const [saving, setSaving] = useState(false);
@@ -62,7 +69,12 @@ export default function PartNodePanel({ tree, selected, canEdit, refresh, onSele
     let cancelled = false;
     fetch(`/api/items/${encodeURIComponent(node.itemUUID)}/quality-review`)
       .then((res) => (res.ok ? res.json() : { responses: {} }))
-      .then((data: { responses?: Record<string, string> }) => { if (!cancelled) setInitialAnswers(data.responses ?? {}); })
+      .then((data: { responses?: Record<string, string>; notes?: string | null }) => {
+        if (cancelled) return;
+        // Notes first: the form mounts once the answers are set and reads its initial values only then.
+        setInitialNotes(data.notes ?? null);
+        setInitialAnswers(data.responses ?? {});
+      })
       .catch(() => { if (!cancelled) setInitialAnswers({}); });
     return () => { cancelled = true; };
     // Only on (re)mount: the page remounts this panel per node and tree revision.
@@ -139,6 +151,12 @@ export default function PartNodePanel({ tree, selected, canEdit, refresh, onSele
         {justSaved && <p className="part-node__saved" role="status">✓ Gespeichert</p>}
       </div>
 
+      {gone && (
+        <p className="muted">
+          Als „{home!.slot.answer === SLOT_NOT_APPLICABLE ? 'nicht vorgesehen' : 'fehlt'}“ markiert. Die Angaben bleiben gespeichert; links „✓ da“ holt das Teil zurück.
+        </p>
+      )}
+
       {error && <p className="ptree__error" role="alert">{error}</p>}
 
       {!canEdit ? (
@@ -151,7 +169,9 @@ export default function PartNodePanel({ tree, selected, canEdit, refresh, onSele
           parts={node ? scoreChildrenOf(node) : undefined}
           draftKey={draftKey}
           initialAnswers={initialAnswers}
+          initialNotes={initialNotes}
           questionScope="none"
+          requiredQuestionIds={isRoot ? undefined : REQUIRED_FOR_PARTS}
           heading={null}
           submitLabel={saving ? 'Speichert…' : 'Speichern'}
           layout="embedded"
@@ -163,7 +183,7 @@ export default function PartNodePanel({ tree, selected, canEdit, refresh, onSele
       {/* After the answers loaded: the removal form takes the part's FRU from them once. */}
       {canEdit && !isRoot && initialAnswers !== null && (
         <div className="part-node__actions">
-          {inDevice && !integrated && <button type="button" className="btn" onClick={() => setShowRelocate((v) => !v)}>Entnehmen…</button>}
+          {inDevice && !integrated && !gone && <button type="button" className="btn" onClick={() => setShowRelocate((v) => !v)}>Entnehmen…</button>}
           {inDevice && <button type="button" className="btn btn--secondary" onClick={() => void handleDetach()}>Lösen</button>}
           {inDevice && integrated && <span className="muted">fest verbaut — kann nicht entnommen werden</span>}
           {!node && slot && parentNode && (
@@ -179,7 +199,7 @@ export default function PartNodePanel({ tree, selected, canEdit, refresh, onSele
           partLabel={home.slot.part.label}
           deviceLabel={tree.label}
           targetSubcategory={home.slot.part.targetSubcategory}
-          fru={initialAnswers?.part_fru ?? null}
+          fru={initialAnswers?.[PART_NUMBER_QUESTION] ?? node.partNumber}
           onDone={async () => { setShowRelocate(false); await refresh(); }}
           onCancel={() => setShowRelocate(false)}
         />

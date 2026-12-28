@@ -1,15 +1,15 @@
 import React, { useState } from 'react';
 import QualityBadge from '../QualityBadge';
 import type { PartsTreeNode, PartsTreeSlot, NodeRef, SlotState } from '../../lib/partsTree';
-import { effectiveAnswer, groupSlotsBySteps, isPresenceQuestion, isSlotDone, nodeRefKey, saveSlotAnswers, slotState } from '../../lib/partsTree';
+import { effectiveAnswer, groupSlotsBySteps, isPartListed, isPresenceQuestion, isSlotDone, nodeRefKey, saveSlotAnswers, slotState } from '../../lib/partsTree';
 import { formatQualityScoreRange } from '../../../../models/quality-score';
 import { SLOT_INTEGRATED } from '../../../../models/assembly-contract';
 import type { QualityQuestion } from '../../../../models/quality-contract';
 
 // Left side of the Einzelteile page: the device as the root of a tree, its work steps as branches,
 // the parts as leaves (sub-assemblies branch again). Presence is answered right in the row (saved per
-// click); clicking a name opens that node's condition on the right. A slot with a part item in it takes
-// its state from the item, so its presence cannot be set to contradict an existing part.
+// click); clicking a name opens that node's condition on the right. A recorded part can be marked
+// "fehlt" or "n. v." too: its record stays, the answer decides.
 
 interface Props {
   tree: PartsTreeNode;
@@ -25,6 +25,7 @@ interface RowContext {
   onSelect: (ref: NodeRef) => void;
   onChanged: () => void;
   setError: (msg: string | null) => void;
+  hideNotApplicable: boolean;
 }
 
 const CHIP_LABELS: Record<string, string> = {
@@ -51,12 +52,20 @@ function rangeOf(node: PartsTreeNode): string | null {
   return node.scoreMin !== null && node.scoreMax !== null ? formatQualityScoreRange({ min: node.scoreMin, max: node.scoreMax }) : null;
 }
 
+/** What a recorded part shows on the right: its Zustand says more than a grade and a percentage. */
+function partStatus(node: PartsTreeNode): string {
+  const text = node.condition ?? (node.assessed ? 'Zustand nicht angegeben' : 'nicht bewertet');
+  // Sold straight from the device: customers no longer see it, so say why it still sits here.
+  return node.inStock === false ? `${text} · ausgebucht` : text;
+}
+
 function slotStatus(slot: PartsTreeSlot): string {
   const state = slotState(slot);
   if (state === 'removed') {
     const box = slot.items.find((n) => n.boxId)?.boxId;
     return box ? `entnommen · ${box}` : 'entnommen';
   }
+  if ((state === 'missing' || state === 'notApplicable') && isPartListed(slot)) return `${STATE_LABELS[state]} · Artikel noch an Lager`;
   return STATE_LABELS[state];
 }
 
@@ -106,7 +115,6 @@ function SlotRow({ node, slot, ctx }: { node: PartsTreeNode; slot: PartsTreeSlot
   const state = slotState(slot);
   const inDevice = slot.items.filter((n) => !n.boxId);
   const removed = slot.items.filter((n) => n.boxId);
-  const hasItem = slot.items.length > 0;
   const { value, isDefault } = effectiveAnswer(slot);
 
   const save = async (questionId: string, answer: string) => {
@@ -126,10 +134,14 @@ function SlotRow({ node, slot, ctx }: { node: PartsTreeNode; slot: PartsTreeSlot
   const item = inDevice[0] ?? removed[0] ?? null;
   const ownRef: NodeRef = item ? { itemUUID: item.itemUUID } : { parentUUID: node.itemUUID, slotKey: part.key };
   // Built-in parts are assessed as their own (non-removable) record, so they stay selectable.
-  const selectable = state !== 'missing' && state !== 'notApplicable';
+  // A part marked missing stays open to look at as long as its record exists.
+  const gone = state === 'missing' || state === 'notApplicable';
+  const selectable = !gone || inDevice.length > 0;
   const builtIn = slot.answer === SLOT_INTEGRATED;
   const extraInstances = part.multipleAllowed ? inDevice.slice(1) : [];
-  const children = inDevice.filter((child) => child.assembly);
+  // One answer covers the whole slot: with several parts in it, or one in a box, it can't say which.
+  const showPresence = !isPresenceQuestion(part) || (removed.length === 0 && (inDevice.length <= 1 || gone));
+  const children = gone ? [] : inDevice.filter((child) => child.assembly);
 
   return (
     <li className={`ptree__item ptree__item--${state}`}>
@@ -139,9 +151,8 @@ function SlotRow({ node, slot, ctx }: { node: PartsTreeNode; slot: PartsTreeSlot
           {item && <span className="ptree__id">{item.itemUUID}</span>}
         </button>
         <span className="ptree__controls">
-          {builtIn && hasItem && <span className="ptree__tag">▣ fest verbaut</span>}
-          {part.question && !(hasItem && isPresenceQuestion(part)) && (
-            // Once a part item sits in the slot its presence is the item itself — no chips to contradict it.
+          {builtIn && !showPresence && <span className="ptree__tag">▣ fest verbaut</span>}
+          {part.question && showPresence && (
             <AnswerControl
               question={part.question}
               value={value}
@@ -156,16 +167,13 @@ function SlotRow({ node, slot, ctx }: { node: PartsTreeNode; slot: PartsTreeSlot
         </span>
         <span className="ptree__status">
           {state === 'assessed' && item ? (
-            <>
-              <QualityBadge value={item.quality} compact />
-              <span>{rangeOf(item) ?? 'bewertet'}</span>
-            </>
+            partStatus(item)
           ) : (
             slotStatus(slot)
           )}
         </span>
       </div>
-      {(extraInstances.length > 0 || (part.multipleAllowed && inDevice.length > 0 && ctx.canEdit)) && (
+      {(extraInstances.length > 0 || (part.multipleAllowed && inDevice.length > 0 && !gone && ctx.canEdit)) && (
         <ul className="ptree__list">
           {extraInstances.map((child, i) => (
             <li key={child.itemUUID} className="ptree__item">
@@ -175,11 +183,11 @@ function SlotRow({ node, slot, ctx }: { node: PartsTreeNode; slot: PartsTreeSlot
                   <span className="ptree__id">{child.itemUUID}</span>
                 </button>
                 <span className="ptree__controls" />
-                <span className="ptree__status">{child.assessed ? rangeOf(child) ?? 'bewertet' : 'nicht bewertet'}</span>
+                <span className="ptree__status">{partStatus(child)}</span>
               </div>
             </li>
           ))}
-          {part.multipleAllowed && inDevice.length > 0 && ctx.canEdit && (
+          {part.multipleAllowed && inDevice.length > 0 && !gone && ctx.canEdit && (
             <li className="ptree__item">
               <button type="button" className="ptree__add" onClick={() => ctx.onSelect({ parentUUID: node.itemUUID, slotKey: part.key })}>
                 + weiteres {part.label}
@@ -203,6 +211,9 @@ function StepBranches({ node, ctx }: { node: PartsTreeNode; ctx: RowContext }) {
       {groups.map((group, i) => {
         const done = group.slots.filter(isSlotDone).length;
         const complete = done === group.slots.length;
+        // The progress still counts hidden slots: they are answered, just not shown.
+        const shown = ctx.hideNotApplicable ? group.slots.filter((slot) => slotState(slot) !== 'notApplicable') : group.slots;
+        if (shown.length === 0) return null;
         return (
           <li key={group.key} className="ptree__item ptree__item--step">
             <details open>
@@ -214,7 +225,7 @@ function StepBranches({ node, ctx }: { node: PartsTreeNode; ctx: RowContext }) {
                 </span>
               </summary>
               <ul className="ptree__list">
-                {group.slots.map((slot) => <SlotRow key={slot.part.key} node={node} slot={slot} ctx={ctx} />)}
+                {shown.map((slot) => <SlotRow key={slot.part.key} node={node} slot={slot} ctx={ctx} />)}
               </ul>
             </details>
           </li>
@@ -224,14 +235,37 @@ function StepBranches({ node, ctx }: { node: PartsTreeNode; ctx: RowContext }) {
   );
 }
 
+// Remembered per browser: whoever works in this view all day wants it the same tomorrow.
+const HIDE_NA_KEY = 'mediator-einzelteile-hide-na';
+
+function countNotApplicable(node: PartsTreeNode): number {
+  return (node.assembly?.slots ?? []).reduce((sum, slot) => {
+    const state = slotState(slot);
+    if (state === 'notApplicable') return sum + 1;
+    return state === 'missing' ? sum : sum + slot.items.filter((n) => !n.boxId).reduce((s, n) => s + countNotApplicable(n), 0);
+  }, 0);
+}
+
 export default function PartsTreeView({ tree, selected, canEdit, onSelect, onChanged }: Props) {
   const [error, setError] = useState<string | null>(null);
   const selectedKey = nodeRefKey(selected);
-  const ctx: RowContext = { selectedKey, canEdit, onSelect, onChanged, setError };
+  const [hideNotApplicable, setHideNotApplicable] = useState(() => localStorage.getItem(HIDE_NA_KEY) === '1');
+  const toggleNotApplicable = (hide: boolean) => {
+    setHideNotApplicable(hide);
+    localStorage.setItem(HIDE_NA_KEY, hide ? '1' : '0');
+  };
+  const notApplicableCount = countNotApplicable(tree);
+  const ctx: RowContext = { selectedKey, canEdit, onSelect, onChanged, setError, hideNotApplicable };
   const range = rangeOf(tree);
   return (
     <div className="ptree">
       {error && <p className="ptree__error" role="alert">{error}</p>}
+      {notApplicableCount > 0 && (
+        <label className="ptree__toggle">
+          <input type="checkbox" checked={hideNotApplicable} onChange={(e) => toggleNotApplicable(e.target.checked)} />
+          Nicht vorgesehene Teile (n. v.) ausblenden ({notApplicableCount})
+        </label>
+      )}
       <ul className="ptree__list ptree__list--root">
         <li className="ptree__item ptree__item--device">
           <div className={`ptree__row ptree__row--device${selectedKey === tree.itemUUID ? ' ptree__row--selected' : ''}`}>

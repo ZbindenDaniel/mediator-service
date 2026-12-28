@@ -180,8 +180,8 @@ Physically extracts the spare part to a storage box. Body: `{ toBoxId, actor, ma
 | `ItemAccessoriesTab` | `frontend/src/components/item-tabs/ItemAccessoriesTab.tsx` | Components summary + link; `ZubehoerCard` keeps only accessory links |
 | `QualityReviewStep` | `frontend/src/components/QualityReviewStep.tsx` | Asks the slot questions of its `questionScope` (`create` at creation, `none` on the Einzelteile page) |
 
-Slot state (`slotState` in `lib/partsTree.ts`): a part item in the slot wins (in device → assessed/open, in a box →
-removed); else the stored answer, else the contract `default` (shown dashed, not stored); else unknown.
+Slot state (`slotState` in `lib/partsTree.ts`): a part in a box → removed; else a stored "Nicht vorhanden"/"Nicht vorgesehen"
+wins, even over a recorded part (its record is kept, #1133); else a part item in the device → assessed/open; else the stored answer, else the contract `default` (shown dashed, not stored); else unknown.
 
 ## Logging
 
