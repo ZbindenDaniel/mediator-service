@@ -1,6 +1,6 @@
 import { groupSlotsBySteps } from '../../models/parts-tree';
 import type { PartsTreeNode } from '../../models/parts-tree';
-import { SLOT_INTEGRATED, isSlotMissingAnswer } from '../../models/assembly-contract';
+import { SLOT_INTEGRATED, isSlotGoneAnswer } from '../../models/assembly-contract';
 import type { CustomerPart, CustomerPartGroup, CustomerSpec } from '../../models/customer-item';
 
 // Shapes staff data into what customers (role `viewer`) may see. Pure, so the rules are testable.
@@ -51,7 +51,7 @@ function partsIn(node: PartsTreeNode, depth: number): CustomerPartGroup[] {
     label: group.label,
     parts: group.slots.flatMap((slot): CustomerPart[] => {
       // Only recorded parts that can still be there: a slot nobody looked at is a promise we can't keep.
-      if (isSlotMissingAnswer(slot.answer ?? undefined)) return [];
+      if (isSlotGoneAnswer(slot.answer)) return [];
       const present = slot.items.filter((item) => !item.boxId && item.inStock);
       return present.flatMap((item, i) => [
         {

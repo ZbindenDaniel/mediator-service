@@ -98,7 +98,7 @@ describe('Einzelteile page', () => {
   it('assessing a not yet catalogued part creates it, marks it present and sends only its own answers', async () => {
     renderPage('/items/L1/einzelteile?node=L1~battery');
     expect(await screen.findByText('noch nicht erfasst — wird beim Speichern angelegt')).toBeTruthy();
-    const select = (await screen.findByText('Zustand des Teils?')).closest('.row')!.querySelector('select')!;
+    const select = (await screen.findByText(/Zustand des Teils\?/)).closest('.row')!.querySelector('select')!;
     fireEvent.change(select, { target: { value: 'Gut' } });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Speichern' })); });
 
@@ -107,6 +107,29 @@ describe('Einzelteile page', () => {
     expect(calls.find((c) => c.method === 'PATCH')!.body.answers).toEqual({ part_battery: 'Vorhanden' });
     const review = calls.find((c) => c.url === '/api/items/C-104523-2132-0001/quality-review' && c.method === 'POST')!;
     expect(review.body.answers).toEqual({ part_condition: 'Gut' });
+  });
+
+  it('a part cannot be saved before its Zustand is chosen', async () => {
+    renderPage('/items/L1/einzelteile?node=L1~battery');
+    const select = (await screen.findByText(/Zustand des Teils\?/)).closest('.row')!.querySelector('select')!;
+    const save = screen.getByRole('button', { name: 'Speichern' }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    expect(screen.getByText('Zum Speichern bitte noch angeben: Zustand des Teils.')).toBeTruthy();
+    fireEvent.change(select, { target: { value: 'Defekt' } });
+    expect(save.disabled).toBe(false);
+  });
+
+  it('hides parts that do not apply on demand and remembers it', async () => {
+    const first = renderPage();
+    const toggle = await screen.findByRole('checkbox', { name: /n\. v\..*\(1\)/ });
+    expect(screen.getByText('2. Laufwerk')).toBeTruthy();
+    fireEvent.click(toggle);
+    expect(screen.queryByText('2. Laufwerk')).toBeNull();
+    expect(screen.getByText('1/2')).toBeTruthy();
+    first.unmount();
+    renderPage();
+    expect(await screen.findByText('Akku')).toBeTruthy();
+    expect(screen.queryByText('2. Laufwerk')).toBeNull();
   });
 
   it('shows the stored note again and sends it back on the next save', async () => {
@@ -155,6 +178,30 @@ describe('Einzelteile page', () => {
         toBoxId: 'B-042',
         newRef: { Artikelbeschreibung: 'Akku · ThinkPad T480', Unterkategorien_A: 2132, Langtext: { FRU: '01AV431' } },
       });
+    });
+
+    it('keeps the four buttons; "fehlt" only saves the answer and never deletes the part', async () => {
+      battery('Vorhanden');
+      tree.assembly.slots[0].items[0].condition = 'Gut';
+      renderPage();
+      const chips = await screen.findByRole('group', { name: 'part_battery?' });
+      expect(chips.querySelectorAll('button')).toHaveLength(4);
+      const row = chips.closest('.ptree__row')!;
+      expect(row.querySelector('.ptree__status')!.textContent).toBe('Gut');
+      await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: '✕ fehlt' })[0]); });
+      expect(calls.filter((c) => c.method !== 'GET').map((c) => [c.method, c.url, c.body.answers])).toEqual([
+        ['PATCH', '/api/items/L1/quality-review/answers', { part_battery: 'Nicht vorhanden' }],
+      ]);
+    });
+
+    it('a recorded part marked missing says so, can still be opened, and is not up for removal', async () => {
+      battery('Nicht vorhanden');
+      tree.assembly.slots[0].items[0] = { ...tree.assembly.slots[0].items[0], artikelNummer: '200001', inStock: true };
+      renderPage('/items/L1/einzelteile?node=C-104523-2132-0001');
+      expect(await screen.findByText('fehlt · Artikel noch an Lager')).toBeTruthy();
+      expect(await screen.findByText(/Die Angaben bleiben gespeichert/)).toBeTruthy();
+      expect(await screen.findByRole('button', { name: 'Lösen' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Entnehmen…' })).toBeNull();
     });
 
     it('a built-in part has no Entnehmen', async () => {

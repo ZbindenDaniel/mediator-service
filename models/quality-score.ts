@@ -1,6 +1,6 @@
 import type { QualityContract, QualityGrading, QualityKnockout, QualityQuestion } from './quality-contract';
 import type { AssemblyContract, AssemblyPart } from './assembly-contract';
-import { isSlotExcludedAnswer, isSlotMissingAnswer } from './assembly-contract';
+import { SLOT_NOT_APPLICABLE, isSlotExcludedAnswer, isSlotGoneAnswer, isSlotMissingAnswer } from './assembly-contract';
 import { QUALITY_LABELS } from './quality';
 
 /**
@@ -169,7 +169,10 @@ function questionScore(question: QualityQuestion, answers: Record<string, string
 function slotScore(part: AssemblyPart, answers: Record<string, string>, children: QualityScoreChild[]): QualityScore {
   const w = part.weight as number;
   const linked = children.filter((c) => c.slotKey === part.key);
-  const inDevice = linked.filter((c) => c.inDevice);
+  const answer = part.question ? answers[part.question.id] : undefined;
+  // A recorded part marked "fehlt"/"n. v." keeps its record; its old condition must not lift the score.
+  const inDevice = isSlotGoneAnswer(answer) ? [] : linked.filter((c) => c.inDevice);
+  if (answer === SLOT_NOT_APPLICABLE) return EMPTY;
   if (inDevice.length > 0) {
     // multipleAllowed slots (RAM): the slot is worth the average of its assessed instances
     const assessed = inDevice.filter((c) => c.score !== null);
@@ -180,7 +183,6 @@ function slotScore(part: AssemblyPart, answers: Record<string, string>, children
   }
   // Removed to a box = gone from this device; its value now belongs to the part itself.
   if (linked.length > 0) return { total: w, certain: 0, possible: 0, cap: knockoutCap(part.knockout, 0) };
-  const answer = part.question ? answers[part.question.id] : undefined;
   if (isSlotMissingAnswer(answer)) return { total: w, certain: 0, possible: 0, cap: knockoutCap(part.knockout, 0) };
   return EMPTY;
 }
@@ -192,9 +194,10 @@ function refinedSlotKeys(parts: AssemblyPart[], answers: Record<string, string>,
     const linked = children.filter((c) => c.slotKey === part.key);
     const inDevice = linked.filter((c) => c.inDevice);
     const answer = part.question ? answers[part.question.id] : undefined;
-    const refined = inDevice.length > 0
+    if (answer === SLOT_NOT_APPLICABLE) continue;
+    const refined = isSlotMissingAnswer(answer) || (inDevice.length > 0
       ? inDevice.some((c) => c.score !== null)
-      : linked.length > 0 || isSlotMissingAnswer(answer);
+      : linked.length > 0);
     if (refined) keys.add(part.key);
   }
   return keys;

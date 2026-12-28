@@ -50,6 +50,18 @@ describe('buildPartsTree', () => {
     }
   });
 
+  it('falls back to the FRU in the specs: by hand on the unit, then on the article', async () => {
+    const before = items.D;
+    try {
+      items.D = { ...before, responses: null, InstanceSpecs: '{"FRU":"01AV500"}', Langtext: '{"FRU":"01AV600"}' };
+      expect((await buildPartsTree('L'))!.assembly!.slots[0].items[0].partNumber).toBe('01AV500');
+      items.D = { ...items.D, InstanceSpecs: null };
+      expect((await buildPartsTree('L'))!.assembly!.slots[0].items[0].partNumber).toBe('01AV600');
+    } finally {
+      items.D = before;
+    }
+  });
+
   it("hides a removed part's box from other orgs and customers, but keeps it removed", async () => {
     items.D = { ...items.D, BoxID: 'B-1', TenantId: 'acme' };
     const boxFor = (tenant: string | null, role: 'normal' | 'viewer') => runWithIdentity(

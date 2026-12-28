@@ -37,6 +37,7 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 
 ## Recent changes (last 10)
 
+1133. ✅ Einzelteile: da/fehlt/n. v./fest stay on recorded parts ("fehlt" keeps the record), Zustand shown instead of grade, n. v. can be hidden, Zustand required → [item-lifecycle]
 1132. ✅ Searching a part number finds the device the part is in (list and header search) and names the part → [item-lifecycle]
 1131. ✅ Customers get their own item page (photos, price, provider, single parts to ask for) instead of the staff tabs, from its own trimmed endpoint → [ui]
 1130. ✅ Being only in an org's admin group makes you a member of that org (was: silently the default org, items stamped with the wrong owner) → [docs-infra]
@@ -46,4 +47,3 @@ Runbooks: [docs/detailed/](docs/detailed/README.md) · Changelogs: [docs/changel
 1126. ✅ Unkatalogisiert: photo from a live webcam (laptop + USB webcam, phones), camera picker remembered per browser → [storage]
 1125. ✅ Stubs are now unkatalogisiert boxes (U- prefix): text + photo + label in one step, shelve via scan-in, search by contents, resolve = delete; move-box no longer wipes box notes → [storage]
 1124. ✅ Unkatalogisiert (ex-Fundsachen) nav icon: truck instead of gift (header + help pages) → [ui]
-1123. ✅ Customer "Kaufanfrage per E-Mail" button gets the panel's gutter (sat flush against the right edge) → [ui]

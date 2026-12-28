@@ -7,6 +7,7 @@ import { getAssemblyContract } from '../contracts/registry';
 import { resolveEffectiveSubCategory } from './quality-score';
 import { canSeePrivate, currentIdentity, ownerOf } from './ownership';
 import { tenantDisplayName } from './redaction';
+import { PART_CONDITION_QUESTION, PART_NUMBER_QUESTION, PART_NUMBER_SPEC } from '../../models/quality-contract';
 import type { PartsTreeNode, PartsTreeSlot } from '../../models/parts-tree';
 
 // Assembly trees are a handful of levels deep; the bound only guards against corrupt relation loops.
@@ -25,6 +26,8 @@ interface ItemRow {
   Artikelbeschreibung: string | null;
   Kurzbeschreibung: string | null;
   responses: string | null;
+  InstanceSpecs: string | null;
+  Langtext: string | null;
 }
 
 function parseAnswers(raw: string | null): Record<string, string> {
@@ -37,12 +40,14 @@ function parseAnswers(raw: string | null): Record<string, string> {
   }
 }
 
+const specNumber = (raw: string | null): string | undefined => parseAnswers(raw)[PART_NUMBER_SPEC];
+
 const num = (v: unknown): number | null => (v === null || v === undefined || v === '' ? null : Number(v));
 
 async function buildNode(itemUUID: string, fallbackLabel: string, depth: number): Promise<PartsTreeNode | null> {
   const row = await queryOne<ItemRow>(
     `SELECT i."ItemUUID", i."Artikel_Nummer", i."BoxID", i."TenantId", i."Auf_Lager", i."QualityId", i."QualityScoreMin", i."QualityScoreMax",
-            i."Quality", r."Artikelbeschreibung", r."Kurzbeschreibung", qa.responses
+            i."Quality", r."Artikelbeschreibung", r."Kurzbeschreibung", qa.responses, i."InstanceSpecs", r."Langtext"
        FROM items i
        LEFT JOIN item_refs r ON r."Artikel_Nummer" = NULLIF(i."Artikel_Nummer", '')
        LEFT JOIN quality_assessments qa ON qa.id = i."QualityId"
@@ -61,9 +66,10 @@ async function buildNode(itemUUID: string, fallbackLabel: string, depth: number)
     // Another org's box id is hidden like in redactItemRow, but stays non-null: null means "still in the device".
     boxId: row.BoxID && !canSeePrivate(currentIdentity(), row.TenantId) ? tenantDisplayName(ownerOf(row.TenantId)) : row.BoxID || null,
     inStock: Number(row.Auf_Lager ?? 0) > 0,
-    // Ids of the shared part questions (the catalogue's quality/group-210.json).
-    condition: answers.part_condition?.trim() || null,
-    partNumber: answers.part_fru?.trim() || null,
+    condition: answers[PART_CONDITION_QUESTION]?.trim() || null,
+    // Same places the search reads (part-numbers.ts).
+    partNumber: [answers[PART_NUMBER_QUESTION], specNumber(row.InstanceSpecs), specNumber(row.Langtext)]
+      .map((n) => (typeof n === 'string' ? n.trim() : '')).find(Boolean) ?? null,
     assessed: row.QualityId !== null,
     scoreMin: num(row.QualityScoreMin),
     scoreMax: num(row.QualityScoreMax),

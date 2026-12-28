@@ -5853,7 +5853,7 @@ body.simple-mode {
 }
 .ptree__row {
   display: grid;
-  grid-template-columns: minmax(180px, 1fr) auto 11rem;
+  grid-template-columns: minmax(120px, 1fr) auto minmax(6rem, 11rem);
   align-items: center;
   gap: 12px;
   min-height: 40px;
@@ -5990,6 +5990,15 @@ body.simple-mode {
   font-size: 0.8rem;
   max-width: 200px;
 }
+.ptree__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 0.85rem;
+  color: var(--muted);
+  cursor: pointer;
+}
 .ptree__status {
   display: flex;
   align-items: center;
@@ -6000,7 +6009,7 @@ body.simple-mode {
   text-align: right;
 }
 .ptree__item--assessed > .ptree__row .ptree__status {
-  color: var(--ok);
+  color: inherit; // the text is the Zustand, and a green "Defekt" would mislead
 }
 .ptree__item--missing > .ptree__row .ptree__status {
   color: var(--danger);

@@ -50,6 +50,12 @@ Jeder Klick wird sofort gespeichert. Ein zweiter Klick auf denselben Knopf lösc
 
 **Gestrichelter Knopf** = Vorgabe, noch nicht bestätigt (z. B. „n. v.“ beim selten verbauten zweiten Laufwerk). Klick darauf bestätigt sie.
 
+Die Knöpfe bleiben auch bei erfassten Teilen. Wurde ein Teil verkauft oder ausgebaut, ohne in einen Behälter zu kommen: **✕ fehlt** anklicken. Seine Angaben bleiben gespeichert, zählen aber nicht mehr, und Kunden sehen das Teil nicht mehr. **✓ da** holt es zurück. Steht rechts „Artikel noch an Lager“, ist das Teil zusätzlich als eigener Artikel gelistet und muss dort separat ausgebucht werden.
+
+Ganz rechts steht bei bewerteten Teilen der **Zustand** (z. B. „Gut“, „Defekt“).
+
+**Nicht vorgesehene Teile (n. v.) ausblenden** oben im Baum macht die Liste kürzer. Der Browser merkt sich die Einstellung.
+
 Die Zahl rechts beim Arbeitsschritt (z. B. **2/3**) zeigt, wie viele Teile du schon angeschaut hast.
 
 ---
@@ -57,7 +63,7 @@ Die Zahl rechts beim Arbeitsschritt (z. B. **2/3**) zeigt, wie viele Teile du sc
 ## 4. Ein Teil bewerten (rechts)
 
 1. Links auf den **Namen** des Teils klicken.
-2. Rechts die Fragen zum Teil beantworten (Zustand, Teilenummer/FRU, …).
+2. Rechts die Fragen zum Teil beantworten (Zustand, Teilenummer/FRU, …). Der **Zustand des Teils** ist Pflicht: ohne ihn lässt sich das Teil nicht speichern.
 3. **Speichern**. Beim ersten Speichern wird das Teil angelegt und bekommt eine Nummer wie `C-104523-2132-0001` (Gerät · Teiletyp · laufende Nummer).
 4. Links das nächste Teil anklicken.
 

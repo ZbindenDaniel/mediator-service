@@ -1,6 +1,6 @@
 import type { PartsTreeNode, PartsTreeSlot } from '../../../models/parts-tree';
 import type { AssemblyPart } from '../../../models/assembly-contract';
-import { SLOT_PRESENCE_VALUES, isSlotExcludedAnswer, isSlotMissingAnswer } from '../../../models/assembly-contract';
+import { SLOT_PRESENCE_VALUES, SLOT_PRESENT, isSlotExcludedAnswer, isSlotGoneAnswer, isSlotMissingAnswer } from '../../../models/assembly-contract';
 import { ensureUser } from './user';
 import type { QualityScoreChild } from '../../../models/quality-score';
 
@@ -27,17 +27,20 @@ export function parseNodeRef(raw: string | null, rootId: string): NodeRef {
   return i > 0 ? { parentUUID: raw.slice(0, i), slotKey: raw.slice(i + 1) } : { itemUUID: raw };
 }
 
-/** The answer as shown: stored, else the contract's display-only default. */
+/** The answer as shown: stored, else implied by a recorded part, else the contract's display-only default. */
 export function effectiveAnswer(slot: PartsTreeSlot): { value: string | null; isDefault: boolean } {
   if (slot.answer !== null && slot.answer !== '') return { value: slot.answer, isDefault: false };
+  if (slot.items.some((n) => !n.boxId)) return { value: slot.part.question?.type === 'boolean' ? 'true' : SLOT_PRESENT, isDefault: true };
   if (slot.part.default) return { value: slot.part.default, isDefault: true };
   return { value: null, isDefault: false };
 }
 
 export function slotState(slot: PartsTreeSlot): SlotState {
+  if (slot.items.length > 0 && slot.items.every((n) => n.boxId)) return 'removed';
+  // "fehlt"/"n. v." win over a part's record, which is kept for when it was a misclick.
+  if (isSlotGoneAnswer(slot.answer)) return isSlotMissingAnswer(slot.answer!) ? 'missing' : 'notApplicable';
   const inDevice = slot.items.filter((n) => !n.boxId);
   if (inDevice.length > 0) return inDevice.every((n) => n.assessed) ? 'assessed' : 'open';
-  if (slot.items.length > 0) return 'removed';
   const { value } = effectiveAnswer(slot);
   if (value === null) return 'unknown';
   if (isSlotMissingAnswer(value)) return 'missing';
@@ -52,6 +55,14 @@ export function isPresenceQuestion(part: AssemblyPart): boolean {
   if (!q) return false;
   if (q.type === 'boolean') return true;
   return q.type === 'select' && q.values.every((v) => (SLOT_PRESENCE_VALUES as readonly string[]).includes(v));
+}
+
+/**
+ * A part recorded with an article is listed as its own item. Marking it "fehlt" here changes only
+ * the device, so the row says that the article is still in stock.
+ */
+export function isPartListed(slot: PartsTreeSlot): boolean {
+  return slot.items.some((n) => !n.boxId && !!n.artikelNummer && n.inStock);
 }
 
 /** A step counts as done when every slot in it has an answer (a contract default counts). */
